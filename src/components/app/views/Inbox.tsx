@@ -379,7 +379,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3 py-1 text-[12.5px]">
       <span className="shrink-0 text-ink-3">{k}</span>
-      <span className="min-w-0 text-right font-medium">{v ?? <span className="text-ink-3">—</span>}</span>
+      <span className="min-w-0 text-right font-medium">{v ?? <span className="text-ink-3">-</span>}</span>
     </div>
   );
 }

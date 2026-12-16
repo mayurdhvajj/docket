@@ -126,7 +126,7 @@ const M = (convId: string, from: Message["from"], at: string, text: string, extr
 const D = (d: number, t: string) => `${addDays(TODAY, d)}T${t}`;
 
 const messages: Message[] = [
-  // Priya — the hero example
+  // Priya: the hero example
   M("v1", "customer", D(-3, "10:42"), "Hello, mare mara husband mate birthday gift box banavvu che. 28 gifts joie che ane budget 5000 sudhi che. Badhi gifts alag alag wrap kareli joie. Delivery Surat ma karvani che.", { intents: ["new_enquiry"] }),
   M("v1", "ai", D(-3, "10:42"), "Haa, ame tamara budget ma customised gift box banavi shakiye chhiye! 🎁 Tamne delivery kai tarikhe joie che? Ane PIN code share kari shaksho? Tamara husband ne su game che e pan janavsho."),
   M("v1", "customer", D(-3, "10:45"), "25 December pela joie che. Ene cricket game che, perfume, wallet ane thodi romantic gifts pan mukjo. PIN 395007.", { kind: "voice", intents: ["details"] }),
@@ -162,10 +162,10 @@ const messages: Message[] = [
   M("v10", "ai", D(-4, "13:31"), "Advance of ₹1,250 received ✅ Pink theme noted! Order #1040 will reach you by 21 Dec."),
   // Arjun delivered
   M("v11", "ai", D(-2, "17:00"), "Your gift box was delivered today! 🎉 We'd love to hear how it went."),
-  // Kavya — quote sent, no reply
+  // Kavya: quote sent, no reply
   M("v12", "customer", D(-4, "19:00"), "Mummy mate 10 gifts joie che, 2000 sudhi, 30 December pela.", { intents: ["new_enquiry"] }),
   M("v12", "ai", D(-3, "10:00"), "Tamara mummy mate 10-gift box ₹1,999 ma tayar che 💐 Full list: docket.in/q/kav10"),
-  // Vikram — revisions over 4 days
+  // Vikram: revisions over 4 days
   M("v13", "customer", D(-4, "11:00"), "Bhaiya 24 gifts chahiye under ₹3,000, office colleague ki farewell hai, deliver by 22nd December.", { intents: ["new_enquiry"] }),
   M("v13", "customer", D(-3, "12:30"), "Actually, I can increase my budget to ₹3,500.", { intents: ["modification"] }),
   M("v13", "customer", D(-2, "15:10"), "Remove the wallet and add a personalised mug instead.", { intents: ["modification"] }),
@@ -181,11 +181,11 @@ const enquiries: Enquiry[] = [
   E("e1", "c1", "v1", "whatsapp", "28th birthday box for husband", "quoted", { occasion: "Birthday", recipient: "Husband", quantity: 28, budget: 5000, individuallyWrapped: true, packaging: "premium", location: "Surat", pin: "395007", deliverBy: "2026-12-25", personalisation: true, likes: ["cricket", "perfume", "wallet", "romantic"], include: ["p1", "p11"], exclude: ["p2"], language: "gu" }, D(-3, "10:42"), {
     quoteIds: ["q1", "q1b"],
     revisions: [
-      { id: "r1", at: D(-3, "10:42"), field: "Budget", from: "—", to: "₹5,000", source: "message" },
-      { id: "r2", at: D(-3, "10:45"), field: "Deliver by", from: "—", to: "25 Dec", source: "voice note" },
-      { id: "r3", at: D(-3, "10:45"), field: "PIN code", from: "—", to: "395007", source: "voice note" },
+      { id: "r1", at: D(-3, "10:42"), field: "Budget", from: "-", to: "₹5,000", source: "message" },
+      { id: "r2", at: D(-3, "10:45"), field: "Deliver by", from: "-", to: "25 Dec", source: "voice note" },
+      { id: "r3", at: D(-3, "10:45"), field: "PIN code", from: "-", to: "395007", source: "voice note" },
       { id: "r4", at: D(0, "10:51"), field: "Items", from: "Perfume", to: "removed", source: "message" },
-      { id: "r5", at: D(0, "10:51"), field: "Items", from: "—", to: "Analog watch added", source: "message" },
+      { id: "r5", at: D(0, "10:51"), field: "Items", from: "-", to: "Analog watch added", source: "message" },
     ],
   }),
   E("e2", "c2", "v2", "instagram", "20 gifts for sister", "collecting", { recipient: "Sister", quantity: 20, budget: 3000, language: "en" }, D(-1, "18:20")),
@@ -201,7 +201,7 @@ const enquiries: Enquiry[] = [
   E("e12", "c12", "v12", "whatsapp", "10 gifts for mother", "quoted", { recipient: "Mother", quantity: 10, budget: 2000, deliverBy: "2026-12-30", location: "Navsari", language: "gu" }, D(-4, "19:00"), { quoteIds: ["q12"] }),
   E("e13", "c13", "v13", "whatsapp", "Farewell gifts for colleague", "collecting", { occasion: "Farewell", recipient: "Friend", quantity: 24, budget: 3500, deliverBy: "2026-12-16", address: "Office address (to confirm)", include: ["p14"], exclude: ["p1"], language: "hi" }, D(-4, "11:00"), {
     revisions: [
-      { id: "r10", at: D(-4, "11:00"), field: "Quantity & budget", from: "—", to: "24 gifts under ₹3,000", source: "Monday message" },
+      { id: "r10", at: D(-4, "11:00"), field: "Quantity & budget", from: "-", to: "24 gifts under ₹3,000", source: "Monday message" },
       { id: "r11", at: D(-3, "12:30"), field: "Budget", from: "₹3,000", to: "₹3,500", source: "Tuesday message" },
       { id: "r12", at: D(-2, "15:10"), field: "Items", from: "Wallet", to: "Personalised mug", source: "Wednesday message" },
       { id: "r13", at: D(-1, "17:45"), field: "Address", from: "Home", to: "Office address", source: "Thursday message" },

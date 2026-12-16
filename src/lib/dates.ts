@@ -35,7 +35,7 @@ const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 export function fmtDate(d?: string, opts: { year?: boolean; dow?: boolean } = {}) {
-  if (!d) return "—";
+  if (!d) return "-";
   const t = new Date(toUTC(d));
   const s = `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}${opts.year ? " " + t.getUTCFullYear() : ""}`;
   return opts.dow ? `${DOW[t.getUTCDay()]}, ${s}` : s;

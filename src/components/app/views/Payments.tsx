@@ -89,7 +89,7 @@ export function PaymentsView() {
                   <td className="px-3 py-2 capitalize">{p.kind}</td>
                   <td className="px-3 py-2 text-ink-2">{METHOD_LABEL[p.method]}</td>
                   <td className="px-3 py-2"><Tag tone={PAYMENT_STATUS[p.status].tone}>{PAYMENT_STATUS[p.status].label}</Tag></td>
-                  <td className="px-3 py-2 font-mono text-[11.5px] text-ink-3">{p.ref ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-[11.5px] text-ink-3">{p.ref ?? "-"}</td>
                   <td className="px-3 py-2 text-ink-3">{fmtTime(p.at)}</td>
                   <td className={cx("px-4 py-2 text-right font-mono tabular-nums", p.kind === "refund" && "text-bad")}>{p.kind === "refund" ? "−" : ""}{inr(p.amount)}</td>
                 </tr>

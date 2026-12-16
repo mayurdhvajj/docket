@@ -13,11 +13,11 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Docket — Turn customer chats into profitable custom orders",
+  title: "Docket · Turn customer chats into profitable custom orders",
   description:
     "Docket is an AI employee for businesses that sell custom products on WhatsApp, Instagram and email. It understands requests in Indian languages, quotes from your real costs, protects your margin and tracks every order to delivery.",
   openGraph: {
-    title: "Docket — Every order is different. Your margin shouldn't be.",
+    title: "Docket · Every order is different. Your margin shouldn't be.",
     description: "AI that turns WhatsApp, Instagram and email conversations into priced, fulfilment-ready orders.",
   },
 };

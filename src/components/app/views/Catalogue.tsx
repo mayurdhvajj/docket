@@ -83,14 +83,14 @@ export function CatalogueView() {
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{inr(p.cost)}</td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">{p.price ? inr(p.price) : "—"}</td>
-                      <td className={cx("px-3 py-2.5 text-right tabular-nums", p.price > 0 && m < s.rules.minMargin + 15 && "font-semibold text-warn")}>{p.price ? pct(m, 0) : "—"}</td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">{p.price ? inr(p.price) : "-"}</td>
+                      <td className={cx("px-3 py-2.5 text-right tabular-nums", p.price > 0 && m < s.rules.minMargin + 15 && "font-semibold text-warn")}>{p.price ? pct(m, 0) : "-"}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">
                         <span className={cx(p.stock <= 5 && "font-semibold text-bad")}>{p.stock}</span>
                         {p.stock <= 5 && <AlertTriangle size={11} className="ml-1 inline text-bad" />}
                       </td>
                       <td className="max-w-[160px] px-3 py-2.5"><span className="block truncate text-[11.5px] text-ink-3">{p.tags.join(", ")}</span></td>
-                      <td className="max-w-[150px] px-3 py-2.5"><span className="block truncate text-[11.5px]">{sup?.name ?? "—"}</span></td>
+                      <td className="max-w-[150px] px-3 py-2.5"><span className="block truncate text-[11.5px]">{sup?.name ?? "-"}</span></td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-ink-2">{p.leadDays}d</td>
                     </tr>
                   );

@@ -127,7 +127,7 @@ function PurchaseModal({ sup, onClose }: { sup: Supplier; onClose: () => void })
   const s = useStore();
   const items = s.products.filter((p) => p.supplierId === sup.id && p.stock <= 10);
   const [text, setText] = useState(
-    `Hi ${sup.name.split(" ")[0]} team 🙏\nPlease send:\n${(items.length ? items : s.products.filter((p) => p.supplierId === sup.id).slice(0, 2)).map((p) => `• ${p.name} × ${Math.max(5, 15 - p.stock)}`).join("\n")}\nNeed it by ${fmtDate(addDays(TODAY, sup.avgLeadDays))}. Please confirm stock and rate.\n— ${s.business.name}`,
+    `Hi ${sup.name.split(" ")[0]} team 🙏\nPlease send:\n${(items.length ? items : s.products.filter((p) => p.supplierId === sup.id).slice(0, 2)).map((p) => `• ${p.name} × ${Math.max(5, 15 - p.stock)}`).join("\n")}\nNeed it by ${fmtDate(addDays(TODAY, sup.avgLeadDays))}. Please confirm stock and rate.\nThanks,\n${s.business.name}`,
   );
   return (
     <Modal

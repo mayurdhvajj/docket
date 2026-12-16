@@ -99,7 +99,7 @@ export function OrdersView() {
                   <p className="text-[11px] text-ink-3">{pct(f.estMargin)}</p>
                 </td>
                 <td className="px-4 py-3">
-                  {["delivered", "cancelled"].includes(o.status) ? <span className="text-ink-3">—</span> : <Tag tone={r.level === "risk" ? "bad" : r.level === "watch" ? "warn" : "ok"}>{r.level === "risk" ? "At risk" : r.level === "watch" ? "Watch" : "On track"}</Tag>}
+                  {["delivered", "cancelled"].includes(o.status) ? <span className="text-ink-3">-</span> : <Tag tone={r.level === "risk" ? "bad" : r.level === "watch" ? "warn" : "ok"}>{r.level === "risk" ? "At risk" : r.level === "watch" ? "Watch" : "On track"}</Tag>}
                 </td>
               </tr>
             ))}
@@ -162,9 +162,9 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
       <Section title="Summary">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px]">
           <Row k="Customer" v={<span className="flex items-center gap-1.5">{e && <ChannelBadge ch={e.channel} size={14} />}{c.name}</span>} />
-          <Row k="Contact" v={c.phone ?? c.handle ?? c.email ?? "—"} />
-          <Row k="Deliver to" v={e?.req.address ?? e?.req.location ?? "—"} />
-          <Row k="PIN" v={e?.req.pin ?? "—"} />
+          <Row k="Contact" v={c.phone ?? c.handle ?? c.email ?? "-"} />
+          <Row k="Deliver to" v={e?.req.address ?? e?.req.location ?? "-"} />
+          <Row k="PIN" v={e?.req.pin ?? "-"} />
           <Row k="Ship by" v={`${fmtDate(r.shipDate)} (${r.slackDays >= 0 ? `${r.slackDays}d slack` : "overdue"})`} />
           <Row k="Tasks" v={`${r.progress}% done`} />
         </dl>

@@ -112,7 +112,7 @@ function HeroDemo() {
                 <div key={f.k} className="flex items-center justify-between gap-3 py-[7px]">
                   <dt className="text-ink-3">{f.k}</dt>
                   <dd key={filled ? "f" : missing ? "m" : "p"} className={cx("rounded px-1 text-right font-semibold", filled && "animate-flash", missing && "font-medium text-bad", !filled && !missing && "font-normal text-line")}>
-                    {filled ? f.v : missing ? "Missing" : "—"}
+                    {filled ? f.v : missing ? "Missing" : "-"}
                   </dd>
                 </div>
               );

@@ -1,4 +1,4 @@
-// "Ask your business" — natural-language questions answered from your own data.
+// "Ask your business": natural-language questions answered from your own data.
 // Production: an LLM chooses a tool (query) and phrases the answer. Demo: intent matching.
 
 import { TODAY, addDays, dowIndex, DOW_NAMES, fmtDate } from "../dates";

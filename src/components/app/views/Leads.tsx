@@ -79,14 +79,14 @@ export function LeadsView() {
               <li key={l.id} className="grid gap-2 px-4 py-3 text-[13px] md:grid-cols-[1.4fr_1.2fr_1fr_auto] md:items-center">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 font-semibold"><span className="truncate">{l.business}</span> <Tag tone={l.kind === "signup" ? "accent" : "neutral"}>{l.kind === "signup" ? "Sign-up" : "Waitlist"}</Tag></p>
-                  <p className="truncate text-ink-3">{[l.name, l.category, l.city].filter(Boolean).join(" · ") || "—"}</p>
+                  <p className="truncate text-ink-3">{[l.name, l.category, l.city].filter(Boolean).join(" · ") || "-"}</p>
                 </div>
                 <div className="min-w-0 text-ink-2">
                   {l.phone && <p className="font-mono text-[12.5px]">+{l.phone}</p>}
                   {l.email && <p className="truncate">{l.email}{l.verified === "google" && <span className="ml-1.5 rounded bg-ok-soft px-1 py-px text-[10.5px] font-semibold text-ok" title="Email verified by Google sign-in">Google ✓</span>}</p>}
                 </div>
                 <div className="min-w-0 text-ink-3">
-                  {[l.channels, l.volume && `${l.volume} orders/mo`].filter(Boolean).join(" · ") || "—"}
+                  {[l.channels, l.volume && `${l.volume} orders/mo`].filter(Boolean).join(" · ") || "-"}
                   {l.message && <p className={cx("mt-0.5 line-clamp-2 text-ink-2")} title={l.message}>“{l.message}”</p>}
                 </div>
                 <div className="flex items-center gap-1.5 md:justify-end">

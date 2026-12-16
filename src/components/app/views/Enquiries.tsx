@@ -112,9 +112,9 @@ export function EnquiriesView() {
                   <td className="px-4 py-2.5"><span className="flex items-center gap-2 font-semibold"><ChannelBadge ch={e.channel} size={15} /> {cust.name}</span></td>
                   <td className="px-4 py-2.5">{e.title}{conflicts > 0 && <Tag tone="bad" className="ml-1.5">conflict</Tag>}</td>
                   <td className="px-4 py-2.5"><Tag tone={STAGE_LABEL[e.stage].tone}>{STAGE_LABEL[e.stage].label}</Tag></td>
-                  <td className="px-4 py-2.5 tabular-nums">{e.req.budget ? inr(e.req.budget) : "—"}</td>
-                  <td className="px-4 py-2.5 font-semibold tabular-nums">{value ? inr(value) : "—"}</td>
-                  <td className="px-4 py-2.5">{e.req.deliverBy ? fmtDate(e.req.deliverBy) : "—"}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{e.req.budget ? inr(e.req.budget) : "-"}</td>
+                  <td className="px-4 py-2.5 font-semibold tabular-nums">{value ? inr(value) : "-"}</td>
+                  <td className="px-4 py-2.5">{e.req.deliverBy ? fmtDate(e.req.deliverBy) : "-"}</td>
                   <td className="px-4 py-2.5">{missing ? <Tag tone="warn">{missing}</Tag> : <span className="text-ok">✓</span>}</td>
                   <td className="px-4 py-2.5 text-right"><ArrowRight size={14} className="inline text-ink-3" /></td>
                 </tr>
@@ -141,7 +141,7 @@ function Card({ e, cust, value, missing, conflicts, onOpen }: { e: Enquiry; cust
       <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-ink-2">{e.title}</p>
       <div className="mt-2 flex items-end justify-between">
         <div>
-          <p className="font-display text-[16px] font-semibold tracking-[-0.02em]">{value ? inr(value) : "—"}</p>
+          <p className="font-display text-[16px] font-semibold tracking-[-0.02em]">{value ? inr(value) : "-"}</p>
           {e.req.budget && value !== e.req.budget && <p className="text-[10.5px] text-ink-3">budget {inr(e.req.budget)}</p>}
         </div>
         {e.req.deliverBy && (
@@ -321,8 +321,8 @@ function Timeline({ e }: { e: Enquiry }) {
                     <span className="shrink-0 text-[10.5px] text-ink-3">{r.at.slice(11, 16)} · from {r.source}</span>
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px]">
-                    {r.from !== "—" && <span className="text-ink-3 line-through">{r.from}</span>}
-                    {r.from !== "—" && <ArrowRight size={12} className="text-ink-3" />}
+                    {!["-", "\u2014"].includes(r.from) && <span className="text-ink-3 line-through">{r.from}</span>}
+                    {!["-", "\u2014"].includes(r.from) && <ArrowRight size={12} className="text-ink-3" />}
                     <span className="font-medium text-ink">{r.to}</span>
                   </p>
                 </li>

@@ -81,7 +81,7 @@ const FIELD_LABEL: Partial<Record<keyof Requirements, string>> = {
   occasion: "Occasion", recipient: "Recipient", quantity: "Quantity", budget: "Budget", packaging: "Packaging", individuallyWrapped: "Individually wrapped",
   location: "Location", pin: "PIN code", address: "Address", deliverBy: "Deliver by", deliverByText: "Delivery (approx.)", personalisation: "Personalisation", sizes: "Size", language: "Language",
 };
-const show = (k: string, v: unknown) => (v === undefined || v === null || v === "" ? "—" : k === "budget" ? inr(Number(v)) : k === "deliverBy" ? fmtDate(String(v)) : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
+const show = (k: string, v: unknown) => (v === undefined || v === null || v === "" ? "-" : k === "budget" ? inr(Number(v)) : k === "deliverBy" ? fmtDate(String(v)) : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v));
 
 export function applyExtraction(s: State, e: Enquiry, x: Extraction, source: string, rules: Rules): string[] {
   const changes: string[] = [];
@@ -121,7 +121,7 @@ export function applyExtraction(s: State, e: Enquiry, x: Extraction, source: str
     }
     if (!e.req.include.includes(id)) {
       e.req.include.push(id);
-      e.revisions.push({ id: newId(s, "r"), at: stamp(), field: "Items", from: "—", to: `${label(s, id)} added`, source });
+      e.revisions.push({ id: newId(s, "r"), at: stamp(), field: "Items", from: "-", to: `${label(s, id)} added`, source });
       changes.push(`${label(s, id)} added`);
     }
   }
@@ -278,7 +278,7 @@ export function createEnquiryFromPaste(raw: string, customerName: string, channe
     const e: Enquiry = {
       id: newId(s, "e"), customerId: cust.id, convId: conv.id, channel, title: [req.quantity ? `${req.quantity} gifts` : "Custom order", req.occasion ? `· ${req.occasion}` : "", req.recipient ? `for ${req.recipient.toLowerCase()}` : ""].filter(Boolean).join(" "),
       stage: missingInfo(req).some((m) => ["quantity", "budget", "deliverBy"].includes(m.key)) ? "collecting" : "new",
-      req, revisions: Object.entries(x.req).filter(([k]) => FIELD_LABEL[k as keyof Requirements]).map(([k, v]) => ({ id: newId(s, "r"), at: stamp(), field: FIELD_LABEL[k as keyof Requirements]!, from: "—", to: show(k, v), source: "pasted chat" })),
+      req, revisions: Object.entries(x.req).filter(([k]) => FIELD_LABEL[k as keyof Requirements]).map(([k, v]) => ({ id: newId(s, "r"), at: stamp(), field: FIELD_LABEL[k as keyof Requirements]!, from: "-", to: show(k, v), source: "pasted chat" })),
       conflicts: [], quoteIds: [], createdAt: stamp(), updatedAt: stamp(),
     };
     s.enquiries.push(e);
@@ -311,7 +311,7 @@ export function resolveConflict(enquiryId: string, conflictId: string, option: s
     c.resolved = option;
     e.revisions.push({ id: newId(s, "r"), at: stamp(), field: c.field, from: "conflict", to: option, source: "owner decision" });
     if (/keep .*(dec|jan|feb)/i.test(option)) {
-      const prev = [...e.revisions].reverse().find((r) => r.field === "Deliver by" && r.from !== "—" && r.from !== "conflict");
+      const prev = [...e.revisions].reverse().find((r) => r.field === "Deliver by" && r.from !== "-" && r.from !== "\u2014" && r.from !== "conflict");
       if (prev) {
         const m = prev.from.match(/(\d+) (\w+)/);
         if (m) {
@@ -422,7 +422,7 @@ export function customerSubmitDetails(token: string, details: Record<string, str
     if (details["Personal message"]) e.req.message = details["Personal message"];
     if (details["Clothing size"]) e.req.sizes = details["Clothing size"];
     e.req.photosReceived = (e.req.photosReceived ?? 0) + photos;
-    e.revisions.push({ id: newId(s, "r"), at: stamp(), field: "Details form", from: "—", to: `${Object.keys(details).length} fields${photos ? `, ${photos} photos` : ""}`, source: "customer quote link" });
+    e.revisions.push({ id: newId(s, "r"), at: stamp(), field: "Details form", from: "-", to: `${Object.keys(details).length} fields${photos ? `, ${photos} photos` : ""}`, source: "customer quote link" });
     const o = s.orders.find((x) => x.enquiryId === e.id);
     if (o) {
       Object.assign(o.collected, details, photos ? { Photographs: `${(e.req.photosReceived ?? 0)} received` } : {});
