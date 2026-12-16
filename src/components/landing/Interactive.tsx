@@ -8,17 +8,17 @@ import { Em, Reveal, SectionHead, cx } from "./ui";
 /* ================= Quote engine playground ================= */
 
 const HERO_ITEMS = [
-  { n: "Leather wallet (engraved)", c: 250 },
-  { n: "Perfume", c: 200 },
-  { n: "Graphic T-shirt", c: 350 },
-  { n: "Spotify plaque", c: 180 },
-  { n: "Personalised newspaper", c: 100 },
-  { n: "Photo frame", c: 120 },
-  { n: "Love-notes jar", c: 100 },
-  { n: "Open-when letters", c: 80 },
-  { n: "Bracelet", c: 100 },
+  { n: "Printed T-shirt", c: 350 },
+  { n: "Engraved notebook", c: 250 },
+  { n: "Custom mug", c: 200 },
+  { n: "Canvas tote bag", c: 180 },
+  { n: "Branded water bottle", c: 120 },
+  { n: "Printed cap", c: 100 },
+  { n: "Cookie box", c: 100 },
+  { n: "Sticker sheet", c: 80 },
+  { n: "Keychain", c: 100 },
 ];
-const FILLER = 45; // cheapest small gift
+const FILLER = 45; // cheapest small item
 const BOX = 250, WRAP_EACH = 10, SHIP = 250, LABOUR = 150;
 
 function Slider({ label, value, min, max, step, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; onChange: (n: number) => void; fmt: (n: number) => string }) {
@@ -46,7 +46,7 @@ export function QuoteEngine() {
 
   const q = useMemo(() => {
     const overhead = BOX + WRAP_EACH * count + SHIP + LABOUR;
-    const allowed = budget * (1 - floor / 100) - overhead; // max spend on gifts
+    const allowed = budget * (1 - floor / 100) - overhead; // max spend on items
     const picked: typeof HERO_ITEMS = [];
     let spent = 0;
     for (const it of HERO_ITEMS) {
@@ -76,10 +76,10 @@ export function QuoteEngine() {
           <div className="flex flex-col gap-7 rounded-3xl border border-line bg-surface p-6 shadow-card">
             <div className="rounded-2xl bg-bg p-4 text-[13.5px] leading-relaxed text-ink-2">
               <span className="mb-1 flex items-center gap-1.5 font-mono text-[11px] text-ink-3"><Sparkles size={12} className="text-accent" />customer asked</span>
-              “{count} individually wrapped gifts for my boyfriend, budget {inr(budget)} including shipping.”
+              “{count} personalised items for our event, each packed separately, budget {inr(budget)} including shipping.”
             </div>
             <Slider label="Customer budget" value={budget} min={1500} max={10000} step={100} onChange={setBudget} fmt={inr} />
-            <Slider label="Number of gifts" value={count} min={5} max={40} step={1} onChange={setCount} fmt={(n) => String(n)} />
+            <Slider label="Number of items" value={count} min={5} max={40} step={1} onChange={setCount} fmt={(n) => String(n)} />
             <Slider label="Your minimum margin" value={floor} min={10} max={45} step={1} onChange={setFloor} fmt={(n) => n + "%"} />
             <p className="text-[12px] text-ink-3">Sample catalogue. Docket uses your products, supplier costs and packaging prices.</p>
           </div>
@@ -88,7 +88,7 @@ export function QuoteEngine() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-wider text-ink-3">Draft quotation</p>
-                <p className="font-display text-[26px] font-semibold tracking-[-0.03em]">{count}-gift box · {inr(budget)}</p>
+                <p className="font-display text-[26px] font-semibold tracking-[-0.03em]">{count}-item order · {inr(budget)}</p>
               </div>
               <span className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold", q.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
                 {q.ok ? <Check size={14} strokeWidth={3} /> : <TriangleAlert size={14} />}
@@ -102,9 +102,9 @@ export function QuoteEngine() {
                   <li key={p.n} className="flex animate-rise justify-between py-2"><span>{p.n}</span><span className="font-mono text-[13px] text-ink-2">{inr(p.c)}</span></li>
                 ))}
                 {q.fillers > 0 && (
-                  <li className="flex justify-between py-2"><span>{q.fillers} smaller gifts <span className="text-ink-3">@ {inr(q.per)}</span></span><span className="font-mono text-[13px] text-ink-2">{inr(q.fillerCost)}</span></li>
+                  <li className="flex justify-between py-2"><span>{q.fillers} smaller items <span className="text-ink-3">@ {inr(q.per)}</span></span><span className="font-mono text-[13px] text-ink-2">{inr(q.fillerCost)}</span></li>
                 )}
-                <li className="flex justify-between py-2 text-ink-3"><span>Box, wrapping, shipping &amp; labour</span><span className="font-mono text-[13px]">{inr(q.overhead)}</span></li>
+                <li className="flex justify-between py-2 text-ink-3"><span>Packing, shipping &amp; labour</span><span className="font-mono text-[13px]">{inr(q.overhead)}</span></li>
               </ul>
 
               <div className="flex flex-col rounded-2xl bg-ink p-5 text-white">
@@ -126,7 +126,7 @@ export function QuoteEngine() {
             {!q.ok && (
               <div className="mt-5 flex animate-rise items-start gap-3 rounded-2xl border border-bad/25 bg-bad-soft/60 p-4 text-[13.5px]">
                 <Sparkles size={16} className="mt-0.5 shrink-0 text-accent" />
-                <p className="text-ink-2"><b className="text-ink">Docket won&apos;t send this.</b> It would suggest raising the budget to <b className="text-ink">{inr(q.minBudget)}</b>, or fewer gifts, and ask you before replying.</p>
+                <p className="text-ink-2"><b className="text-ink">Docket won&apos;t send this.</b> It would suggest raising the budget to <b className="text-ink">{inr(q.minBudget)}</b>, or fewer items, and ask you before replying.</p>
               </div>
             )}
           </div>

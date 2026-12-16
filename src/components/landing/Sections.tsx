@@ -39,7 +39,7 @@ export function Problem() {
     "Scroll 200 messages to find the latest budget",
     "Price 28 items in your head, then hope the margin survives",
     "Chase photos, sizes and PIN codes across chats",
-    "Discover the plaque wasn't printed the night before dispatch",
+    "Discover the logo wasn't printed the night before dispatch",
   ];
   const after = [
     "One live order that updates with every change, with history",
@@ -94,7 +94,7 @@ export function HowItWorks() {
   return (
     <section id="how" className="scroll-mt-20 pb-24 sm:pb-28">
       <div className={wrap}>
-        <SectionHead eyebrow="How it works" title={<>From “how much for 28 gifts?” <Em>to a paid order.</Em></>} />
+        <SectionHead eyebrow="How it works" title={<>From “how much for 28 of these?” <Em>to a paid order.</Em></>} />
         <div className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div aria-hidden className="absolute left-0 right-0 top-[38px] hidden h-px bg-[repeating-linear-gradient(90deg,var(--color-line)_0_8px,transparent_8px_14px)] lg:block" />
           {steps.map((s, i) => (
@@ -118,7 +118,7 @@ export function Features() {
   const f = [
     { icon: MessagesSquare, t: "Unified AI inbox", d: "WhatsApp, Instagram, email, website forms, voice notes and PDFs in one place. Every message is tagged: new enquiry, change, payment claim, urgent." },
     { icon: ScanText, t: "Conversation → live order", d: "Requirements update as the chat changes over days, with a full revision history and flags when a new request conflicts with an old one." },
-    { icon: Percent, t: "Quote & profit calculator", d: "Box, wrap, shipping and labour are included automatically. Ask “increase my margin to 35% without removing personalised gifts”." },
+    { icon: Percent, t: "Quote & profit calculator", d: "Packaging, shipping and labour are included automatically. Ask “increase my margin to 35% without removing the personalised items”." },
     { icon: Wand2, t: "Negotiation assistant", d: "When a customer asks for less, it suggests a discount, a swap or a counter-offer that keeps you above your margin floor." },
     { icon: Link2, t: "Interactive quote link", d: "Customers keep or remove items, ask for swaps, upload photos, pick packaging, approve and pay the advance. Your costs stay hidden." },
     { icon: ClipboardList, t: "Smart detail collection", d: "Knows each product needs names, photos, sizes or a PIN, and asks only for what's missing." },
@@ -132,7 +132,7 @@ export function Features() {
   return (
     <section id="features" className="pb-24 sm:pb-28">
       <div className={wrap}>
-        <SectionHead center eyebrow="Every feature, live" title={<>The busywork, <Em>handled.</Em></>} lede="Built for businesses that take custom orders on chat: gifting, home bakeries, printing and corporate merchandise." />
+        <SectionHead center eyebrow="Every feature, live" title={<>The busywork, <Em>handled.</Em></>} lede="Built for any business that takes custom orders on chat: bakeries, print shops, merchandise, decor, personalised products and more." />
         <div className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {f.map((x, i) => (
             <Reveal key={x.t} delay={(i % 3) * 80} className="bg-surface">
@@ -151,27 +151,15 @@ export function Features() {
 
 /* ---------- industries + founder ---------- */
 export function Founder() {
-  const ind = ["Custom gifting", "Home bakeries", "Corporate merchandise", "Printing", "Clothing", "Furniture", "Florists", "Caterers", "Event decor", "Custom jewellery", "Packaging", "Wedding planners"];
   return (
     <section className="pb-24 sm:pb-28">
       <div className={wrap}>
-        <Reveal className="grid gap-10 overflow-hidden rounded-[32px] border border-line bg-surface p-8 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <LogoMark size={52} />
-            <blockquote className="mt-6 font-serif text-[clamp(24px,2.6vw,32px)] leading-[1.25] tracking-[-0.01em] text-pretty">
-              &ldquo;I didn&apos;t set out to build software for shops. I set out to get my evenings back. Our own custom-order business lived in chat: forty-message threads, voice notes, a dozen items to price, and always a deadline. I&apos;m a backend engineer, so I started automating it for us. Docket is that tool, opened up for every business that sells this way.&rdquo;
-            </blockquote>
-            <p className="mt-6 text-[14px] text-ink-3"><b className="text-ink">Founder, Docket</b> · still answers orders on chat every week</p>
-          </div>
-          <div className="lg:border-l lg:border-line lg:pl-10">
-            <p className="font-mono text-[12px] uppercase tracking-wider text-ink-3">Built for businesses where every order is unique</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {ind.map((x) => (
-                <span key={x} className="rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1.5 text-[13.5px] font-medium text-accent-ink">{x}</span>
-              ))}
-            </div>
-            <p className="mt-5 text-[13.5px] text-ink-3">If your customers ask for something made to order on WhatsApp or Instagram, Docket is built for you.</p>
-          </div>
+        <Reveal className="mx-auto max-w-3xl rounded-[32px] border border-line bg-surface px-8 py-12 text-center sm:px-14">
+          <LogoMark size={44} className="mx-auto block" />
+          <blockquote className="mt-6 font-serif text-[clamp(24px,2.8vw,34px)] leading-[1.25] tracking-[-0.01em] text-balance">
+            &ldquo;I built Docket to run my own custom-order business, so I could spend less time in chats and more time making orders.&rdquo;
+          </blockquote>
+          <p className="mt-5 text-[14px] font-semibold text-ink">Founder, Docket</p>
         </Reveal>
       </div>
     </section>
@@ -256,7 +244,7 @@ export function FinalCta() {
           <h2 className="relative mx-auto mt-5 max-w-3xl font-display text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance">
             Spend your time making orders, <em className="font-serif font-normal italic">not chasing them.</em>
           </h2>
-          <p className="relative mx-auto mt-5 max-w-xl text-[18px] text-white/80">We&apos;re onboarding a small group of gifting and home-bakery businesses. Tell us where to reach you.</p>
+          <p className="relative mx-auto mt-5 max-w-xl text-[18px] text-white/80">We&apos;re onboarding a small group of businesses that take custom orders on chat. Tell us where to reach you.</p>
           <Waitlist />
         </Reveal>
       </div>

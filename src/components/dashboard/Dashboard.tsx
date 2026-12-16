@@ -124,8 +124,8 @@ function Sidebar({ view, onView }: { view: View; onView: (v: View) => void }) {
         <span className="font-display text-[18px] font-bold tracking-[-0.04em]">docket</span>
       </div>
       <button className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 text-left text-[12.5px] shadow-[0_1px_0_rgb(0_0_0/0.03)]">
-        <span className="grid h-6 w-6 place-items-center rounded-md bg-accent text-[11px] font-bold text-white">T</span>
-        <span className="flex-1 leading-tight"><b className="block font-semibold">Tadaa Gifts</b><span className="text-[10.5px] text-ink-3">Growth plan</span></span>
+        <span className="grid h-6 w-6 place-items-center rounded-md bg-accent text-[11px] font-bold text-white">N</span>
+        <span className="flex-1 leading-tight"><b className="block font-semibold">Northside Studio</b><span className="text-[10.5px] text-ink-3">Growth plan</span></span>
         <ChevronDown size={14} className="text-ink-3" />
       </button>
       <nav className="mt-5 flex flex-col gap-0.5">
@@ -199,7 +199,7 @@ function OverviewView() {
       <div className={cx(panel, "col-span-12 flex items-start gap-3 border-accent/25 bg-[linear-gradient(100deg,#fff4ee,#fff_60%)] p-4")}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-white"><Sparkles size={16} /></span>
         <div className="flex-1 text-[13px] leading-relaxed text-ink-2">
-          <b className="text-ink">Daily briefing.</b> 3 orders are at risk of missing dispatch: Riya&apos;s box is waiting on the Spotify plaque print, and two customers
+          <b className="text-ink">Daily briefing.</b> 3 orders are at risk of missing dispatch: Riya&apos;s banners are waiting on the print proof, and two customers
           haven&apos;t sent photos. 5 quotes worth <b className="text-ink">₹16,500</b> are awaiting replies. I&apos;ve drafted follow-ups for all of them.
         </div>
         <button className="shrink-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-[12px] font-semibold">Review 5 drafts</button>
@@ -301,7 +301,7 @@ function InboxView() {
       <div className="flex flex-col bg-[#f4efe6]">
         <div className="flex items-center gap-2.5 border-b border-line bg-surface px-4 py-2.5">
           <ChannelBadge ch="whatsapp" size={18} />
-          <div className="flex-1"><b className="text-[13px]">Priya S.</b><p className="text-[10.5px] text-ink-3">WhatsApp · 98••• ••210</p></div>
+          <div className="flex-1"><b className="text-[13px]">Arjun K.</b><p className="text-[10.5px] text-ink-3">WhatsApp · 98••• ••210</p></div>
           <button className="rounded-md border border-line px-2 py-1 text-[11px] font-semibold">Pause AI</button>
           <button className="rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white">Take over</button>
         </div>
@@ -325,7 +325,7 @@ function InboxView() {
               <span className="flex items-center gap-1 font-mono text-[10px] text-accent"><Sparkles size={11} />Draft · needs approval (price change)</span>
               <span className="text-[10px] text-ink-3">margin 34.6% ✓</span>
             </div>
-            <p className="mt-1.5 leading-relaxed">Done! Swapped the perfume for an analog watch ⌚ Total stays <b>₹4,999</b>, same delivery before 25 Dec.</p>
+            <p className="mt-1.5 leading-relaxed">Done! Switched to dry-fit fabric 👕 Total stays <b>₹4,999</b>, same delivery before 25 Dec.</p>
             <div className="mt-2 flex gap-1.5">
               <button className="flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-white"><Check size={12} />Approve & send</button>
               <button className="flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] font-semibold"><Pencil size={11} />Edit</button>
@@ -349,13 +349,13 @@ function InboxView() {
         </dl>
         <div className="rounded-xl bg-bg p-3 text-[11.5px]">
           <p className="font-semibold">Still missing</p>
-          <div className="mt-1.5 flex flex-wrap gap-1"><Tag tone="bad">T-shirt size</Tag><Tag tone="bad">2 photos</Tag><Tag tone="neutral">Card message</Tag></div>
+          <div className="mt-1.5 flex flex-wrap gap-1"><Tag tone="bad">Player names</Tag><Tag tone="bad">Logo file</Tag><Tag tone="neutral">Number style</Tag></div>
         </div>
         <div className="rounded-xl bg-ink p-3 text-[11.5px] text-white">
           <div className="flex justify-between text-white/60"><span>Est. cost</span><span>₹3,267</span></div>
           <div className="flex justify-between text-white/60"><span>Price</span><span>₹4,999</span></div>
           <div className="mt-1.5 flex justify-between border-t border-white/15 pt-1.5 text-[13px] font-semibold"><span>Margin</span><span className="text-[#7fe0ad]">34.6% ✓</span></div>
-          <p className="mt-1 text-[10px] text-white/50">Watch +₹220 absorbed. Still above your 25% floor.</p>
+          <p className="mt-1 text-[10px] text-white/50">Dry-fit +₹220 absorbed. Still above your 25% floor.</p>
         </div>
       </div>
     </div>
@@ -416,7 +416,7 @@ function QuoteView() {
     <div className="grid h-full grid-cols-[1fr_320px] gap-4 p-6">
       <div className={cx(panel, "flex flex-col p-4")}>
         <div className="flex items-center justify-between">
-          <div><h3 className="text-[14px] font-semibold">Q-118 · 28th birthday box</h3><p className="text-[11.5px] text-ink-3">Priya S. · built from your catalogue · revision 3</p></div>
+          <div><h3 className="text-[14px] font-semibold">Q-118 · 28 team T-shirts</h3><p className="text-[11.5px] text-ink-3">Arjun K. · built from your catalogue · revision 3</p></div>
           <div className="flex rounded-lg bg-bg-2 p-0.5 text-[11.5px]">
             {options.map((o, i) => (
               <button key={o.name} onClick={() => setOpt(i)} className={cx("rounded-md px-2.5 py-1 font-semibold transition", opt === i ? "bg-surface shadow-sm" : "text-ink-3")}>{o.name}</button>
@@ -440,7 +440,7 @@ function QuoteView() {
         </table>
         <div className="mt-auto flex items-center gap-2 rounded-xl border border-line bg-bg p-2.5 text-[12px]">
           <Sparkles size={14} className="text-accent" />
-          <span className="flex-1 text-ink-3">“Make it 35% margin without removing personalised gifts”</span>
+          <span className="flex-1 text-ink-3">“Make it 35% margin without removing the name prints”</span>
           <ArrowUpRight size={14} className="text-ink-3" />
         </div>
       </div>
@@ -469,7 +469,7 @@ function QuoteView() {
             ].map(([l, ok]) => (
               <li key={l as string} className="flex items-center gap-2">
                 <span className={cx("grid h-4 w-4 place-items-center rounded-full", ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>{ok ? <Check size={10} strokeWidth={3} /> : "!"}</span>
-                <span className={ok ? "" : "text-bad"}>{l as string}{!ok && " (premium watch: 2 left)"}</span>
+                <span className={ok ? "" : "text-bad"}>{l as string}{!ok && " (dry-fit XL: 4 left)"}</span>
               </li>
             ))}
           </ul>
@@ -481,7 +481,7 @@ function QuoteView() {
 }
 
 const titles: Record<View, [string, string]> = {
-  overview: ["Good morning, Tadaa 👋", "Monday, 14 December · 18 new enquiries overnight"],
+  overview: ["Good morning 👋", "Monday, 14 December · 18 new enquiries overnight"],
   inbox: ["Inbox", "WhatsApp, Instagram & email in one place"],
   orders: ["Orders", "Every enquiry from first message to dispatch"],
   quote: ["Quotation builder", "Priced from your real costs, checked against your rules"],

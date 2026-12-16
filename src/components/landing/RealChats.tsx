@@ -84,7 +84,7 @@ function WhatsAppChat() {
         style={{ backgroundColor: "#efeae2", backgroundImage: "radial-gradient(rgb(0 0 0 / 0.045) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
       >
         <div className="mx-auto w-fit rounded-md bg-white/90 px-2 py-0.5 text-[11px] text-[#54656f] shadow-sm">TODAY</div>
-        <WaIn time="10:42">Hii 😊 looking for an anniversary gift hamper</WaIn>
+        <WaIn time="10:42">Hii 😊 looking for a custom cake for our anniversary</WaIn>
         <div className="flex justify-start">
           <div className="flex w-[82%] items-center gap-2 rounded-lg rounded-tl-none bg-white px-2 py-2 shadow-[0_1px_0.5px_rgb(0_0_0/0.13)]">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#f6c9a8] text-[11px] font-bold text-[#8a3b12]">RM</span>
@@ -97,17 +97,17 @@ function WhatsAppChat() {
         </div>
         <WaIn time="10:43">Budget around 3500, need it delivered before the 20th 🙏</WaIn>
         <WaOut time="10:44">
-          Happy anniversary in advance 🎉 This box fits your budget perfectly 👇
+          Happy anniversary in advance 🎉 This one fits your budget perfectly 👇
           <span className="mt-1.5 block overflow-hidden rounded-md bg-[#c9f1c0]">
-            <span className="flex h-[74px] items-center justify-center gap-1.5 bg-[linear-gradient(135deg,#ff8a5c,#ffcf9e)] text-[22px]">🎁🕯️🖼️🍫</span>
+            <span className="flex h-[74px] items-center justify-center gap-1.5 bg-[linear-gradient(135deg,#ff8a5c,#ffcf9e)] text-[22px]">🎂🍓🕯️🌸</span>
             <span className="block px-2 py-1.5">
-              <span className="block text-[12.5px] font-semibold">Anniversary box · 12 gifts · ₹3,499</span>
-              <span className="block text-[11px] text-[#54656f]">docket.in/q/rid20a</span>
+              <span className="block text-[12.5px] font-semibold">Anniversary cake · 2 kg · ₹3,499</span>
+              <span className="block text-[11px] text-[#54656f]">mydocket.store/q/rid20a</span>
             </span>
           </span>
         </WaOut>
-        <WaIn time="10:47">Wow 😍 can you put two of our photos in the frame?</WaIn>
-        <WaOut time="10:47">Of course! Upload the photos on the same link. A ₹1,750 advance confirms the order ✨</WaOut>
+        <WaIn time="10:47">Wow 😍 can you put our photo on top?</WaIn>
+        <WaOut time="10:47">Of course! Upload the photo on the same link. A ₹1,750 advance confirms the order ✨</WaOut>
         <WaIn time="10:52">Payment done ✅</WaIn>
       </div>
       <div className="flex items-center gap-1.5 bg-[#efeae2] px-1.5 pb-3 pt-1">
@@ -162,15 +162,15 @@ function InstagramChat() {
           <span className="h-6 w-6 shrink-0 rounded-full bg-[linear-gradient(135deg,#c5a3ff,#ff9ec7)]" />
           <div className="w-[150px] overflow-hidden rounded-[18px] bg-[#efefef]">
             <div className="relative flex h-[150px] items-center justify-center bg-[linear-gradient(160deg,#ffd9e6,#ffb3cc_50%,#ff8fb3)] text-[44px]">
-              🎀
-              <span className="absolute left-2 top-2 flex items-center gap-1 text-[10.5px] font-semibold text-white drop-shadow"><span className="h-4 w-4 rounded-full bg-white/70" />yourshop.gifts</span>
+              👜
+              <span className="absolute left-2 top-2 flex items-center gap-1 text-[10.5px] font-semibold text-white drop-shadow"><span className="h-4 w-4 rounded-full bg-white/70" />yourshop.studio</span>
               <Play size={22} className="absolute fill-white text-white" />
             </div>
-            <p className="px-2.5 py-1.5 text-[11px] text-[#737373]">Reel · Pink hamper 💗</p>
+            <p className="px-2.5 py-1.5 text-[11px] text-[#737373]">Reel · Pink tote 💗</p>
           </div>
         </div>
-        <IgIn>How much for this in pink? Need 25 for my sister&apos;s bridal shower 🎀</IgIn>
-        <IgOut>Aww congratulations to her! 💕 25 pink boxes come to ₹8,750 (₹350 each), ready in 6 days. Details: docket.in/q/snk25p</IgOut>
+        <IgIn>How much for this in pink? Need 25 with names printed for my sister&apos;s bridal shower 🎀</IgIn>
+        <IgOut>Aww congratulations to her! 💕 25 personalised pink totes come to ₹8,750 (₹350 each), ready in 6 days. Details: mydocket.store/q/snk25p</IgOut>
         <IgIn>Can you do ₹300 each?</IgIn>
         <IgOut>We can do ₹320 each if you confirm today ✨</IgOut>
         <div className="relative w-fit">
@@ -205,12 +205,12 @@ export function RealChats() {
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
           <Reveal className="relative">
             <Callout className="-left-52 top-36">Voice note transcribed: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
-            <Callout className="-left-52 top-[330px]">Box built from your catalogue at <b className="text-ok">36% margin</b>. You approved the reply.</Callout>
+            <Callout className="-left-52 top-[330px]">Quote built from your catalogue at <b className="text-ok">36% margin</b>. You approved the reply.</Callout>
             <WhatsAppChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> WhatsApp Business</p>
           </Reveal>
           <Reveal delay={120} className="relative md:mt-16">
-            <Callout className="-right-52 top-40">Reel recognised as your <b className="text-ink">pink hamper</b>, priced for 25 pieces</Callout>
+            <Callout className="-right-52 top-40">Reel recognised as your <b className="text-ink">pink tote</b>, priced for 25 pieces</Callout>
             <Callout className="-right-52 top-[340px]">Counter-offer kept above your <b className="text-ink">25% margin floor</b>: ₹320, not ₹300</Callout>
             <InstagramChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs</p>

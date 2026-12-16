@@ -14,13 +14,13 @@ const stageAt = (t: number) => (t < 2 ? 0 : t < 6 ? 1 : t < 7 ? 2 : 3);
 type F = { k: string; v: string; at: number; missingAt?: number };
 const FIELDS: F[] = [
   { k: "Channel", v: "WhatsApp + voice note", at: 2 },
-  { k: "Occasion", v: "Husband's birthday", at: 2 },
-  { k: "Quantity", v: "28 gifts", at: 2 },
+  { k: "Product", v: "Printed team T-shirts", at: 2 },
+  { k: "Quantity", v: "28 pieces", at: 2 },
   { k: "Budget", v: "Up to ₹5,000", at: 3 },
-  { k: "Packaging", v: "Individually wrapped", at: 3 },
+  { k: "Print", v: "Logo front, names back", at: 3 },
   { k: "Deliver by", v: "Before 25 Dec", at: 6, missingAt: 3 },
-  { k: "Deliver to", v: "Home address", at: 6, missingAt: 3 },
-  { k: "Likes", v: "Cricket, perfume, wallet", at: 6, missingAt: 3 },
+  { k: "Deliver to", v: "Club address", at: 6, missingAt: 3 },
+  { k: "Sizes", v: "10 M · 12 L · 6 XL", at: 6, missingAt: 3 },
 ];
 
 function HeroDemo() {
@@ -54,21 +54,21 @@ function HeroDemo() {
         {/* phone */}
         <div className="flex min-h-[460px] flex-col overflow-hidden rounded-[26px] border border-line bg-[#efe9df] shadow-float">
           <div className="flex items-center gap-2.5 bg-wa-head px-4 py-3 text-white">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#f3c4a2] text-[11px] font-bold text-[#7a3a10]">PS</span>
-            <div className="flex-1 leading-tight"><b className="text-[13px]">Priya S.</b><p className="text-[11px] text-white/70">{t >= 1 && t < 4 ? "typing…" : "online"}</p></div>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#f3c4a2] text-[11px] font-bold text-[#7a3a10]">AK</span>
+            <div className="flex-1 leading-tight"><b className="text-[13px]">Arjun K.</b><p className="text-[11px] text-white/70">{t >= 1 && t < 4 ? "typing…" : "online"}</p></div>
             <ChannelBadge ch="whatsapp" size={18} />
           </div>
           <div className="flex flex-1 flex-col gap-2 p-3 text-[12.5px] leading-[1.45]">
             {t >= 1 && (
               <div className="max-w-[90%] animate-rise self-start rounded-xl rounded-tl-sm bg-white px-3 py-2 shadow-[0_1px_0_rgb(0_0_0/0.06)]">
-                Hi! I want a birthday gift box for my husband. 28 small gifts, budget up to 5000, and every gift wrapped separately please 🙏
+                Hi! Need 28 T-shirts for our cricket team, logo on the front and each player&apos;s name on the back. Budget up to 5000 🙏
                 <span className="block text-right text-[10px] text-ink-3">10:42</span>
               </div>
             )}
             {t >= 4 && (
               <div className="max-w-[90%] animate-rise self-end rounded-xl rounded-tr-sm bg-wa px-3 py-2 shadow-[0_1px_0_rgb(0_0_0/0.06)]">
                 <span className="mb-0.5 flex items-center gap-1 font-mono text-[10px] text-ok"><Sparkles size={10} />drafted by Docket</span>
-                Lovely idea, we can do that within your budget! When do you need it, where should we deliver, and what does he like?
+                Sounds great, we can do that within your budget! When do you need them, where should we deliver, and what&apos;s the size split?
                 <span className="block text-right text-[10px] text-ink-3">10:42 ✓✓</span>
               </div>
             )}
@@ -83,13 +83,13 @@ function HeroDemo() {
                   </span>
                   <span className="text-[10.5px] text-ink-3">0:14</span>
                 </div>
-                <p className="mt-1.5 border-t border-dashed border-line pt-1 text-[11.5px] italic text-ink-2">“Before the 25th, to our home address. He loves cricket, perfume, wallets…”</p>
+                <p className="mt-1.5 border-t border-dashed border-line pt-1 text-[11.5px] italic text-ink-2">“Before the 25th, to the club. Ten medium, twelve large, six XL…”</p>
               </div>
             )}
             {t >= 8 && (
               <div className="max-w-[90%] animate-rise self-end rounded-xl rounded-tr-sm bg-wa px-3 py-2 shadow-[0_1px_0_rgb(0_0_0/0.06)]">
                 <span className="mb-0.5 flex items-center gap-1 font-mono text-[10px] text-ok"><Check size={10} strokeWidth={3} />quote · owner approved</span>
-                28 wrapped gifts: wallet, perfume, cricket gifts, photo frame &amp; love letters. <b>₹4,999</b> incl. shipping 🎁
+                28 team tees, logo front, names back, packed per player. <b>₹4,999</b> incl. shipping 👕
                 <span className="block text-right text-[10px] text-ink-3">10:51 ✓✓</span>
               </div>
             )}
@@ -144,7 +144,7 @@ export function Hero() {
         <div>
           <a href="/waitlist" className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-[13px] text-ink-2 shadow-card transition hover:border-ink/20">
             <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">Pilot</span>
-            Onboarding gifting &amp; home-bakery brands
+            Onboarding custom-order businesses
             <ArrowRight size={13} className="transition group-hover:translate-x-0.5" />
           </a>
           <h1 className="mt-7 font-display text-[clamp(44px,6.4vw,80px)] font-semibold leading-[0.98] tracking-[-0.045em] text-balance">

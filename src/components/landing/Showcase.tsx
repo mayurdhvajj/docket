@@ -48,7 +48,7 @@ export function Showcase() {
             <div className="overflow-hidden rounded-[22px] border border-ink/10 bg-surface shadow-float ring-8 ring-white/60">
               <div className="flex items-center gap-2 border-b border-line bg-bg-2/70 px-4 py-2.5">
                 <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#ff6159]" /><i className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" /><i className="h-2.5 w-2.5 rounded-full bg-[#28c941]" /></span>
-                <span className="mx-auto rounded-md bg-surface px-3 py-0.5 font-mono text-[11px] text-ink-3">app.docket.in/{view === "overview" ? "home" : view}</span>
+                <span className="mx-auto rounded-md bg-surface px-3 py-0.5 font-mono text-[11px] text-ink-3">mydocket.store/app/{view === "overview" ? "home" : view}</span>
               </div>
               <ScaledFrame width={1280} height={780}>
                 <Dashboard view={view} onViewChange={setView} className="h-[780px] w-[1280px]" />
