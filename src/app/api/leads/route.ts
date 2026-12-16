@@ -36,12 +36,11 @@ export async function POST(req: NextRequest) {
   const email = google?.email ?? text(b.email, 200)?.toLowerCase() ?? null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Please enter a valid email address" }, 400);
   const business = text(b.business, 120);
-  // Signed in with Google: that's enough to reach them, everything else is optional.
-  // Without Google: we need a business name and a WhatsApp number.
+  // Two ways in: "Continue with Google" (enough on its own), or typed details with an email.
   if (digits && !phone) return json({ error: "Please enter a valid WhatsApp number" }, 400);
   if (!google) {
-    if (!business) return json({ error: "Please enter your business name" }, 400);
-    if (!phone) return json({ error: "Please enter a valid WhatsApp number" }, 400);
+    if (!business) return json({ error: "Please enter your business name, or continue with Google" }, 400);
+    if (!email) return json({ error: "Please enter your email, or continue with Google" }, 400);
   }
 
   const lead: LeadInput = {
@@ -60,7 +59,7 @@ export async function POST(req: NextRequest) {
     verified: google ? "google" : null,
   };
   if (kind === "signup") {
-    if (!lead.name) return json({ error: "Please enter your name" }, 400);
+    if (!lead.name && !google) return json({ error: "Please enter your name" }, 400);
     if (!email) return json({ error: "Please enter your email" }, 400);
     if (b.consent !== true) return json({ error: "Please agree to the Terms and Privacy Policy" }, 400);
   }

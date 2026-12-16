@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, MessageCircle, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Download, Mail, MessageCircle, RefreshCw, Search, Trash2 } from "lucide-react";
 import { cx } from "@/lib/format";
 import { Page } from "../Shell";
 import { Button, Empty, Input, PageHeader, Panel, Segmented, Stat, Tag, toast } from "../ui";
@@ -66,7 +66,7 @@ export function LeadsView() {
           <Segmented value={kind} onChange={setKind} size="sm" options={[{ value: "all", label: "All" }, { value: "signup", label: "Sign-ups" }, { value: "waitlist", label: "Waitlist" }]} />
           <div className="relative ml-auto w-full max-w-[280px]">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business, phone…" className="pl-8" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business, email…" className="pl-8" />
           </div>
         </div>
         {!leads ? (
@@ -78,7 +78,7 @@ export function LeadsView() {
             {rows.map((l) => (
               <li key={l.id} className="grid gap-2 px-4 py-3 text-[13px] md:grid-cols-[1.4fr_1.2fr_1fr_auto] md:items-center">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 font-semibold"><span className="truncate">{l.business}</span> <Tag tone={l.kind === "signup" ? "accent" : "neutral"}>{l.kind === "signup" ? "Sign-up" : "Waitlist"}</Tag></p>
+                  <p className="flex items-center gap-2 font-semibold"><span className="truncate">{l.business ?? l.name ?? l.email}</span> <Tag tone={l.kind === "signup" ? "accent" : "neutral"}>{l.kind === "signup" ? "Sign-up" : "Waitlist"}</Tag></p>
                   <p className="truncate text-ink-3">{[l.name, l.category, l.city].filter(Boolean).join(" · ") || "-"}</p>
                 </div>
                 <div className="min-w-0 text-ink-2">
@@ -91,13 +91,14 @@ export function LeadsView() {
                 </div>
                 <div className="flex items-center gap-1.5 md:justify-end">
                   <span className="mr-1 whitespace-nowrap text-[11.5px] text-ink-3">{when(l.created_at)}</span>
+                  {l.email && <a href={`mailto:${l.email}?subject=${encodeURIComponent("Welcome to Docket")}`}><Button size="sm" aria-label="Email"><Mail size={13} /></Button></a>}
                   {l.phone && <a href={`https://wa.me/${l.phone}?text=${encodeURIComponent(`Hi${l.name ? ` ${l.name.split(" ")[0]}` : ""}! Thanks for signing up for Docket.`)}`} target="_blank" rel="noreferrer"><Button size="sm" aria-label="Message on WhatsApp"><MessageCircle size={13} /></Button></a>}
                   <Button
                     size="sm"
                     variant="subtle"
                     aria-label="Delete"
                     onClick={async () => {
-                      if (!confirm(`Delete ${l.business}'s entry? This can't be undone.`)) return;
+                      if (!confirm(`Delete ${l.business ?? l.name ?? l.email}'s entry? This can't be undone.`)) return;
                       const r = await fetch("/api/app/leads", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: l.id }) });
                       if (r.ok) { setLeads((x) => x?.filter((y) => y.id !== l.id) ?? null); toast("Deleted"); }
                       else toast("Could not delete", "bad");
