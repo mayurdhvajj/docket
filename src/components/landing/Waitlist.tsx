@@ -84,7 +84,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
       </form>
       {error && <p role="alert" className="mt-2.5 rounded-xl bg-white/90 px-4 py-2 text-[13.5px] font-medium text-bad">{error}</p>}
       <p className="mt-2.5 text-[12px] text-white/70">
-        By joining you agree to our <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>. Want an account now? <Link href="/signup" className="font-semibold underline underline-offset-2">Sign up</Link>
+        By joining you agree to our <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
       </p>
     </div>
   );

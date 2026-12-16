@@ -4,7 +4,7 @@ import {
   BarChart3, Bell, CheckCheck, SlidersHorizontal, ClipboardList, Link2, MessagesSquare, Percent, ScanText, Sparkles, Truck, Wand2, X,
 } from "lucide-react";
 import { ChannelBadge } from "@/components/dashboard/Dashboard";
-import { Logo } from "@/components/Logo";
+import { Logo, LogoMark } from "@/components/Logo";
 import { Em, Reveal, SectionHead } from "./ui";
 import { btn, cx } from "./styles";
 import { Waitlist } from "./Waitlist";
@@ -18,8 +18,8 @@ export function ChannelStrip() {
     [<ChannelBadge key="i" ch="instagram" size={20} />, "Instagram DMs"],
     [<ChannelBadge key="e" ch="email" size={20} />, "Email"],
     [<span key="v" className="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] text-white">🎙</span>, "Voice notes"],
-    [<span key="r" className="grid h-5 w-5 place-items-center rounded-full bg-[#0c2451] text-[10px] font-bold text-white">₹</span>, "Razorpay"],
-    [<span key="s" className="grid h-5 w-5 place-items-center rounded-full bg-[#7247e8] text-white"><Truck size={11} /></span>, "Shiprocket"],
+    [<span key="r" className="grid h-5 w-5 place-items-center rounded-full bg-[#0c2451] text-[10px] font-bold text-white">%</span>, "Margin checks"],
+    [<span key="s" className="grid h-5 w-5 place-items-center rounded-full bg-[#7247e8] text-white"><Truck size={11} /></span>, "Delivery tracking"],
   ];
   return (
     <div className="border-y border-line bg-surface/50">
@@ -125,7 +125,7 @@ export function Features() {
     { icon: Truck, t: "Production planner", d: "A checklist planned backwards from the delivery date, with risk alerts for late photos, slow suppliers and overloaded days." },
     { icon: CheckCheck, t: "Payment verification", d: "“Payment done ✅” is never taken at face value. Claims are checked against the gateway before an order is marked paid." },
     { icon: Bell, t: "Follow-ups that write themselves", d: "Unanswered quotes, unpaid orders, missing photos, unconfirmed suppliers, feedback requests. Each comes as a ready-to-send draft." },
-    { icon: Sparkles, t: "Ask your business", d: "“Ketlu payment pending che?” “Can I take five more orders Saturday?” Answers come from your own data, also on WhatsApp." },
+    { icon: Sparkles, t: "Ask your business", d: "“Which payments are still pending?” “Can I take five more orders on Saturday?” Answers come from your own data, also on WhatsApp." },
     { icon: BarChart3, t: "Analytics that teach", d: "Which budgets convert, why enquiries were lost, which products drain margin, which suppliers run late." },
     { icon: SlidersHorizontal, t: "Your rules, your autonomy", d: "Copilot, Semi-auto or Autopilot. Set minimum margin, discount limits, advance %, prep time and approval limits." },
   ];
@@ -151,26 +151,26 @@ export function Features() {
 
 /* ---------- industries + founder ---------- */
 export function Founder() {
-  const ind = ["Custom gifting", "Home bakeries", "Corporate merchandise", "Printing", "Clothing wholesale", "Furniture", "Florists", "Caterers", "Event decor", "Custom jewellery", "Packaging", "Wedding planners"];
+  const ind = ["Custom gifting", "Home bakeries", "Corporate merchandise", "Printing", "Clothing", "Furniture", "Florists", "Caterers", "Event decor", "Custom jewellery", "Packaging", "Wedding planners"];
   return (
     <section className="pb-24 sm:pb-28">
       <div className={wrap}>
         <Reveal className="grid gap-10 overflow-hidden rounded-[32px] border border-line bg-surface p-8 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
           <div>
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[linear-gradient(135deg,#ff5a1f,#ffb15c)] font-display text-[24px] font-bold text-white">T</span>
+            <LogoMark size={52} />
             <blockquote className="mt-6 font-serif text-[clamp(24px,2.6vw,32px)] leading-[1.25] tracking-[-0.01em] text-pretty">
-              “My wife and I run Tadaa, a customised gifting business. Every order means decoding long chats, pricing dozens of items and racing a deadline. I&apos;m a backend engineer, so we started automating it for ourselves. Docket is that tool, built for every business like ours.”
+              &ldquo;I didn&apos;t set out to build software for shops. I set out to get my evenings back. Our own custom-order business lived in chat: forty-message threads, voice notes, a dozen items to price, and always a deadline. I&apos;m a backend engineer, so I started automating it for us. Docket is that tool, opened up for every business that sells this way.&rdquo;
             </blockquote>
-            <p className="mt-6 text-[14px] text-ink-3"><b className="text-ink">Founder, Docket</b> · co-founder, Tadaa</p>
+            <p className="mt-6 text-[14px] text-ink-3"><b className="text-ink">Founder, Docket</b> · still answers orders on chat every week</p>
           </div>
           <div className="lg:border-l lg:border-line lg:pl-10">
             <p className="font-mono text-[12px] uppercase tracking-wider text-ink-3">Built for businesses where every order is unique</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {ind.map((x, i) => (
-                <span key={x} className={cx("rounded-full border px-3.5 py-1.5 text-[13.5px]", i < 2 ? "border-ink bg-ink font-semibold text-white" : "border-line text-ink-2")}>{x}</span>
+              {ind.map((x) => (
+                <span key={x} className="rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1.5 text-[13.5px] font-medium text-accent-ink">{x}</span>
               ))}
             </div>
-            <p className="mt-5 text-[13.5px] text-ink-3">Starting with gifting &amp; home bakeries. More industries as the pilot grows.</p>
+            <p className="mt-5 text-[13.5px] text-ink-3">If your customers ask for something made to order on WhatsApp or Instagram, Docket is built for you.</p>
           </div>
         </Reveal>
       </div>
@@ -202,7 +202,7 @@ export function Pricing() {
                   <li key={x} className="flex gap-2.5"><CheckCheck size={16} className={p.hl ? "text-[#7fe0ad]" : "text-ok"} />{x}</li>
                 ))}
               </ul>
-              <Link href="/#waitlist" className={cx(btn.base, btn.md, "mt-7", p.hl ? btn.accent : btn.ghost)}>{p.n === "Business" ? "Talk to us" : "Join the pilot"}</Link>
+              <Link href="/waitlist" className={cx(btn.base, btn.md, "mt-7", p.hl ? btn.accent : btn.ghost)}>{p.n === "Business" ? "Talk to us" : "Join the pilot"}</Link>
             </Reveal>
           ))}
         </div>
@@ -218,7 +218,7 @@ export function Faq() {
     ["Do my customers need to download anything?", "No. They keep chatting on WhatsApp, Instagram or email exactly as they do today. For bigger orders you can send an optional quote link that opens in any browser, with no login."],
     ["Will the AI send messages without me knowing?", "Only if you let it. Docket starts in Copilot mode, where every reply waits for your tap. You decide what it handles on its own, and you can pause it or take over any chat at any time."],
     ["Can I keep my existing WhatsApp Business number?", "Docket connects through Meta's official WhatsApp Business Platform. Depending on your account you may be able to keep using the WhatsApp Business app alongside it; we'll check eligibility with you during onboarding. During the pilot we can also start on a separate test number."],
-    ["Which languages does it understand?", "English, Hindi and Gujarati, including when typed in English letters or mixed together, plus voice notes. More Indian languages will follow based on pilot needs."],
+    ["Which languages does it understand?", "Most major languages, including messages that mix two languages, use slang or are full of typos, plus voice notes. Replies go out in the language the customer wrote in."],
     ["How does it know my prices?", "You upload your catalogue with purchase costs, selling prices and packaging and shipping costs, by spreadsheet or by hand. AI only suggests products; every total and margin is calculated by regular code from your numbers."],
     ["Is my customer data safe?", "Each business's data is kept separate, and your costs and margins are never shown to customers. We only use AI providers whose data-handling terms we've reviewed, and we never sell your data."],
   ];
@@ -226,7 +226,7 @@ export function Faq() {
     <section id="faq" className="scroll-mt-20 py-24 sm:py-28">
       <div className={cx(wrap, "grid gap-12 lg:grid-cols-[1fr_1.6fr]")}>
         <div>
-          <SectionHead eyebrow="FAQ" title={<>Questions, <Em>answered.</Em></>} lede={<>Something else? <Link href="/#waitlist" className="font-semibold text-ink underline decoration-accent underline-offset-4">Message us</Link> and we&apos;ll reply on WhatsApp.</>} />
+          <SectionHead eyebrow="FAQ" title={<>Questions, <Em>answered.</Em></>} lede={<>Something else? <Link href="/waitlist" className="font-semibold text-ink underline decoration-accent underline-offset-4">Message us</Link> and we&apos;ll reply on WhatsApp.</>} />
         </div>
         <Reveal className="divide-y divide-line border-y border-line">
           {qs.map(([q, a]) => (
@@ -266,8 +266,8 @@ export function FinalCta() {
 
 export function Footer() {
   const cols: { title: string; links: [string, string][] }[] = [
-    { title: "Product", links: [["/#product", "Product tour"], ["/#features", "Features"], ["/#pricing", "Pricing"], ["/#faq", "FAQ"]] },
-    { title: "Company", links: [["/contact", "Contact"], ["/signup", "Sign up"], ["/login", "Log in"]] },
+    { title: "Product", links: [["/product", "Product tour"], ["/how-it-works", "How it works"], ["/features", "Features"], ["/try", "Try it"], ["/pricing", "Pricing"], ["/faq", "FAQ"]] },
+    { title: "Company", links: [["/contact", "Contact"], ["/waitlist", "Join the waitlist"]] },
     { title: "Legal", links: [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/refunds", "Cancellations & refunds"], ["/data-deletion", "Data deletion"]] },
   ];
   return (

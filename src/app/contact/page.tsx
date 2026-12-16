@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Contact · Docket", description: "Ge
 export default function Page() {
   const wa = waLink("Hi Docket! I'd like to know more.");
   const cards = [
-    { icon: Mail, t: "Email", d: SITE.email, href: `mailto:${SITE.email}`, cta: "Write to us" },
+    ...(SITE.email ? [{ icon: Mail, t: "Email", d: SITE.email, href: `mailto:${SITE.email}`, cta: "Write to us" }] : []),
     ...(wa ? [{ icon: MessageCircle, t: "WhatsApp", d: `+${SITE.phone}`, href: wa, cta: "Chat with us" }] : []),
-    { icon: Rocket, t: "Try Docket", d: "Join the pilot and we'll set it up with you.", href: "/signup", cta: "Sign up" },
+    { icon: Rocket, t: "Try Docket", d: "Join the pilot and we'll set it up with you.", href: "/waitlist", cta: "Join the waitlist" },
   ];
   return (
     <PageShell narrow={false} eyebrow="Contact" title={<>Talk to a <span className="font-serif font-normal italic text-accent">real person.</span></>} lede="Questions about Docket, the pilot, pricing or your data? We usually reply within one working day.">

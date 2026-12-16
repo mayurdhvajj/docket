@@ -13,13 +13,13 @@ const stageAt = (t: number) => (t < 2 ? 0 : t < 6 ? 1 : t < 7 ? 2 : 3);
 
 type F = { k: string; v: string; at: number; missingAt?: number };
 const FIELDS: F[] = [
-  { k: "Language", v: "Romanised Gujarati", at: 2 },
+  { k: "Channel", v: "WhatsApp + voice note", at: 2 },
   { k: "Occasion", v: "Husband's birthday", at: 2 },
   { k: "Quantity", v: "28 gifts", at: 2 },
   { k: "Budget", v: "Up to ₹5,000", at: 3 },
   { k: "Packaging", v: "Individually wrapped", at: 3 },
   { k: "Deliver by", v: "Before 25 Dec", at: 6, missingAt: 3 },
-  { k: "PIN code", v: "395007 · Surat", at: 6, missingAt: 3 },
+  { k: "Deliver to", v: "Home address", at: 6, missingAt: 3 },
   { k: "Likes", v: "Cricket, perfume, wallet", at: 6, missingAt: 3 },
 ];
 
@@ -61,14 +61,14 @@ function HeroDemo() {
           <div className="flex flex-1 flex-col gap-2 p-3 text-[12.5px] leading-[1.45]">
             {t >= 1 && (
               <div className="max-w-[90%] animate-rise self-start rounded-xl rounded-tl-sm bg-white px-3 py-2 shadow-[0_1px_0_rgb(0_0_0/0.06)]">
-                Hello, mare mara husband mate birthday gift box banavvu che. 28 gifts joie che ane budget 5000 sudhi che. Badhi gifts alag alag wrap kareli joie. Delivery Surat ma.
+                Hi! I want a birthday gift box for my husband. 28 small gifts, budget up to 5000, and every gift wrapped separately please 🙏
                 <span className="block text-right text-[10px] text-ink-3">10:42</span>
               </div>
             )}
             {t >= 4 && (
               <div className="max-w-[90%] animate-rise self-end rounded-xl rounded-tr-sm bg-wa px-3 py-2 shadow-[0_1px_0_rgb(0_0_0/0.06)]">
                 <span className="mb-0.5 flex items-center gap-1 font-mono text-[10px] text-ok"><Sparkles size={10} />drafted by Docket</span>
-                Haa, ame tamara budget ma banavi shakiye! Delivery kai tarikhe joie? PIN code ane ene su game che?
+                Lovely idea, we can do that within your budget! When do you need it, where should we deliver, and what does he like?
                 <span className="block text-right text-[10px] text-ink-3">10:42 ✓✓</span>
               </div>
             )}
@@ -83,7 +83,7 @@ function HeroDemo() {
                   </span>
                   <span className="text-[10.5px] text-ink-3">0:14</span>
                 </div>
-                <p className="mt-1.5 border-t border-dashed border-line pt-1 text-[11.5px] italic text-ink-2">“25 December pela joie che. Ene cricket game che, perfume, wallet… PIN 395007.”</p>
+                <p className="mt-1.5 border-t border-dashed border-line pt-1 text-[11.5px] italic text-ink-2">“Before the 25th, to our home address. He loves cricket, perfume, wallets…”</p>
               </div>
             )}
             {t >= 8 && (
@@ -142,7 +142,7 @@ export function Hero() {
       <div aria-hidden className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-5 pb-20 pt-12 sm:px-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:pt-20">
         <div>
-          <a href="#waitlist" className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-[13px] text-ink-2 shadow-card transition hover:border-ink/20">
+          <a href="/waitlist" className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-[13px] text-ink-2 shadow-card transition hover:border-ink/20">
             <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">Pilot</span>
             Onboarding gifting &amp; home-bakery brands
             <ArrowRight size={13} className="transition group-hover:translate-x-0.5" />
@@ -152,11 +152,11 @@ export function Hero() {
           </h1>
           <p className="mt-6 max-w-[540px] text-[18px] leading-relaxed text-ink-2 text-pretty">
             Docket is the AI back office for businesses that sell custom products on WhatsApp &amp; Instagram. It reads chats and voice notes in
-            Gujarati, Hindi or English, quotes from your real costs, and runs every order to delivery.
+            any language, quotes from your real costs, and runs every order to delivery.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <a href="#waitlist" className={cx(btn.base, btn.accent, btn.lg)}>Join the pilot <ArrowRight size={16} /></a>
-            <Link href="/signup" className={cx(btn.base, btn.ghost, btn.lg, "whitespace-nowrap")}>Sign up</Link>
+            <a href="/waitlist" className={cx(btn.base, btn.accent, btn.lg)}>Join the pilot <ArrowRight size={16} /></a>
+            <Link href="/how-it-works" className={cx(btn.base, btn.ghost, btn.lg, "whitespace-nowrap")}>See how it works</Link>
           </div>
           <ul className="mt-9 grid max-w-[520px] grid-cols-3 gap-3 sm:gap-4 border-t border-line pt-6">
             {[

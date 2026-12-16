@@ -125,7 +125,7 @@ function Sidebar({ view, onView }: { view: View; onView: (v: View) => void }) {
       </div>
       <button className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 text-left text-[12.5px] shadow-[0_1px_0_rgb(0_0_0/0.03)]">
         <span className="grid h-6 w-6 place-items-center rounded-md bg-accent text-[11px] font-bold text-white">T</span>
-        <span className="flex-1 leading-tight"><b className="block font-semibold">Tadaa Gifts</b><span className="text-[10.5px] text-ink-3">Surat · Growth plan</span></span>
+        <span className="flex-1 leading-tight"><b className="block font-semibold">Tadaa Gifts</b><span className="text-[10.5px] text-ink-3">Growth plan</span></span>
         <ChevronDown size={14} className="text-ink-3" />
       </button>
       <nav className="mt-5 flex flex-col gap-0.5">
@@ -176,7 +176,7 @@ function Topbar({ title, sub }: { title: string; sub: string }) {
       </div>
       <div className="flex w-[300px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-[12px] text-ink-3">
         <Sparkles size={14} className="text-accent" />
-        <span className="flex-1 truncate whitespace-nowrap">Ask Docket: “ketlu payment pending che?”</span>
+        <span className="flex-1 truncate whitespace-nowrap">Ask Docket: “which payments are pending?”</span>
         <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">⌘K</kbd>
       </div>
       <button className="relative grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface text-ink-2" aria-label="Notifications">
@@ -301,7 +301,7 @@ function InboxView() {
       <div className="flex flex-col bg-[#f4efe6]">
         <div className="flex items-center gap-2.5 border-b border-line bg-surface px-4 py-2.5">
           <ChannelBadge ch="whatsapp" size={18} />
-          <div className="flex-1"><b className="text-[13px]">Priya S.</b><p className="text-[10.5px] text-ink-3">+91 98••• ••210 · Romanised Gujarati</p></div>
+          <div className="flex-1"><b className="text-[13px]">Priya S.</b><p className="text-[10.5px] text-ink-3">WhatsApp · 98••• ••210</p></div>
           <button className="rounded-md border border-line px-2 py-1 text-[11px] font-semibold">Pause AI</button>
           <button className="rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white">Take over</button>
         </div>
@@ -325,7 +325,7 @@ function InboxView() {
               <span className="flex items-center gap-1 font-mono text-[10px] text-accent"><Sparkles size={11} />Draft · needs approval (price change)</span>
               <span className="text-[10px] text-ink-3">margin 34.6% ✓</span>
             </div>
-            <p className="mt-1.5 leading-relaxed">Done! Perfume ni jagyae analog watch muki didhi che ⌚ Navo total <b>₹4,999</b> j rahese, same delivery 25 Dec pela.</p>
+            <p className="mt-1.5 leading-relaxed">Done! Swapped the perfume for an analog watch ⌚ Total stays <b>₹4,999</b>, same delivery before 25 Dec.</p>
             <div className="mt-2 flex gap-1.5">
               <button className="flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-white"><Check size={12} />Approve & send</button>
               <button className="flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-[11px] font-semibold"><Pencil size={11} />Edit</button>

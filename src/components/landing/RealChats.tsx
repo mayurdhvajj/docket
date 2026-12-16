@@ -84,7 +84,7 @@ function WhatsAppChat() {
         style={{ backgroundColor: "#efeae2", backgroundImage: "radial-gradient(rgb(0 0 0 / 0.045) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
       >
         <div className="mx-auto w-fit rounded-md bg-white/90 px-2 py-0.5 text-[11px] text-[#54656f] shadow-sm">TODAY</div>
-        <WaIn time="10:42">Hii 😊 anniversary mate gift hamper joie che</WaIn>
+        <WaIn time="10:42">Hii 😊 looking for an anniversary gift hamper</WaIn>
         <div className="flex justify-start">
           <div className="flex w-[82%] items-center gap-2 rounded-lg rounded-tl-none bg-white px-2 py-2 shadow-[0_1px_0.5px_rgb(0_0_0/0.13)]">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#f6c9a8] text-[11px] font-bold text-[#8a3b12]">RM</span>
@@ -95,9 +95,9 @@ function WhatsAppChat() {
             <span className="flex flex-col items-end text-[10px] text-[#667781]"><Mic size={12} className="text-[#53bdeb]" />0:21</span>
           </div>
         </div>
-        <WaIn time="10:43">Budget 3500 sudhi, 20 tarikh pehla Surat ma delivery joie 🙏</WaIn>
+        <WaIn time="10:43">Budget around 3500, need it delivered before the 20th 🙏</WaIn>
         <WaOut time="10:44">
-          Happy anniversary in advance 🎉 Aa box tamara budget ma perfect che 👇
+          Happy anniversary in advance 🎉 This box fits your budget perfectly 👇
           <span className="mt-1.5 block overflow-hidden rounded-md bg-[#c9f1c0]">
             <span className="flex h-[74px] items-center justify-center gap-1.5 bg-[linear-gradient(135deg,#ff8a5c,#ffcf9e)] text-[22px]">🎁🕯️🖼️🍫</span>
             <span className="block px-2 py-1.5">
@@ -106,8 +106,8 @@ function WhatsAppChat() {
             </span>
           </span>
         </WaOut>
-        <WaIn time="10:47">Wow 😍 photo frame ma amara 2 photo muki shaksho?</WaIn>
-        <WaOut time="10:47">Haa bilkul! Photos aa j link par upload kari do. ₹1,750 advance thi order confirm thai jase ✨</WaOut>
+        <WaIn time="10:47">Wow 😍 can you put two of our photos in the frame?</WaIn>
+        <WaOut time="10:47">Of course! Upload the photos on the same link. A ₹1,750 advance confirms the order ✨</WaOut>
         <WaIn time="10:52">Payment done ✅</WaIn>
       </div>
       <div className="flex items-center gap-1.5 bg-[#efeae2] px-1.5 pb-3 pt-1">
@@ -200,11 +200,11 @@ export function RealChats() {
           center
           eyebrow="Where your customers already are"
           title={<>They keep chatting. <Em>Docket does the rest.</Em></>}
-          lede="No new app for your customers. They message you on WhatsApp or Instagram like always, in Gujarati, Hindi or English. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
+          lede="No new app for your customers. They message you on WhatsApp or Instagram like always, in whatever language they prefer. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
         />
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
           <Reveal className="relative">
-            <Callout className="-left-52 top-36">Voice note transcribed from Gujarati: <b className="text-ink">anniversary, ₹3,500, Surat, before the 20th</b></Callout>
+            <Callout className="-left-52 top-36">Voice note transcribed: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
             <Callout className="-left-52 top-[330px]">Box built from your catalogue at <b className="text-ok">36% margin</b>. You approved the reply.</Callout>
             <WhatsAppChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> WhatsApp Business</p>

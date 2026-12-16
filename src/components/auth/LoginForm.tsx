@@ -12,7 +12,7 @@ export function LoginForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const next = params.get("next");
-  const dest = next && next.startsWith("/app") ? next : "/app";
+  const dest = next && next.startsWith("/app") ? next : "/app/leads";
 
   return (
     <form
@@ -35,7 +35,7 @@ export function LoginForm() {
         <LogoMark size={32} />
         <div className="leading-tight">
           <p className="font-display text-[18px] font-semibold">Docket</p>
-          <p className="text-[12px] text-ink-3">Log in to your workspace</p>
+          <p className="text-[12px] text-ink-3">Owner access</p>
         </div>
       </div>
       <label className="block text-[12px] font-semibold text-ink-2" htmlFor="pw">Owner password</label>
@@ -48,7 +48,7 @@ export function LoginForm() {
         {busy && <Loader2 size={15} className="animate-spin" />} Log in
       </button>
       <p className="mt-4 text-center text-[12px] text-ink-3">
-        No workspace yet? <Link href="/signup" className="font-semibold text-accent-ink hover:underline">Sign up</Link> · <Link href="/" className="hover:underline">Home</Link>
+        <Link href="/" className="hover:underline">Back to the website</Link>
       </p>
     </form>
   );

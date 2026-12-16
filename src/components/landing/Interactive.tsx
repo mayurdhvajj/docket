@@ -140,16 +140,16 @@ export function QuoteEngine() {
 
 const LANGS = [
   {
-    id: "gu", label: "Gujarati voice note", voice: true,
-    text: "Bhai pachaas red wala mokaljo, pachis blue wala ane last time je rate aapyo hato ej rakhjo. Friday pela joie che.",
+    id: "es", label: "Spanish voice note", voice: true,
+    text: "Hola, mándame cincuenta de los rojos y veinticinco de los azules, al mismo precio que la última vez. Los necesito antes del viernes.",
     json: [["intent", '"repeat_order"'], ["items", '[{ red: 50 }, { blue: 25 }]'], ["pricing", '"previous_order_rate"'], ["deliver_by", '"before Friday"'], ["missing", '["product_identity"]']],
-    reply: "Pakka! Gaya vakhat na rate par 50 red ane 25 blue. Kaya product mate? Photo mokli shako?",
+    reply: "¡Claro! 50 rojos y 25 azules al precio de la última vez. ¿De qué producto se trata? ¿Me envías una foto?",
   },
   {
-    id: "hi", label: "Hinglish", voice: false,
-    text: "Bhaiya 2 kg chocolate cake chahiye Saturday shaam tak, upar 'Happy 30th Rohan' likhna. Eggless hona chahiye, budget 1800.",
-    json: [["intent", '"new_order"'], ["product", '"chocolate cake, 2 kg"'], ["dietary", '"eggless"'], ["message", '"Happy 30th Rohan"'], ["deliver_by", '"Sat evening"'], ["budget", "1800"]],
-    reply: "Ho jayega! 2 kg eggless chocolate cake ₹1,750 mein. Delivery address aur time bata dijiye?",
+    id: "mix", label: "Two languages at once", voice: false,
+    text: "Bonjour! Need a 2 kg chocolate cake pour samedi soir, with 'Joyeux 30 ans Lucas' on top. Sans œufs svp, budget 1800.",
+    json: [["intent", '"new_order"'], ["product", '"chocolate cake, 2 kg"'], ["dietary", '"eggless"'], ["message", '"Joyeux 30 ans Lucas"'], ["deliver_by", '"Sat evening"'], ["budget", "1800"]],
+    reply: "Avec plaisir ! A 2 kg eggless chocolate cake comes to 1,750. Could you share the delivery address and time?",
   },
   {
     id: "en", label: "Messy English", voice: false,
@@ -167,9 +167,9 @@ export function Languages() {
       <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
         <div>
           <SectionHead
-            eyebrow="Built for India"
+            eyebrow="Any language"
             title={<>Understands how your customers <Em>actually</Em> type.</>}
-            lede="Romanised Gujarati, Hinglish, voice notes, typos, “same rate as last time”. Docket turns it all into structured orders and replies in the customer's own language."
+            lede="Voice notes, slang, typos, two languages in one message, “same rate as last time”. Docket turns it all into structured orders and replies in the customer's own language."
           />
           <Reveal className="flex flex-wrap gap-2">
             {LANGS.map((l, j) => (

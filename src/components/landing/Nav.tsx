@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { btn, cx } from "./ui";
 
 const links = [
-  { href: "/#product", label: "Product" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#features", label: "Features" },
-  { href: "/#quote-engine", label: "Try it" },
-  { href: "/#pricing", label: "Pricing" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/product", label: "Product" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/features", label: "Features" },
+  { href: "/try", label: "Try it" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/faq", label: "FAQ" },
 ];
 
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const path = usePathname();
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
     on();
@@ -31,15 +33,13 @@ export function Nav() {
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="rounded-full px-3.5 py-2 text-[14px] font-medium text-ink-2 transition hover:bg-ink/5 hover:text-ink">
+            <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} className={cx("rounded-full px-3.5 py-2 text-[14px] font-medium transition hover:bg-ink/5 hover:text-ink", path === l.href ? "bg-ink/5 text-ink" : "text-ink-2")}>
               {l.label}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <span className="hidden lg:block"><Link href="/login" className="rounded-full px-3 py-2 text-[14px] font-medium text-ink-2 hover:text-ink">Log in</Link></span>
-          <span className="hidden sm:block"><Link href="/#waitlist" className={cx(btn.base, btn.ghost, "h-10 whitespace-nowrap px-4 text-[14px]")}>Join waitlist</Link></span>
-          <Link href="/signup" className={cx(btn.base, btn.primary, "h-10 whitespace-nowrap px-4 text-[14px]")}>Sign up</Link>
+          <Link href="/waitlist" className={cx(btn.base, btn.primary, "h-10 whitespace-nowrap px-4 text-[14px]")}>Join waitlist</Link>
           <button
             className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface md:hidden"
             onClick={() => setOpen((o) => !o)}
@@ -53,12 +53,11 @@ export function Nav() {
       {open && (
         <div className="border-t border-line bg-bg px-5 pb-5 pt-2 md:hidden">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block border-b border-line py-3.5 text-[16px] font-medium">
+            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} aria-current={path === l.href ? "page" : undefined} className={cx("block border-b border-line py-3.5 text-[16px] font-medium", path === l.href && "text-accent")}>
               {l.label}
             </Link>
           ))}
-          <Link href="/signup" className="block border-b border-line py-3.5 text-[16px] font-medium text-accent">Sign up →</Link>
-          <Link href="/login" className="block py-3.5 text-[16px] font-medium">Log in</Link>
+          <Link href="/waitlist" onClick={() => setOpen(false)} className="block py-3.5 text-[16px] font-medium text-accent">Join the waitlist →</Link>
         </div>
       )}
     </header>

@@ -32,27 +32,27 @@ export const dispatch = [
 ];
 
 export const conversations = [
-  { id: 1, name: "Priya S.", channel: "whatsapp" as Channel, last: "Perfume kadhi nakho ane watch muki do", time: "10:51", unread: 2, status: "AI drafting", lang: "GU" },
+  { id: 1, name: "Priya S.", channel: "whatsapp" as Channel, last: "Can you swap the perfume for a watch?", time: "10:51", unread: 2, status: "AI drafting", lang: "EN" },
   { id: 2, name: "Rahul M.", channel: "instagram" as Channel, last: "Price for 20 gifts?", time: "10:32", unread: 0, status: "Replied", lang: "EN" },
-  { id: 3, name: "Karan (Acme Corp)", channel: "email" as Channel, last: "Need 100 hampers for Diwali offsite", time: "09:58", unread: 1, status: "Quote ready", lang: "EN" },
-  { id: 4, name: "Neha K.", channel: "whatsapp" as Channel, last: "Payment done ✅", time: "09:40", unread: 0, status: "Verifying", lang: "HI" },
-  { id: 5, name: "Meera P.", channel: "whatsapp" as Channel, last: "🎙 Voice note · 0:22", time: "Yesterday", unread: 0, status: "Needs photos", lang: "GU" },
-  { id: 6, name: "Jay T.", channel: "instagram" as Channel, last: "Can you make something like this reel?", time: "Yesterday", unread: 0, status: "Collecting", lang: "HI" },
+  { id: 3, name: "Karan (Acme Corp)", channel: "email" as Channel, last: "Need 100 hampers for our year-end offsite", time: "09:58", unread: 1, status: "Quote ready", lang: "EN" },
+  { id: 4, name: "Neha K.", channel: "whatsapp" as Channel, last: "Payment done ✅", time: "09:40", unread: 0, status: "Verifying", lang: "ES" },
+  { id: 5, name: "Meera P.", channel: "whatsapp" as Channel, last: "🎙 Voice note · 0:22", time: "Yesterday", unread: 0, status: "Needs photos", lang: "EN" },
+  { id: 6, name: "Jay T.", channel: "instagram" as Channel, last: "Can you make something like this reel?", time: "Yesterday", unread: 0, status: "Collecting", lang: "FR" },
 ];
 
 export const thread = [
-  { from: "in", text: "Hello, mare mara husband mate birthday gift box banavvu che. 28 gifts joie che ane budget 5000 sudhi che. Badhi gifts alag alag wrap kareli joie.", time: "Mon 10:42" },
-  { from: "ai", text: "Haa, ame tamara budget ma customised box banavi shakiye. Delivery kai tarikhe joie? Ane ene su game che?", time: "Mon 10:42" },
-  { from: "voice", text: "25 December pela joie che. Ene cricket game che, perfume, wallet ane thodi romantic gifts pan mukjo.", time: "Mon 10:45" },
+  { from: "in", text: "Hi! I want a birthday gift box for my husband. 28 small gifts, budget up to 5000, every gift wrapped separately please 🙏", time: "Mon 10:42" },
+  { from: "ai", text: "Lovely idea, we can do a custom box within your budget! When do you need it, and what does he like?", time: "Mon 10:42" },
+  { from: "voice", text: "Before the 25th. He loves cricket, perfume, wallets, and add a few romantic touches too.", time: "Mon 10:45" },
   { from: "ai", text: "28 individually wrapped gifts, including wallet, perfume, cricket-themed gifts and love letters. ₹4,999 incl. packaging & shipping 🎁", time: "Mon 10:51" },
-  { from: "in", text: "Perfume kadhi nakho ane ena badle watch muki do.", time: "Today 10:51" },
+  { from: "in", text: "Can you swap the perfume for a watch?", time: "Today 10:51" },
 ];
 
 export const extracted = [
   { k: "Occasion", v: "Husband's 28th birthday" },
   { k: "Quantity", v: "28 gifts, individually wrapped" },
   { k: "Budget", v: "Up to ₹5,000" },
-  { k: "Deliver by", v: "25 Dec · Surat 395007" },
+  { k: "Deliver by", v: "25 Dec · home delivery" },
   { k: "Likes", v: "Cricket, wallet, romantic" },
   { k: "Change", v: "Perfume → Watch", changed: true },
 ];
@@ -62,7 +62,7 @@ export const pipeline: { col: string; cards: Card[] }[] = [
   {
     col: "New enquiry",
     cards: [
-      { id: "E-212", who: "Karan · Acme", title: "100 Diwali hampers", value: 150000, due: "Oct 28", ch: "email", tag: { label: "High value", tone: "neutral" } },
+      { id: "E-212", who: "Karan · Acme", title: "100 year-end hampers", value: 150000, due: "Oct 28", ch: "email", tag: { label: "High value", tone: "neutral" } },
       { id: "E-214", who: "Jay T.", title: "Gift like reel", value: 3000, due: "Dec 30", ch: "instagram" },
     ],
   },
@@ -109,7 +109,7 @@ export const quoteItems = [
 export const quoteOverheads = [
   { name: "Premium box", cost: 250 },
   { name: "Individual wrapping × 28", cost: 280 },
-  { name: "Shipping to Surat", cost: 250 },
+  { name: "Shipping", cost: 250 },
   { name: "Labour", cost: 150 },
 ];
 
