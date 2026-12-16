@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { GOOGLE_CLIENT_ID, GoogleButton, GoogleChip, type GoogleProfile } from "./GoogleButton";
 
-const CATEGORIES = ["Custom gifting", "Home bakery", "Corporate merchandise", "Printing", "Clothing", "Florist", "Caterer", "Something else"];
 const CHANNELS = ["WhatsApp", "Instagram", "Email", "Website"];
 const VOLUMES = ["Under 20", "20–100", "100–500", "500+"];
 
@@ -14,7 +13,7 @@ const label = "mb-1.5 block text-[13px] font-semibold text-ink-2";
 
 export function SignupForm() {
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ first: string; whatsapp: boolean } | null>(null);
   const [error, setError] = useState("");
   const [google, setGoogle] = useState<GoogleProfile | null>(null);
 
@@ -22,8 +21,8 @@ export function SignupForm() {
     return (
       <div role="status" className="rounded-3xl border border-line bg-surface p-8 shadow-card">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-ok-soft text-ok"><Check size={24} strokeWidth={3} /></span>
-        <h2 className="mt-5 font-display text-[28px] font-semibold tracking-[-0.03em]">Thanks, {done}! You&apos;re in.</h2>
-        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">We&apos;ll message you on WhatsApp within 2 working days to set up your workspace and connect your number.</p>
+        <h2 className="mt-5 font-display text-[28px] font-semibold tracking-[-0.03em]">Thanks{done.first ? `, ${done.first}` : ""}! You&apos;re in.</h2>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">We&apos;ll {done.whatsapp ? "message you on WhatsApp" : "email you"} within 2 working days to set up your workspace and connect your number.</p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14.5px] font-semibold text-white hover:bg-[#2b271f]">Back to home <ArrowRight size={15} /></Link>
         </div>
@@ -57,7 +56,7 @@ export function SignupForm() {
         const r = await fetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
         const j = r ? ((await r.json().catch(() => ({}))) as { error?: string }) : { error: "No connection. Please try again." };
         setBusy(false);
-        if (r?.ok) setDone(String(body.name).split(" ")[0]);
+        if (r?.ok) setDone({ first: String(body.name || google?.name || "").split(" ")[0], whatsapp: !!String(body.phone ?? "").trim() });
         else {
           setError(j.error ?? "Something went wrong. Please try again.");
           if (google && j.error?.startsWith("Google")) setGoogle(null);
@@ -71,24 +70,21 @@ export function SignupForm() {
           ) : (
             <>
               <GoogleButton text="signup_with" onSignIn={setGoogle} width={340} />
-              <p className="mt-2 text-center text-[12.5px] text-ink-3">Fills in your name and a verified email.</p>
+              <p className="mt-2 text-center text-[12.5px] text-ink-3">One tap is enough. The details below become optional.</p>
             </>
           )}
-          <div className="mt-6 flex items-center gap-3 text-[12px] text-ink-3"><span className="h-px flex-1 bg-line" />or type your details<span className="h-px flex-1 bg-line" /></div>
+          <div className="mt-6 flex items-center gap-3 text-[12px] text-ink-3"><span className="h-px flex-1 bg-line" />{google ? "add more details if you like" : "or type your details"}<span className="h-px flex-1 bg-line" /></div>
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><label className={label} htmlFor="su-name">Your name</label><input key={`n-${google?.email ?? ""}`} id="su-name" name="name" required maxLength={100} autoComplete="name" defaultValue={google?.name ?? ""} className={input} /></div>
-        <div><label className={label} htmlFor="su-biz">Business name</label><input id="su-biz" name="business" required maxLength={120} autoComplete="organization" className={input} /></div>
+        <div><label className={label} htmlFor="su-name">Your name</label><input key={`n-${google?.email ?? ""}`} id="su-name" name="name" required={!google} maxLength={100} autoComplete="name" defaultValue={google?.name ?? ""} className={input} /></div>
+        <div><label className={label} htmlFor="su-biz">Business name{google && <span className="font-normal text-ink-3"> (optional)</span>}</label><input id="su-biz" name="business" required={!google} maxLength={120} autoComplete="organization" className={input} /></div>
         <div><label className={label} htmlFor="su-email">Email{google && <span className="ml-1.5 font-normal text-ok">· verified by Google</span>}</label><input key={`e-${google?.email ?? ""}`} id="su-email" name="email" type="email" required autoComplete="email" defaultValue={google?.email ?? ""} readOnly={!!google} className={`${input} ${google ? "bg-bg-2 text-ink-2" : ""}`} /></div>
-        <div><label className={label} htmlFor="su-phone">WhatsApp number</label><input id="su-phone" name="phone" type="tel" required inputMode="tel" pattern="[0-9+ \-]{10,18}" placeholder="98765 43210" autoComplete="tel" className={input} /></div>
+        <div><label className={label} htmlFor="su-phone">WhatsApp number{google && <span className="font-normal text-ink-3"> (optional)</span>}</label><input id="su-phone" name="phone" type="tel" required={!google} inputMode="tel" pattern="[0-9+ \-]{10,18}" placeholder="98765 43210" autoComplete="tel" className={input} /></div>
         <div><label className={label} htmlFor="su-city">City</label><input id="su-city" name="city" maxLength={80} autoComplete="address-level2" className={input} /></div>
         <div>
-          <label className={label} htmlFor="su-cat">What do you sell?</label>
-          <select id="su-cat" name="category" required defaultValue="" className={input}>
-            <option value="" disabled>Choose one</option>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <label className={label} htmlFor="su-cat">What do you sell? <span className="font-normal text-ink-3">(optional)</span></label>
+          <input id="su-cat" name="category" maxLength={80} placeholder="e.g. custom gift hampers" className={input} />
         </div>
       </div>
 

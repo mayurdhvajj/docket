@@ -43,3 +43,5 @@ next-env.d.ts
 # live workspace database
 /.data/
 .neon
+
+.vercel

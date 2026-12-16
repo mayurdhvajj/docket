@@ -97,6 +97,9 @@ let ready: Promise<Db> | undefined;
 export function getDb(): Promise<Db> {
   ready ??= (async () => {
     const url = process.env.DATABASE_URL?.trim();
+    // Hosted servers (Vercel and similar) can't keep files, so a database is required there.
+    if (!url && process.env.VERCEL)
+      throw new Error("DATABASE_URL is not set. Add your Neon connection string to the host's environment variables and redeploy.");
     const db = url ? postgres(url) : sqlite();
     for (const s of SCHEMA) await db.query(s);
     for (const [table, col] of ADDED) {

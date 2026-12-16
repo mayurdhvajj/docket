@@ -7,8 +7,8 @@ export const SITE = {
   legalName: "Docket",
   /** Who runs it, e.g. "a sole proprietorship registered in Gujarat, India". */
   entity: "a sole proprietorship based in India",
-  domain: "docket.in",
-  email: "hello@docket.in",
+  domain: "mydocket.store",
+  email: "",
   /** WhatsApp / phone with country code, digits only, e.g. "919876543210". Leave empty to hide. */
   phone: "",
   /** Full postal address as on your registration. Meta's business verification looks for it. */

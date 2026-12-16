@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
-import { cx } from "./ui";
 import { GOOGLE_CLIENT_ID, GoogleButton, GoogleChip, type GoogleProfile } from "@/components/site/GoogleButton";
 
 /** Quick waitlist form: saved to the leads database through /api/leads. */
@@ -17,7 +16,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
     return (
       <div role="status" className="relative mx-auto mt-10 flex max-w-md animate-rise items-center justify-center gap-3 rounded-2xl bg-white/15 px-6 py-5 text-[16px] font-semibold">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-accent"><Check size={18} strokeWidth={3} /></span>
-        You&apos;re on the list. We&apos;ll reach out on WhatsApp soon.
+        You&apos;re on the list. We&apos;ll be in touch soon.
       </div>
     );
 
@@ -40,18 +39,11 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
       }}
     >
       <label className="sr-only" htmlFor="wl-biz">Business name</label>
-      <input id="wl-biz" name="business" required maxLength={120} placeholder="Business name" className={field} autoComplete="organization" />
+      <input id="wl-biz" name="business" required={!google} maxLength={120} placeholder={google ? "Business name (optional)" : "Business name"} className={field} autoComplete="organization" />
       <label className="sr-only" htmlFor="wl-wa">WhatsApp number</label>
-      <input id="wl-wa" name="whatsapp" type="tel" required inputMode="tel" pattern="[0-9+ \-]{10,18}" placeholder="WhatsApp number" className={field} autoComplete="tel" />
+      <input id="wl-wa" name="whatsapp" type="tel" required={!google} inputMode="tel" pattern="[0-9+ \-]{10,18}" placeholder={google ? "WhatsApp number (optional)" : "WhatsApp number"} className={field} autoComplete="tel" />
       <label className="sr-only" htmlFor="wl-type">What do you sell?</label>
-      <select id="wl-type" name="type" required defaultValue="" className={cx(field, "appearance-none invalid:text-ink-3")}>
-        <option value="" disabled>What do you sell?</option>
-        <option>Custom gifting</option>
-        <option>Home bakery</option>
-        <option>Corporate merchandise</option>
-        <option>Printing</option>
-        <option>Something else</option>
-      </select>
+      <input id="wl-type" name="type" maxLength={80} placeholder="What do you sell? (optional)" className={field} />
       {/* honeypot: hidden from people, bots fill it */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <button type="submit" disabled={state === "busy"} className="flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition hover:bg-[#2b271f] active:scale-[0.98] disabled:opacity-70">
@@ -63,7 +55,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
             <GoogleChip dark profile={google} onClear={() => setGoogle(null)} />
           ) : (
             <>
-              <span className="text-[12px] text-white/75">Add your email in one tap (optional)</span>
+              <span className="text-[12px] text-white/75">Join in one tap, or fill in the fields below</span>
               <GoogleButton onSignIn={setGoogle} width={300} />
             </>
           )}

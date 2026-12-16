@@ -6,7 +6,6 @@ import { verifyGoogleToken } from "@/server/google";
 
 // Public: waitlist and sign-up forms on the website.
 
-const CATEGORIES = ["Custom gifting", "Home bakery", "Corporate merchandise", "Printing", "Clothing", "Florist", "Caterer", "Something else"];
 const CHANNELS = ["WhatsApp", "Instagram", "Email", "Website"];
 const VOLUMES = ["Under 20", "20–100", "100–500", "500+"];
 
@@ -37,8 +36,13 @@ export async function POST(req: NextRequest) {
   const email = google?.email ?? text(b.email, 200)?.toLowerCase() ?? null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Please enter a valid email address" }, 400);
   const business = text(b.business, 120);
-  if (!business) return json({ error: "Please enter your business name" }, 400);
-  if (!phone) return json({ error: "Please enter a valid WhatsApp number" }, 400);
+  // Signed in with Google: that's enough to reach them, everything else is optional.
+  // Without Google: we need a business name and a WhatsApp number.
+  if (digits && !phone) return json({ error: "Please enter a valid WhatsApp number" }, 400);
+  if (!google) {
+    if (!business) return json({ error: "Please enter your business name" }, 400);
+    if (!phone) return json({ error: "Please enter a valid WhatsApp number" }, 400);
+  }
 
   const lead: LeadInput = {
     kind,
@@ -46,7 +50,7 @@ export async function POST(req: NextRequest) {
     phone,
     email,
     name: text(b.name, 100) ?? (google?.name ? text(google.name, 100) : null),
-    category: CATEGORIES.includes(String(b.category)) ? String(b.category) : text(b.category, 60),
+    category: text(b.category, 80),
     city: text(b.city, 80),
     channels: Array.isArray(b.channels) ? b.channels.filter((c) => CHANNELS.includes(String(c))).join(", ") || null : null,
     volume: VOLUMES.includes(String(b.volume)) ? String(b.volume) : null,
