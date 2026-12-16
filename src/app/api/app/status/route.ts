@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
       appSecretSet: !!config.whatsapp.appSecret(),
       ready: whatsappReady(),
       check: wa,
-      events: recentEvents("whatsapp"),
+      events: await recentEvents("whatsapp"),
     },
     instagram: {
       webhookUrl: `${base}/api/webhooks/instagram`,
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       host: config.instagram.host(),
       ready: instagramReady(),
       check: ig,
-      events: recentEvents("instagram"),
+      events: await recentEvents("instagram"),
     },
   });
 }

@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const body = await readJson<{ name?: string; args?: unknown[] }>(req, 1_000_000);
   if (!body?.name || !Array.isArray(body.args) || !(body.name in COMMANDS) || SERVER_ONLY.has(body.name)) return json({ error: "Unknown command" }, 400);
   try {
-    const t = applyCommand(body.name as CommandName, body.args as never);
+    const t = await applyCommand(body.name as CommandName, body.args as never);
     if (t.jobs.length) after(() => deliver(t.jobs));
     return json({ state: t.state, version: t.version, result: t.result ?? null });
   } catch (e) {

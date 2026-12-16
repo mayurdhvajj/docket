@@ -1,8 +1,8 @@
 import "server-only";
 
 // The live workspace: run commands against the stored state, then deliver any replies that became
-// "sent" to WhatsApp / Instagram. Commands are synchronous, so each transaction runs without interleaving
-// inside one server process; the version check in saveWorkspace() guards against other processes.
+// "sent" to WhatsApp / Instagram. Each transaction loads, changes and saves the state; the version check
+// in saveWorkspace() makes a concurrent writer retry instead of overwriting.
 
 import { randomBytes } from "node:crypto";
 import { configureCommands, runCommand, type CommandArgs, type CommandName, type CommandResult } from "@/lib/commands";
@@ -52,9 +52,11 @@ function collectOutbox(s: State): Job[] {
 export class ConflictError extends Error {}
 
 /** Load → change → collect outbox → save, retrying if another process saved first. */
-export function transact<T>(fn: (draft: State) => T): { state: State; version: number; result: T; jobs: Job[]; changed: boolean } {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { state, version } = loadWorkspace();
+export async function transact<T>(fn: (draft: State) => T): Promise<{ state: State; version: number; result: T; jobs: Job[]; changed: boolean }> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 20 + Math.random() * 60 * attempt));
+    const { state, version } = await loadWorkspace();
+    // The command runs synchronously from here to the save, so the live clock never leaks into other requests.
     const before = JSON.stringify(state);
     setLiveClock(true);
     let result: T;
@@ -66,7 +68,7 @@ export function transact<T>(fn: (draft: State) => T): { state: State; version: n
       setLiveClock(false);
     }
     if (JSON.stringify(state) === before) return { state, version, result, jobs, changed: false };
-    const v = saveWorkspace(state, version);
+    const v = await saveWorkspace(state, version);
     if (v !== null) return { state, version: v, result, jobs, changed: true };
   }
   throw new ConflictError("The workspace is busy, please try again");
@@ -82,7 +84,7 @@ export async function deliver(jobs: Job[]) {
     const r = j.channel === "whatsapp" ? await sendWhatsAppText(j.to, j.text) : await sendInstagramText(j.to, j.text);
     const status: NonNullable<Message["delivery"]>["status"] = r.ok ? "sent" : "failed";
     try {
-      const t = transact((d) =>
+      const t = await transact((d) =>
         runCommand(d, "setDelivery", [{ messageId: j.messageId }, status, r.ok ? { externalId: `${j.channel === "whatsapp" ? "wa" : "ig"}:${r.externalId}` } : { error: r.error }]),
       );
       if (t.jobs.length) await deliver(t.jobs);

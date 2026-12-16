@@ -46,19 +46,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (!body?.name || !Array.isArray(body.args)) return json({ error: "Bad request" }, 400);
   const args = clean(body.name, body.args, token);
   if (!args) return json({ error: "Not allowed" }, 403);
-  const q = loadWorkspace().state.quotes.find((x) => x.token === token);
+  const q = (await loadWorkspace()).state.quotes.find((x) => x.token === token);
   if (!q || q.status === "draft" || q.status === "awaiting_approval") return json({ error: "This quote link is not valid" }, 404);
   if (body.name === "customerUpdateQuote") {
     if (q.status !== "sent") return json({ error: "This quote can no longer be changed" }, 409);
     // Packaging upgrades change the price by your premium packaging charge, worked out here, never by the browser.
     const patch = args[1] as { packaging?: string; price?: number };
     if (patch.packaging && patch.packaging !== q.packaging) {
-      const charge = loadWorkspace().state.rules.premiumPackagingCharge;
+      const charge = (await loadWorkspace()).state.rules.premiumPackagingCharge;
       patch.price = patch.packaging === "premium" ? q.price + charge : Math.max(0, q.price - charge);
     }
   }
   try {
-    const t = applyCommand(body.name as "acceptQuoteByToken", args as [string]);
+    const t = await applyCommand(body.name as "acceptQuoteByToken", args as [string]);
     if (t.jobs.length) after(() => deliver(t.jobs));
     return json({ state: portalView(t.state, token), version: t.version });
   } catch (e) {

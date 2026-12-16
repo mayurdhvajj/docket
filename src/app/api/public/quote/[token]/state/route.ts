@@ -7,7 +7,7 @@ import { portalView } from "@/server/workspace";
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[\w-]{6,32}$/.test(token)) return json({ error: "Not found" }, 404);
-  const { state, version } = loadWorkspace();
+  const { state, version } = await loadWorkspace();
   const view = portalView(state, token);
   if (!view) return json({ error: "This quote link is not valid" }, 404);
   return json({ state: view, version });
