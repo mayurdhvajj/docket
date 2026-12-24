@@ -1,0 +1,159 @@
+"use client";
+
+import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { btn, cx } from "@/components/landing/styles";
+import { api } from "@/lib/client";
+import { readTable } from "@/lib/csv";
+import { RULE_LIMITS, type Item, type Rules, type Settings } from "@/lib/desk";
+import { inr, plural } from "@/lib/format";
+import { ModePicker } from "./ModePicker";
+import { panel, Shell } from "./Shell";
+
+const input = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
+
+export function Shop({ business, initial, start }: { business: string; initial: Settings; start: Item[] }) {
+  const [s, setS] = useState(initial);
+  const [items, setItems] = useState(start);
+  return (
+    <Shell business={business}>
+      <main className="min-h-0 flex-1 overflow-y-auto bg-bg-2/50 px-4 py-5 md:px-6 md:py-6">
+        <div className="mx-auto max-w-5xl space-y-4">
+          <h1 className="font-display text-[26px] font-medium tracking-[-0.02em]">Shop</h1>
+          <section className={cx(panel, "p-4 md:p-5")}>
+            <h2 className="text-[17px] font-medium">How much Docket does on its own</h2>
+            <ModePicker mode={s.mode} canAi={s.canAi} onChange={(mode) => setS({ ...s, mode })} />
+            {s.mode === "auto" && !items.length && <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-[14px] text-warn">Add your items and prices below. Until then, every quote waits for you.</p>}
+          </section>
+          <Catalogue items={items} onChange={setItems} />
+          <RulesForm rules={s.rules} onSaved={(rules) => setS({ ...s, rules })} />
+          <About about={s.about} />
+        </div>
+      </main>
+    </Shell>
+  );
+}
+
+type Draft = { id?: string; name: string; price: string; cost: string; prep: string; needs: string; available: boolean };
+const blank: Draft = { name: "", price: "", cost: "", prep: "", needs: "", available: true };
+
+function Catalogue({ items, onChange }: { items: Item[]; onChange: (i: Item[]) => void }) {
+  const [edit, setEdit] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const set = (k: keyof Draft) => (e: { target: { value: string } }) => setEdit((d) => d && { ...d, [k]: e.target.value });
+
+  async function run(work: () => Promise<{ items: Item[] }>, done: string) {
+    setBusy(true);
+    setNote(null);
+    try { onChange((await work()).items); setNote({ text: done }); setEdit(null); } catch (e) { setNote({ text: (e as Error).message, bad: true }); }
+    setBusy(false);
+  }
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!edit) return;
+    void run(() => api("/api/shop/items", "POST", { items: [{ ...edit, price: Number(edit.price), cost: Number(edit.cost), prep: edit.prep.trim() ? Number(edit.prep) : null }] }), "Saved.");
+  };
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 200_000) return setNote({ text: "Use a file with up to 500 items.", bad: true });
+    const r = readTable(await file.text());
+    if ("error" in r) return setNote({ text: r.error, bad: true });
+    void run(() => api("/api/shop/items", "POST", { items: r.items }), `${plural(r.items.length, "item")} saved.`);
+  }
+  const money = { type: "number", min: 0, max: 10_000_000, step: 1, inputMode: "numeric", required: true } as const;
+
+  return (
+    <section className={cx(panel, "p-4 md:p-5")}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-xl"><h2 className="text-[17px] font-medium">What you sell</h2><p className="mt-0.5 text-[14px] leading-snug text-ink-2">Docket prices every quote from this list. Your costs are never shown to customers.</p></div>
+        <div className="flex gap-2">
+          <label className={cx(btn.base, btn.ghost, "h-10 cursor-pointer gap-2 px-4 text-[14.5px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink")}><Upload size={15} aria-hidden />Import CSV<input type="file" accept=".csv,text/csv" className="sr-only" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+          <button type="button" onClick={() => { setEdit(blank); setNote(null); }} className={cx(btn.base, btn.primary, "h-10 gap-1.5 px-4 text-[14.5px]")}><Plus size={16} aria-hidden />Add item</button>
+        </div>
+      </div>
+      <p className="mt-2 text-[13px] text-ink-3">CSV columns: name, price, cost, days, needs. The last two are optional.</p>
+      {edit && (
+        <form onSubmit={save} className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-bg-2 p-4 text-[14px] font-medium md:grid-cols-6">
+          <label className="col-span-2 md:col-span-3">Name<input autoFocus required maxLength={120} value={edit.name} onChange={set("name")} placeholder="Chocolate cake, 1 kg" className={input} /></label>
+          <label>Price, ₹<input {...money} min={1} value={edit.price} onChange={set("price")} className={input} /></label>
+          <label>Your cost, ₹<input {...money} value={edit.cost} onChange={set("cost")} className={input} /></label>
+          <label>Days to make<input type="number" min={0} max={90} value={edit.prep} onChange={set("prep")} className={input} /></label>
+          <label className="col-span-2 md:col-span-4">The customer must send<input maxLength={300} value={edit.needs} onChange={set("needs")} placeholder="logo file, player names" className={input} /></label>
+          <label className="col-span-2 flex items-center gap-2 font-normal md:self-end md:pb-2.5"><input type="checkbox" checked={edit.available} onChange={(e) => setEdit({ ...edit, available: e.target.checked })} className="h-5 w-5 accent-ink" />Available now</label>
+          <div className="col-span-2 flex gap-2 md:col-span-6"><button disabled={busy} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? "Saving…" : "Save item"}</button><button type="button" onClick={() => setEdit(null)} className={cx(btn.base, btn.ghost, btn.md)}>Cancel</button></div>
+        </form>
+      )}
+      {note && <p role={note.bad ? "alert" : "status"} className={cx("mt-3 text-[14px]", note.bad ? "text-bad" : "text-ink-2")}>{note.text}</p>}
+      {items.length > 0 && (
+        <ul className="mt-3 divide-y divide-line-2">
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium [overflow-wrap:anywhere]">{i.name}{!i.available && <span className="font-normal text-ink-3"> (not available)</span>}</p>
+                <p className="text-[13.5px] leading-snug text-ink-3">{inr(i.price)}, costs you {inr(i.cost)}{i.prep !== null && `, ${plural(i.prep, "day")} to make`}{i.needs && `. Needs ${i.needs}`}</p>
+              </div>
+              <button type="button" aria-label={`Edit ${i.name}`} onClick={() => { setNote(null); setEdit({ id: i.id, name: i.name, price: String(i.price), cost: String(i.cost), prep: i.prep === null ? "" : String(i.prep), needs: i.needs ?? "", available: !!i.available }); }} className="grid h-11 w-11 shrink-0 place-items-center text-ink-3 hover:text-ink"><Pencil size={16} aria-hidden /></button>
+              <button type="button" aria-label={`Remove ${i.name}`} disabled={busy} onClick={() => { if (window.confirm(`Remove ${i.name} from your list?`)) void run(() => api("/api/shop/items", "DELETE", { id: i.id }), "Removed."); }} className="grid h-11 w-11 shrink-0 place-items-center text-ink-3 hover:text-bad"><Trash2 size={16} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const RULE_TEXT: [keyof typeof RULE_LIMITS, string, string][] = [
+  ["minMargin", "Lowest margin, %", "Quotes below this always wait for you"],
+  ["maxDiscount", "Biggest discount, %", "The most Docket may take off"],
+  ["approveAbove", "Ask me above, ₹", "Bigger quotes wait for you"],
+  ["advance", "Advance, %", "Asked for when an order is confirmed"],
+  ["prepDays", "Days to prepare", "For items without their own"],
+  ["delivery", "Delivery charge, ₹", "Added to every quote"],
+  ["overhead", "Your cost per order, ₹", "Packing, shipping and labour"],
+];
+function RulesForm({ rules, onSaved }: { rules: Rules; onSaved: (r: Rules) => void }) {
+  const [form, setForm] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, String(v)])));
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const body = { ...Object.fromEntries(RULE_TEXT.map(([k]) => [k, Number(form[k])])), upi: form.upi };
+      onSaved((await api<{ settings: Settings }>("/api/shop", "PATCH", { rules: body })).settings.rules);
+      setNote({ text: "Rules saved." });
+    } catch (x) { setNote({ text: (x as Error).message, bad: true }); }
+    setBusy(false);
+  }
+  return (
+    <form onSubmit={save} className={cx(panel, "p-4 md:p-5")}>
+      <h2 className="text-[17px] font-medium">Your rules</h2>
+      <p className="mt-0.5 text-[14px] text-ink-2">Checked by plain code on every quote, not by AI.</p>
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 text-[14px] font-medium md:grid-cols-4">
+        {RULE_TEXT.map(([k, label, hint]) => (
+          <label key={k}>{label}<input type="number" required step={1} min={RULE_LIMITS[k][0]} max={RULE_LIMITS[k][1]} inputMode="numeric" value={form[k]} onChange={(e) => { setForm({ ...form, [k]: e.target.value }); setNote(null); }} className={input} /><span className="mt-1 block text-[12.5px] font-normal leading-snug text-ink-3">{hint}</span></label>
+        ))}
+        <label>UPI ID<input value={form.upi} maxLength={100} autoCapitalize="none" onChange={(e) => { setForm({ ...form, upi: e.target.value }); setNote(null); }} placeholder="name@bank" className={input} /><span className="mt-1 block text-[12.5px] font-normal leading-snug text-ink-3">Shown to customers for the advance</span></label>
+      </div>
+      <div className="mt-4 flex items-center gap-4"><button disabled={busy} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? "Saving…" : "Save rules"}</button>{note && <p role={note.bad ? "alert" : "status"} className={cx("text-[14px]", note.bad ? "text-bad" : "text-ink-2")}>{note.text}</p>}</div>
+    </form>
+  );
+}
+
+function About({ about }: { about: string }) {
+  const [text, setText] = useState(about);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    try { await api("/api/shop", "PATCH", { about: text }); setNote({ text: "Saved." }); } catch (x) { setNote({ text: (x as Error).message, bad: true }); }
+  }
+  return (
+    <form onSubmit={save} className={cx(panel, "p-4 md:p-5")}>
+      <label htmlFor="about" className="text-[17px] font-medium">What customers ask about</label>
+      <p className="mt-0.5 text-[14px] text-ink-2">Where you deliver, opening hours, materials, returns. Docket answers questions only from these notes and your item prices. Anything else comes to you.</p>
+      <textarea id="about" rows={5} maxLength={4000} value={text} onChange={(e) => { setText(e.target.value); setNote(null); }} placeholder={"We deliver anywhere in Pune.\nOpen 10 am to 8 pm, closed on Sundays."} className="mt-3 block w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-[16px] leading-snug" />
+      <div className="mt-3 flex items-center gap-4"><button className={cx(btn.base, btn.primary, btn.md)}>Save notes</button>{note && <p role={note.bad ? "alert" : "status"} className={cx("text-[14px]", note.bad ? "text-bad" : "text-ink-2")}>{note.text}</p>}</div>
+    </form>
+  );
+}

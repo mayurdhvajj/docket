@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChannelBadge } from "@/components/ChannelBadge";
+import { Soon } from "./ui";
 import { btn, cx, wrap } from "./styles";
 
 /* One order, from chat to slip. Static HTML: it is the first thing people see, so it paints with the page. */
@@ -77,15 +78,15 @@ export function Hero() {
             Docket is the AI back office for businesses that sell custom products on WhatsApp and Instagram. It reads the chat, quotes from your real costs and runs the order to delivery.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/waitlist" className={cx(btn.base, btn.primary, btn.lg)}>Join the pilot</Link>
-            <Link href="/how-it-works" className={cx(btn.base, btn.ghost, btn.lg)}>See how it works</Link>
+            <Link href="/demo" className={cx(btn.base, btn.primary, btn.lg)}>Try the live demo</Link>
+            <Link href="/waitlist" className={cx(btn.base, btn.ghost, btn.lg)}>Join the pilot</Link>
           </div>
         </div>
         <div className="mt-12 sm:mt-16"><Demo /></div>
         <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[15px] text-ink-2">
           <li className="flex items-center gap-2"><ChannelBadge ch="whatsapp" size={20} />WhatsApp Business</li>
-          <li className="flex items-center gap-2"><ChannelBadge ch="instagram" size={20} />Instagram DMs</li>
-          <li className="flex items-center gap-2"><ChannelBadge ch="email" size={20} />Email</li>
+          <li className="flex items-center gap-2"><ChannelBadge ch="instagram" size={20} /><span>Instagram DMs<Soon /></span></li>
+          <li className="flex items-center gap-2"><ChannelBadge ch="email" size={20} /><span>Email<Soon /></span></li>
         </ul>
       </div>
     </section>

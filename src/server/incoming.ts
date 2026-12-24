@@ -1,0 +1,126 @@
+import "server-only";
+
+// Turns WhatsApp webhook payloads into conversations, messages and delivery updates.
+// Meta repeats deliveries and sends them out of order, so everything here is safe to run twice.
+
+import { randomUUID } from "node:crypto";
+import { getDb } from "./sql";
+import { explain } from "./whatsapp";
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const str = (v: unknown, max = 5000): string | null => (typeof v === "string" && v ? v.replaceAll("\0", "").slice(0, max) : null);
+const digits = (v: unknown) => str(v, 40)?.replace(/\D/g, "") || null;
+
+type Channel = { id: string; business_id: string };
+
+/** WhatsApp sends whole seconds since 1970. A missing, future or just-now time becomes now, so a quick answer isn't filed before the message it answers. */
+function when(v: unknown) {
+  const ms = Number(v) * 1000;
+  return new Date(ms > 0 && ms < Date.now() - 2000 ? ms : Date.now()).toISOString();
+}
+
+/** What the inbox shows for each kind of message. Null means there is nothing to show. */
+function describe(m: Obj): { body: string; media: string | null } | null {
+  const type = str(m.type) ?? "";
+  const part = obj(m[type]);
+  const caption = str(part.caption);
+  const media = str(part.id, 200);
+  const label = (name: string, extra: string | null = caption) => ({ body: extra ? `${name}: ${extra}` : name, media });
+  switch (type) {
+    case "text": return { body: str(part.body) ?? "", media: null };
+    case "image": return label("Photo");
+    case "video": return label("Video");
+    case "sticker": return label("Sticker");
+    case "audio": return label(part.voice ? "Voice note" : "Audio");
+    case "document": return label("Document", [str(part.filename, 200), caption].filter(Boolean).join(", ") || null);
+    case "location": return label("Location", [str(part.name, 200), str(part.address, 500)].filter(Boolean).join(", ") || `${part.latitude}, ${part.longitude}`);
+    case "contacts": return { body: "Shared a contact", media: null };
+    case "button": return { body: str(part.text) ?? "Tapped a button", media: null };
+    case "interactive": return { body: str(obj(part.button_reply).title) ?? str(obj(part.list_reply).title) ?? "Replied to a menu", media: null };
+    case "reaction": return part.emoji ? { body: `Reacted ${str(part.emoji, 20)}`, media: null } : null;
+    case "system": return null;
+    default: return { body: "Sent something Docket can't show yet", media: null };
+  }
+}
+
+async function conversationFor(ch: Channel, phone: string | null, userId: string | null, name: string | null): Promise<string> {
+  const db = await getDb();
+  type Conv = { id: string; phone: string | null; wa_user_id: string | null; name: string | null };
+  const by = async (col: "phone" | "wa_user_id", v: string | null) =>
+    v ? (await db.query<Conv>(`SELECT id, phone, wa_user_id, name FROM conversations WHERE channel_id = ? AND ${col} = ?`, [ch.id, v]))[0] : undefined;
+
+  // The user id identifies the person. A phone number can be passed on to someone else.
+  let c = await by("wa_user_id", userId);
+  const holder = await by("phone", phone);
+  if (holder && holder.id !== c?.id) {
+    if (!c && (!userId || !holder.wa_user_id)) c = holder;
+    else await db.query("UPDATE conversations SET phone = NULL WHERE id = ?", [holder.id]);
+  }
+  if (!c) {
+    await db.query("INSERT INTO conversations (id, business_id, channel_id, phone, wa_user_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
+      randomUUID(), ch.business_id, ch.id, phone, userId, name, new Date().toISOString(),
+    ]);
+    c = (await by("wa_user_id", userId)) ?? (await by("phone", phone));
+    if (!c) throw new Error("conversation was not saved");
+  }
+  if ((phone && phone !== c.phone) || (userId && userId !== c.wa_user_id) || (name && name !== c.name))
+    await db.query("UPDATE conversations SET phone = COALESCE(?, phone), wa_user_id = COALESCE(?, wa_user_id), name = COALESCE(?, name) WHERE id = ?", [phone, userId, name, c.id]);
+  return c.id;
+}
+
+const STEPS: Record<string, number> = { sent: 1, delivered: 2, read: 3, played: 4, failed: 9 };
+
+export type Arrived = { business: string; conversation: string; message: string; /** How long to wait for more messages, in ms. */ wait?: number };
+
+/** Saves everything in one webhook call and returns the new messages. Throws only if the database fails, so Meta tries again later. */
+export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
+  const db = await getDb();
+  const arrived: Arrived[] = [];
+  for (const entry of list(obj(payload).entry)) {
+    for (const change of list(entry.changes)) {
+      if (change.field !== "messages") continue;
+      const v = obj(change.value);
+      const numberId = str(obj(v.metadata).phone_number_id, 60);
+      const [ch] = numberId ? await db.query<Channel>("SELECT id, business_id FROM channels WHERE phone_number_id = ?", [numberId]) : [];
+      if (!ch) {
+        console.warn("[docket] webhook for a WhatsApp number that isn't connected");
+        continue;
+      }
+
+      const people = list(v.contacts);
+      for (const m of list(v.messages)) {
+        const wamid = str(m.id, 300);
+        const phone = digits(m.from);
+        const userId = str(m.from_user_id, 200);
+        const shown = describe(m);
+        if (!wamid || !(phone || userId) || !shown) continue;
+        const person = people.find((p) => (userId && p.user_id === userId) || (phone && digits(p.wa_id) === phone));
+        const conversation = await conversationFor(ch, phone, userId, str(obj(person?.profile).name, 200));
+        const [added] = await db.query<{ id: string }>(
+          `INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, media_id, sent_at, received_at)
+           VALUES (?, ?, ?, ?, ?, 'in', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+          [randomUUID(), ch.business_id, ch.id, conversation, wamid, str(m.type, 40) ?? "unknown", shown.body, shown.media, when(m.timestamp), new Date().toISOString()],
+        );
+        if (added) arrived.push({ business: ch.business_id, conversation, message: added.id });
+      }
+
+      for (const s of list(v.statuses)) {
+        const wamid = str(s.id, 300);
+        const status = str(s.status, 20) ?? "";
+        const step = STEPS[status];
+        if (!wamid || !step) continue;
+        const err = list(s.errors)[0];
+        // Only ever moves forward: a late "sent" can't undo "read" or "failed".
+        await db.query(
+          `INSERT INTO message_status (channel_id, wamid, status, step, error) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (channel_id, wamid) DO UPDATE SET status = excluded.status, step = excluded.step, error = excluded.error
+           WHERE message_status.step < excluded.step`,
+          [ch.id, wamid, status, step, err ? explain(Number(err.code), str(err.title, 200) ?? undefined) : null],
+        );
+      }
+    }
+  }
+  return arrived;
+}

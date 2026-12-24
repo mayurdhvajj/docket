@@ -1,0 +1,253 @@
+import "server-only";
+
+// Orders: read from a chat by AI, or entered by the owner. Every function takes the business id and stays inside it.
+// AI only fills in an enquiry the owner hasn't touched. What Docket then does about it is decided in agent.ts and lib/desk.ts.
+
+import { randomUUID } from "node:crypto";
+import { prepDays, type Draft } from "@/lib/desk";
+import { isClosed, missing, STAGE_LABEL, type Attention, type Order, type OrderCard, type OrderFields, type Overview, type Stage } from "@/lib/orders";
+import { WINDOW_MS } from "@/lib/inbox";
+import { allowAttempt } from "./auth";
+import { indiaDay } from "./day";
+import { findFile, writeOut } from "./files";
+import { getSettings } from "./desk";
+import { hasSecret, spoken } from "./order-prompt";
+import { finishTask, latestQuote, note, planOrder } from "./quotes";
+import { AiError, readOrder, type Reading } from "./sarvam";
+import { getDb } from "./sql";
+
+const COLS = "o.id, o.conversation_id, o.number, o.status, o.product, o.quantity, o.details, o.due, o.budget, o.address, o.total, COALESCE(o.paid, 0) AS paid, o.edited, o.updated_at";
+const now = () => new Date().toISOString();
+const NOT_SOLD: Stage[] = ["new", "quoted", "cancelled"];
+
+/** Keeps one busy or abusive chat from using up the business's AI credits. */
+export async function allowAi(business: string) {
+  const [b] = await (await getDb()).query<{ demo_until: string | null }>("SELECT demo_until FROM businesses WHERE id = ?", [business]);
+  if (!b?.demo_until) return allowAttempt(`ai:${business}`, 150);
+  // Demo visitors share a second limit, so they can't use up the credits real shops need.
+  return (await allowAttempt(`ai:${business}`, 40)) && (await allowAttempt("ai:demos", 200));
+}
+
+/* ---------- orders ---------- */
+
+export async function openOrder(business: string, conversation: string): Promise<Order | null> {
+  const [o] = await (await getDb()).query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? AND o.closed_at IS NULL`, [conversation, business]);
+  return o ?? null;
+}
+
+export async function listOrders(business: string): Promise<OrderCard[]> {
+  return (await getDb()).query<OrderCard>(
+    `SELECT ${COLS}, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS customer FROM orders o JOIN conversations c ON c.id = o.conversation_id
+     WHERE o.business_id = ? ORDER BY o.closed_at IS NOT NULL, COALESCE(o.due, '9999'), o.number LIMIT 500`,
+    [business],
+  );
+}
+
+const values = (f: OrderFields) => [f.product, f.quantity, f.details, f.due, f.budget, f.address];
+
+/** Adds an order with the business's next number. Returns false if this customer already has one open. */
+async function add(business: string, conversation: string, f: OrderFields, extra: { total?: number | null; upto?: string | null; edited: 0 | 1 }) {
+  const db = await getDb();
+  // Two orders added at once can pick the same number, so the loser picks again.
+  for (let i = 0; i < 10; i++) {
+    if (await openOrder(business, conversation)) return false;
+    const [{ n }] = await db.query<{ n: number | string | null }>("SELECT MAX(number) AS n FROM orders WHERE business_id = ?", [business]);
+    const at = now();
+    const added = await db.query(
+      `INSERT INTO orders (id, business_id, conversation_id, number, status, product, quantity, details, due, budget, address, total, read_upto, edited, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+      [randomUUID(), business, conversation, Number(n ?? 1000) + 1, ...values(f), extra.total ?? null, extra.upto ?? null, extra.edited, at, at],
+    );
+    if (added.length) return true;
+  }
+  throw new Error("order was not saved");
+}
+
+/** Saves what the owner entered. From then on AI leaves the order alone. */
+export async function saveOrder(business: string, conversation: string, f: OrderFields, total: number | null) {
+  const db = await getDb(), before = await openOrder(business, conversation);
+  if (!before && (await add(business, conversation, f, { total, edited: 1 }))) return note(business, conversation, "you", "Added the order");
+  // The customer holds a quote for something else now, so it no longer counts.
+  if (before?.status === "quoted" && (total !== before.total || f.quantity !== before.quantity || f.product !== before.product || f.due !== before.due)) {
+    await db.query("UPDATE quotes SET status = 'replaced' WHERE order_id = ? AND business_id = ? AND status IN ('sent', 'draft')", [before.id, business]);
+    await db.query("UPDATE orders SET status = 'new' WHERE id = ? AND business_id = ? AND status = 'quoted'", [before.id, business]);
+  }
+  if (before) await noteChanges(business, conversation, "you", before, f);
+  await db.query(
+    "UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, total = ?, edited = 1, updated_at = ? WHERE conversation_id = ? AND business_id = ? AND closed_at IS NULL",
+    [...values(f), total, now(), conversation, business],
+  );
+}
+
+const shown = (v: string | number | null) => (v === null ? "nothing" : String(v).slice(0, 80));
+/** Keeps a history of what changed. Returns true if anything did. */
+async function noteChanges(business: string, conversation: string, who: "you" | "customer", a: OrderFields, b: OrderFields) {
+  const names = { product: "Product", quantity: "Quantity", due: "Delivery date", budget: "Budget", address: "Address" } as const;
+  const said = (Object.keys(names) as (keyof typeof names)[]).filter((k) => a[k] !== b[k] && b[k] !== null).map((k) => `${names[k]}: ${shown(a[k])} to ${shown(b[k])}`);
+  if (said.length) await note(business, conversation, who, said.join("; "));
+  return said.length > 0 || (b.details !== null && a.details !== b.details);
+}
+
+/** Saves what AI read, unless the owner has edited the order or a newer reading is already there. */
+export async function saveReading(business: string, conversation: string, r: Reading & { upto: string }): Promise<{ order: Order | null; changed: boolean }> {
+  const before = await openOrder(business, conversation);
+  let changed = false;
+  if (!before && r.isOrder) changed = (await add(business, conversation, r, { upto: r.upto, edited: 0 })) === true;
+  else if (before) {
+    const saved = await (await getDb()).query(
+      `UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, read_upto = ?, updated_at = ?
+       WHERE id = ? AND business_id = ? AND status IN ('new', 'quoted') AND edited = 0 AND COALESCE(read_upto, '') <= ? RETURNING id`,
+      [...values(r), r.upto, now(), before.id, business, r.upto],
+    );
+    if (saved.length) changed = await noteChanges(business, conversation, "customer", before, r);
+  }
+  return { order: await openOrder(business, conversation), changed };
+}
+
+/** Money the owner has checked and entered. A customer saying "paid" never gets here. */
+export async function setPaid(business: string, id: string, paid: number) {
+  const db = await getDb();
+  const [o] = await db.query<{ conversation_id: string; number: number }>("UPDATE orders SET paid = ?, updated_at = ? WHERE id = ? AND business_id = ? RETURNING conversation_id, number", [paid, now(), id, business]);
+  if (o) await note(business, o.conversation_id, "you", `Money received for order #${o.number}: ₹${paid.toLocaleString("en-IN")}`);
+  return !!o;
+}
+export { finishTask };
+
+export async function moveOrder(business: string, id: string, to: Stage): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const db = await getDb();
+  const [o] = await db.query<Order & { closed_at: string | null }>(`SELECT ${COLS}, o.closed_at FROM orders o WHERE o.id = ? AND o.business_id = ?`, [id, business]);
+  if (!o) return { ok: false, status: 404, error: "That order wasn't found." };
+  if (!NOT_SOLD.includes(to) && !o.total) return { ok: false, status: 409, error: "Set the price in the order first." };
+  if (o.closed_at && !isClosed(to)) {
+    const other = await openOrder(business, o.conversation_id);
+    if (other) return { ok: false, status: 409, error: `This customer already has order #${other.number} open.` };
+  }
+  const at = now();
+  // Confirmed the first time it moves past "new". Moving it back, or cancelling, takes it out of the takings.
+  await db.query("UPDATE orders SET status = ?, edited = 1, updated_at = ?, confirmed_at = CASE WHEN ? = 1 THEN COALESCE(confirmed_at, ?) ELSE NULL END, closed_at = ? WHERE id = ? AND business_id = ?", [
+    to, at, NOT_SOLD.includes(to) ? 0 : 1, at, isClosed(to) ? (o.closed_at ?? at) : null, id, business,
+  ]);
+  if (o.status !== to) await note(business, o.conversation_id, "you", `Moved order #${o.number} to ${STAGE_LABEL[to].toLowerCase()}`);
+  if (!NOT_SOLD.includes(to) && NOT_SOLD.includes(o.status)) {
+    const q = await latestQuote(business, id), { rules } = await getSettings(business);
+    if (q) await db.query("UPDATE quotes SET status = 'accepted', accepted_at = COALESCE(accepted_at, ?) WHERE id = ? AND business_id = ? AND status = 'sent'", [at, q.id, business]);
+    await planOrder(business, id, o.due, q ? prepDays(q.lines, rules) : rules.prepDays);
+  }
+  return { ok: true };
+}
+
+/* ---------- reading a chat ---------- */
+
+export type Line = { id: string; direction: string; type: string; body: string; transcript: string | null; sent_at: string; received_at: string };
+
+/** The part of the chat that belongs to the current order, with voice notes written out. */
+export async function loadChat(business: string, conversation: string) {
+  const db = await getDb();
+  const [closed] = await db.query<{ at: string | null }>("SELECT MAX(closed_at) AS at FROM orders WHERE conversation_id = ? AND business_id = ?", [conversation, business]);
+  const rows = (
+    await db.query<Line>(
+      `SELECT id, direction, type, body, transcript, sent_at, received_at FROM messages
+       WHERE conversation_id = ? AND business_id = ? AND error IS NULL AND received_at > ? ORDER BY sent_at DESC, received_at DESC LIMIT 60`,
+      [conversation, business, closed?.at ?? ""],
+    )
+  ).reverse();
+  if (!rows.some((r) => r.direction === "in")) throw new AiError("There are no new customer messages to read.");
+
+  // Write out the latest voice notes first. One that fails is left out instead of stopping the rest.
+  await Promise.all(rows.filter((r) => r.type === "audio" && r.transcript === null).slice(-6).map(async (r) => {
+    const m = await findFile(business, conversation, r.id);
+    if (m) r.transcript = await writeOut(m).catch(() => null);
+  }));
+  const chat = rows.map((r) => `[${spoken(r.sent_at)}] ${r.direction === "in" ? "Customer" : "Shop"}: ${said(r).slice(0, 2000)}`);
+  const typed = rows.findLast((r) => r.direction === "in" && (r.type === "text" || r.transcript));
+  return { rows, chat: chat.join("\n").slice(-24_000), roman: !/[\u0900-\u0d7f]/.test(typed?.transcript || typed?.body || ""), upto: rows.reduce((a, r) => (r.received_at > a ? r.received_at : a), "") };
+}
+/** One message as AI sees it. Our own links and payment addresses are left out. */
+export const said = (r: Line) => (r.transcript ? `(voice note) ${r.transcript}` : r.body).replace(/https?:\/\/\S+/g, "").replace(/\S+@\S+/g, "").replace(/\s+/g, " ").trim();
+
+export async function readChat(business: string, conversation: string): Promise<Reading & { upto: string }> {
+  const { chat, upto, rows } = await loadChat(business, conversation);
+  if (rows.some((r) => r.direction === "in" && hasSecret(r.transcript || r.body))) throw new AiError("This chat has a card, ID or one-time code in it, so Docket didn't send it to AI.");
+  return { ...(await readOrder(chat, new Date())), upto };
+}
+
+/* ---------- home screen ---------- */
+
+export async function overview(business: string): Promise<Overview> {
+  const db = await getDb();
+  const time = Date.now(), DAY = 86_400_000;
+  const ago = (days: number) => new Date(time - days * DAY).toISOString();
+  const [orders, people, chats, failed, confirmed, quoted, tasks] = await Promise.all([
+    listOrders(business),
+    db.query<{ created_at: string }>("SELECT created_at FROM conversations WHERE business_id = ? AND created_at > ?", [business, ago(14)]),
+    // The latest message in each chat, and when the customer last wrote.
+    db.query<{ id: string; who: string; direction: string; at: string; draft: string | null; last_in: string | null }>(
+      `SELECT c.id, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS who, m.direction, m.sent_at AS at, c.draft,
+         (SELECT MAX(i.sent_at) FROM messages i WHERE i.conversation_id = c.id AND i.direction = 'in') AS last_in
+       FROM conversations c JOIN messages m ON m.id = (SELECT x.id FROM messages x WHERE x.conversation_id = c.id ORDER BY x.sent_at DESC, x.received_at DESC LIMIT 1)
+       WHERE c.business_id = ? AND m.sent_at > ?`,
+      [business, ago(14)],
+    ),
+    db.query<{ id: string; chat: string; who: string }>(
+      `SELECT m.id, c.id AS chat, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS who
+       FROM messages m JOIN conversations c ON c.id = m.conversation_id LEFT JOIN message_status s ON s.channel_id = m.channel_id AND s.wamid = m.wamid
+       WHERE m.business_id = ? AND m.direction = 'out' AND m.sent_at > ? AND (m.error IS NOT NULL OR s.status = 'failed')
+         AND NOT EXISTS (SELECT 1 FROM messages l WHERE l.conversation_id = m.conversation_id AND l.direction = 'out' AND l.sent_at > m.sent_at)`,
+      [business, ago(3)],
+    ),
+    db.query<{ confirmed_at: string; total: number | null }>("SELECT confirmed_at, total FROM orders WHERE business_id = ? AND confirmed_at > ?", [business, ago(32)]),
+    db.query<{ status: string; total: number; cost: number; order_id: string }>("SELECT status, total, cost, order_id FROM quotes WHERE business_id = ? AND sent_at > ? AND status IN ('sent', 'accepted')", [business, ago(30)]),
+    db.query<Overview["tasks"][number]>(
+      `SELECT t.id, t.title, t.due, o.conversation_id AS chat, o.number, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS who
+       FROM tasks t JOIN orders o ON o.id = t.order_id JOIN conversations c ON c.id = o.conversation_id
+       WHERE t.business_id = ? AND t.done_at IS NULL AND o.closed_at IS NULL AND o.status IN ('confirmed', 'making', 'ready') AND t.due <= ? ORDER BY t.due, o.number LIMIT 12`,
+      [business, indiaDay(new Date(time + DAY))],
+    ),
+  ]);
+
+  const today = indiaDay(new Date(time)), soon = indiaDay(new Date(time + 2 * DAY));
+  const open = orders.filter((o) => !isClosed(o.status));
+  const made = open.filter((o) => !NOT_SOLD.includes(o.status));
+  const waiting = chats.filter((c) => c.direction === "in");
+
+  const attention: Attention[] = failed.map((f) => ({ id: f.id, chat: f.chat, who: f.who, what: "Your last message didn't reach them", tone: "bad" }));
+  const held = new Set<string>();
+  for (const c of chats) if (c.draft) {
+    const d = JSON.parse(c.draft) as Draft;
+    held.add(c.id);
+    attention.push({ id: c.id, chat: c.id, who: c.who, what: d.reason ?? "A reply is ready for you to send", tone: d.sticky ? "bad" : d.reason ? "warn" : "neutral" });
+  }
+  attention.sort((a, b) => ["bad", "warn", "neutral"].indexOf(a.tone) - ["bad", "warn", "neutral"].indexOf(b.tone));
+  for (const o of made) if (o.due && o.due < today && o.status !== "ready") attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is past its delivery date`, tone: "bad" });
+  for (const c of waiting) {
+    const left = c.last_in ? Date.parse(c.last_in) + WINDOW_MS - time : 0;
+    if (left > 0 && left < 6 * 3_600_000) attention.push({ id: c.id, chat: c.id, who: c.who, what: `Free replies close in ${left < 3_600_000 ? "under an hour" : `${Math.floor(left / 3_600_000)} h`}`, tone: "warn" });
+  }
+  for (const o of made) if (o.due && o.due >= today && o.due <= soon && o.status !== "ready") attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is due ${o.due === today ? "today" : "within 2 days"} and ${o.status === "making" ? "still being made" : "not started"}`, tone: "warn" });
+  for (const o of open) if (o.status === "quoted" && !held.has(o.conversation_id)) {
+    const c = chats.find((x) => x.id === o.conversation_id), hours = c ? (time - Date.parse(c.at)) / 3_600_000 : 0;
+    if (c?.direction === "out" && hours >= 4) attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `No answer to your quote for ${hours < 48 ? `${Math.floor(hours)} h` : `${Math.floor(hours / 24)} days`}`, tone: "neutral" });
+  }
+  // Once someone has answered, it's the customer's turn.
+  for (const o of open) if (o.status === "new" && !held.has(o.conversation_id) && chats.find((c) => c.id === o.conversation_id)?.direction !== "out") {
+    const gaps = missing(o);
+    attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: gaps.length ? `Still to ask: ${gaps.join(", ")}` : "All details are in. Send a price", tone: "neutral" });
+  }
+
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: indiaDay(new Date(time - (13 - i) * DAY)), total: 0 }));
+  let monthTotal = 0;
+  for (const c of confirmed) {
+    const day = indiaDay(c.confirmed_at);
+    if (day.slice(0, 7) === today.slice(0, 7)) monthTotal += c.total ?? 0;
+    const d = days.find((x) => x.day === day);
+    if (d) d.total += c.total ?? 0;
+  }
+  const newCustomers = people.filter((p) => p.created_at > ago(7)).length;
+  return {
+    newCustomers, newCustomersBefore: people.length - newCustomers, waiting: waiting.length, active: made.length, monthTotal, days,
+    attention: attention.slice(0, 8),
+    quotes: { sent: new Set(quoted.map((q) => q.order_id)).size, accepted: quoted.filter((q) => q.status === "accepted").length, margin: quoted.length ? (1 - quoted.reduce((a, q) => a + q.cost, 0) / Math.max(1, quoted.reduce((a, q) => a + q.total, 0))) * 100 : null },
+    tasks,
+    due: made.filter((o) => o.due && o.due <= soon).slice(0, 6),
+  };
+}

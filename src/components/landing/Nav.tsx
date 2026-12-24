@@ -11,7 +11,7 @@ const links = [
   { href: "/product", label: "Product" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/features", label: "Features" },
-  { href: "/try", label: "Try it" },
+  { href: "/demo", label: "Live demo" },
   { href: "/pricing", label: "Pricing" },
   { href: "/faq", label: "FAQ" },
 ];

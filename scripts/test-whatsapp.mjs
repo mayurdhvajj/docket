@@ -1,0 +1,619 @@
+// End-to-end test of login, the WhatsApp webhook, the inbox, files, AI help and orders, against fake Meta and Sarvam servers on this computer.
+// Never touches your real WhatsApp, tokens, Sarvam credits or database. Needs a build first:  npm run build && npm test
+// Set TEST_DATABASE_URL to a throwaway LOCAL Postgres to run the same checks there.
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHmac, randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import pg from "pg";
+
+const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", URL_ = `http://localhost:${PORT}`;
+const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token";
+const PHONE_ID = "100000000000001", WABA = "200000000000001";
+const PG = process.env.TEST_DATABASE_URL || "";
+if (PG && !["localhost", "127.0.0.1"].includes(new URL(PG).hostname)) throw new Error("TEST_DATABASE_URL must be local");
+
+/* ---------- fake Meta ---------- */
+const calls = [];
+let mode = "ok", n = 0;
+const templates = [
+  { name: "hello_world", language: "en_US", status: "APPROVED", components: [{ type: "HEADER", format: "TEXT", text: "Hi" }, { type: "BODY", text: "Welcome" }] },
+  { name: "order_ready", language: "en", status: "APPROVED", components: [{ type: "BODY", text: "Hi {{1}}, order {{2}} is ready." }] },
+  { name: "named", language: "en", status: "APPROVED", components: [{ type: "BODY", text: "Hi {{first_name}}" }] },
+  { name: "with_photo", language: "en", status: "APPROVED", components: [{ type: "HEADER", format: "IMAGE" }, { type: "BODY", text: "Look" }] },
+  { name: "pending", language: "en", status: "PENDING", components: [{ type: "BODY", text: "x" }] },
+];
+const meta = createServer(async (req, res) => {
+  let raw = "";
+  for await (const c of req) raw += c;
+  const call = { method: req.method, url: req.url, auth: req.headers.authorization, body: raw ? JSON.parse(raw) : null };
+  calls.push(call);
+  const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
+  if (req.url.includes("/message_templates")) return out(200, { data: templates });
+  if (req.url.endsWith("/subscribed_apps")) return out(200, { success: true });
+  if (req.url.endsWith("/messages")) {
+    if (mode === "expired") return out(401, { error: { code: 190, message: "secret detail" } });
+    if (mode === "drop") return req.socket.destroy();
+    const id = `wamid.out${++n}`;
+    if (mode === "status-first") await hook({ statuses: [{ id, status: "failed", timestamp: secs(), errors: [{ code: 131026, title: "x" }] }] });
+    return out(200, { messages: [{ id }] });
+  }
+  if (req.url.startsWith("/download/")) {
+    if (req.headers.authorization !== `Bearer ${TOKEN}`) return out(401, {});
+    return res.end(files[req.url.split("/")[2]].data);
+  }
+  if (req.url.includes("?phone_number_id=")) {
+    const id = req.url.split("/")[2].split("?")[0], f = files[id];
+    if (!f || f.gone) return out(400, { error: { code: 100 } });
+    return out(200, { id, mime_type: f.mime, url: f.url ?? `http://127.0.0.1:${META}/download/${id}` });
+  }
+  if (req.url.includes(PHONE_ID)) return out(200, { id: PHONE_ID, display_phone_number: "+1 555 000 1111" });
+  out(400, { error: { code: 100 } });
+});
+
+const files = {
+  photo: { mime: "image/jpeg", data: Buffer.from("0123456789") },
+  page: { mime: "text/html", data: Buffer.from("<script>alert(1)</script>") },
+  voice: { mime: "audio/ogg; codecs=opus", data: Buffer.from("not really audio") },
+  elsewhere: { mime: "image/png", url: "https://evil.example/x.png" },
+};
+
+/* ---------- fake Sarvam ---------- */
+const heard = [];
+let order = {}, aiWorks = true, stuck = false, slow = 0;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, toolCall = null;
+const sarvam = createServer(async (req, res) => {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  heard.push({ url: req.url, key: req.headers["api-subscription-key"], raw: Buffer.concat(chunks).toString("utf8") });
+  const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
+  if (!aiWorks) return out(429, { error: { code: "insufficient_quota_error", message: "secret detail" } });
+  if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
+  if (req.url === "/translate") return out(200, { translated_text: "नमस्ते" });
+  if (slow) await pause(slow);
+  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure }, care: { noul: kind.care }, language: { choice: "en-IN" } } });
+  const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
+  if (asked.includes("You match what a customer wants")) return say(JSON.stringify(match));
+  if (asked.includes("You answer a customer")) return say(JSON.stringify({ answer }));
+  if (asked.includes("You are Docket")) return JSON.parse(asked).messages.at(-1).role === "tool" ? say("Order #1001 is still to be paid.") : say("", { tool_calls: [{ id: "t1", type: "function", function: toolCall }] });
+  if (stuck && req.url === "/v2/chat/completions") { stuck = false; return out(200, { choices: [{ finish_reason: "length", message: { content: null } }] }); }
+  out(200, { choices: [{ message: { content: JSON.stringify({ is_order: true, product: "T-shirts", quantity: 28, details: null, due: null, budget: null, address: null, language: "hi-IN", ...order }) } }] });
+});
+const readings = () => heard.filter((h) => h.raw.includes("fill in an order form"));
+const until = async (what, run) => { for (let i = 0; i < 60; i++) { const v = await run(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail("never happened: " + what); };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- helpers ---------- */
+const secs = (ago = 0) => String(Math.floor(Date.now() / 1000) - ago);
+const hookRaw = (raw, sig) => fetch(`${URL_}/api/webhooks/whatsapp`, { method: "POST", body: raw, headers: { "content-type": "application/json", ...(sig ? { "x-hub-signature-256": sig } : {}) } });
+const sign = (raw, key = SECRET) => "sha256=" + createHmac("sha256", key).update(raw).digest("hex");
+const wrap = (value, phoneId = PHONE_ID) => JSON.stringify({ object: "whatsapp_business_account", entry: [{ id: WABA, changes: [{ field: "messages", value: { messaging_product: "whatsapp", metadata: { phone_number_id: phoneId }, ...value } }] }] });
+const hook = async (value, phoneId) => { const raw = wrap(value, phoneId); const r = await hookRaw(raw, sign(raw)); assert.equal(r.status, 200); };
+const text = (id, from, body, { user, name, ago = 0, type } = {}) => ({
+  contacts: [{ profile: { name }, ...(from ? { wa_id: from } : {}), user_id: user }],
+  messages: [{ id, ...(from ? { from } : {}), from_user_id: user, timestamp: secs(ago), type: "text", text: { body }, ...type }],
+});
+let cookie = "";
+const call = async (p, method = "GET", body, headers = {}) => {
+  const r = await fetch(URL_ + p, { method, redirect: "manual", headers: { cookie, ...(method !== "GET" ? { origin: URL_, "content-type": "application/json" } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text();
+  assert(!t.includes(TOKEN) && !t.includes(SECRET) && !t.includes(AI_KEY), "a secret reached the browser");
+  let data = null;
+  try { data = JSON.parse(t); } catch {}
+  return { status: r.status, data, cookie: r.headers.getSetCookie?.()[0]?.split(";")[0], location: r.headers.get("location"), raw: r.headers.getSetCookie?.()[0] ?? "" };
+};
+const chats = async () => (await call("/api/inbox")).data.conversations;
+const chat = async (name) => (await chats()).find((c) => c.name === name);
+const thread = async (id) => (await call(`/api/inbox/${id}`)).data;
+const setMode = (mode) => call("/api/shop", "PATCH", { mode });
+const write = (id, name, body, type) => hook(text(id, "91970" + String(Math.abs([...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9999999, 7))).padStart(7, "0"), body, { user: "IN." + name, name, type }));
+const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const sends = () => calls.filter((c) => c.url.endsWith("/messages"));
+
+/* ---------- checks ---------- */
+const checks = {
+  async "webhook handshake"() {
+    const q = (t) => fetch(`${URL_}/api/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=4242&hub.verify_token=${t}`);
+    const ok = await q(VERIFY);
+    assert.equal(ok.status, 200); assert.equal(await ok.text(), "4242");
+    assert.equal((await q("wrong")).status, 403);
+  },
+  async "forged, unsigned and broken webhooks are refused"() {
+    const raw = wrap(text("wamid.x", "919000000000", "forged", { user: "IN.x", name: "X" }));
+    assert.equal((await hookRaw(raw)).status, 403);
+    assert.equal((await hookRaw(raw, sign(raw, "other"))).status, 403);
+    assert.equal((await hookRaw(raw + " ", sign(raw))).status, 403);
+    assert.equal((await hookRaw("{", sign("{"))).status, 400);
+  },
+  async "nothing opens without a login"() {
+    assert.equal((await call("/api/inbox")).status, 401);
+    assert.equal((await call(`/api/inbox/${randomUUID()}`)).status, 401);
+    assert.equal((await call(`/api/inbox/${randomUUID()}/templates`)).status, 401);
+    assert.equal((await call(`/api/inbox/${randomUUID()}`, "POST", { messageId: randomUUID(), text: "x" })).status, 401);
+  },
+  async "setup works once, with the right code"() {
+    const good = { code: CODE, business: "Test Shop", email: "Owner@Example.com", password: "correct horse battery", phoneNumberId: PHONE_ID, wabaId: WABA };
+    assert.equal((await call("/api/setup", "POST", { ...good, code: "nope" })).status, 403);
+    assert.equal((await call("/api/setup", "POST", { ...good, password: "short" })).status, 400);
+    assert.equal((await call("/api/setup", "POST", { ...good, phoneNumberId: "999999999" })).status, 502);
+    assert.equal((await call("/api/setup", "POST", good, { origin: "https://evil.example" })).status, 403);
+    const both = await Promise.all([call("/api/setup", "POST", good), call("/api/setup", "POST", good)]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 404]);
+    cookie = both.find((r) => r.status === 200).cookie;
+    assert(calls.some((c) => c.method === "POST" && c.url.endsWith(`${WABA}/subscribed_apps`)));
+  },
+  async "login, logout and wrong passwords"() {
+    assert.equal((await call("/api/auth/login", "POST", { email: "owner@example.com", password: "wrong password" })).status, 401);
+    assert.equal((await call("/api/auth/login", "POST", { email: "nobody@example.com", password: "wrong password" })).status, 401);
+    const r = await call("/api/auth/login", "POST", { email: "OWNER@example.com", password: "correct horse battery" });
+    assert.equal(r.status, 200); assert.match(r.raw, /HttpOnly/i); assert.match(r.raw, /SameSite=lax/i);
+    const old = cookie; cookie = r.cookie;
+    assert.equal((await call("/api/auth/logout", "POST")).status, 200);
+    assert.equal((await call("/api/inbox")).status, 401);
+    cookie = old;
+    assert.equal((await call("/api/inbox")).status, 200);
+  },
+  async "a message arrives once, however often Meta repeats it"() {
+    const m = text("wamid.in1", "919811111111", "Need 28 T-shirts 🙏", { user: "IN.asha", name: "Asha" });
+    await Promise.all([hook(m), hook(m), hook(m)]); await hook(m);
+    const c = await chat("Asha");
+    assert.equal(c.unread, 1); assert.equal(c.phone, "919811111111"); assert.equal(c.body, "Need 28 T-shirts 🙏");
+    assert.equal((await thread(c.id)).messages.length, 1);
+  },
+  async "several first messages at once make one conversation"() {
+    await Promise.all([1, 2, 3, 4, 5].map((i) => hook(text(`wamid.burst${i}`, "919822222222", `m${i}`, { user: "IN.burst", name: "Burst" }))));
+    const all = (await chats()).filter((c) => c.name === "Burst");
+    assert.equal(all.length, 1); assert.equal(all[0].unread, 5);
+  },
+  async "photos, voice notes and unknown kinds"() {
+    const send = (id, type, part) => hook(text(id, "919833333333", "", { user: "IN.kinds", name: "Kinds", type: { type, text: undefined, [type]: part } }));
+    await send("wamid.k1", "image", { id: "1", caption: "this logo" });
+    await send("wamid.k2", "audio", { id: "2", voice: true });
+    await send("wamid.k3", "brand_new", {});
+    await send("wamid.k4", "interactive", { type: "button_reply", button_reply: { id: "a", title: "Yes" } });
+    await send("wamid.k5", "image", null);
+    const bodies = (await thread((await chat("Kinds")).id)).messages.map((m) => m.body);
+    assert.deepEqual(bodies, ["Photo: this logo", "Voice note", "Sent something Docket can't show yet", "Yes", "Photo"]);
+  },
+  async "messages for an unknown number are ignored"() {
+    await hook(text("wamid.other", "919844444444", "hi", { user: "IN.o", name: "Other" }), "123456123");
+    assert.equal(await chat("Other"), undefined);
+  },
+  async "read marks only what was seen"() {
+    const c = await chat("Asha"), t = await thread(c.id);
+    await hook(text("wamid.in2", "919811111111", "second", { user: "IN.asha", name: "Asha" }));
+    assert.equal((await call(`/api/inbox/${c.id}`, "PATCH", { upTo: t.messages.at(-1).received_at })).status, 200);
+    assert.equal((await chat("Asha")).unread, 1);
+  },
+  async "a reply goes out once, with ticks that only move forward"() {
+    const c = await chat("Asha"), messageId = randomUUID(), before = sends().length;
+    const r = await Promise.all([1, 2, 3].map(() => call(`/api/inbox/${c.id}`, "POST", { messageId, text: " ₹4,999 all in " })));
+    assert(r.every((x) => x.status === 200)); assert.equal(sends().length, before + 1);
+    const s = sends().at(-1);
+    assert.equal(s.url, `/v27.0/${PHONE_ID}/messages`); assert.equal(s.auth, `Bearer ${TOKEN}`);
+    assert.equal(s.body.to, "+919811111111"); assert.equal(s.body.text.body, "₹4,999 all in");
+    const id = `wamid.out${n}`, state = async () => (await thread(c.id)).messages.find((m) => m.id === messageId).status;
+    assert.equal(await state(), "accepted");
+    await hook({ statuses: [{ id, status: "read", timestamp: secs() }] }); await hook({ statuses: [{ id, status: "sent", timestamp: secs() }] });
+    assert.equal(await state(), "read");
+  },
+  async "a customer without a phone number can be answered, and gains one later"() {
+    await hook(text("wamid.h1", null, "hello", { user: "IN.hidden", name: "Hidden" }));
+    const c = await chat("Hidden"); assert.equal(c.phone, null);
+    assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "hi" })).status, 200);
+    assert.equal(sends().at(-1).body.recipient, "IN.hidden"); assert.equal(sends().at(-1).body.to, undefined);
+    await hook(text("wamid.h2", "919855555555", "my number", { user: "IN.hidden", name: "Hidden" }));
+    const again = (await chats()).filter((x) => x.name === "Hidden");
+    assert.equal(again.length, 1); assert.equal(again[0].phone, "919855555555");
+  },
+  async "a recycled phone number doesn't open the old owner's chat"() {
+    await hook(text("wamid.r1", "919855555555", "new person", { user: "IN.newowner", name: "New owner" }));
+    assert.equal((await thread((await chat("New owner")).id)).messages.length, 1);
+    assert.equal((await chat("Hidden")).phone, null);
+  },
+  async "failures are shown plainly"() {
+    const c = await chat("Asha"), last = async () => (await thread(c.id)).messages.at(-1);
+    mode = "expired";
+    const r = await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "a" });
+    assert.equal(r.status, 502); assert.match(r.data.error, /expired/); assert(!r.data.error.includes("secret detail"));
+    assert.equal((await last()).status, "failed");
+    mode = "drop";
+    assert.match((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "b" })).data.error, /didn't confirm/);
+    mode = "status-first";
+    assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "c" })).status, 200);
+    const m = await last(); assert.equal(m.status, "failed"); assert.match(m.error, /couldn't deliver/);
+    mode = "ok";
+  },
+  async "after 24 hours only templates go out"() {
+    await hook(text("wamid.old", "919866666666", "yesterday", { user: "IN.old", name: "Old", ago: 25 * 3600 }));
+    const c = await chat("Old"), before = sends().length, post = (b) => call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), ...b });
+    assert.equal((await post({ text: "hi" })).status, 409); assert.equal(sends().length, before);
+    const { templates: t } = (await call(`/api/inbox/${c.id}/templates`)).data;
+    assert.deepEqual(t.map((x) => x.name), ["hello_world", "order_ready", "named"]);
+    assert.equal((await post({ template: "order_ready", language: "en", values: ["Old", " "] })).status, 400);
+    assert.equal((await post({ template: "with_photo", language: "en", values: [] })).status, 404);
+    assert.equal((await post({ template: "order_ready", language: "en", values: ["Old", "A\n1"] })).status, 200);
+    assert.deepEqual(sends().at(-1).body.template, { name: "order_ready", language: { code: "en" }, components: [{ type: "body", parameters: [{ type: "text", text: "Old" }, { type: "text", text: "A 1" }] }] });
+    assert.equal((await post({ template: "named", language: "en", values: ["Old"] })).status, 200);
+    assert.equal(sends().at(-1).body.template.components[0].parameters[0].parameter_name, "first_name");
+    assert((await thread(c.id)).messages.some((m) => m.body === "Hi Old, order A 1 is ready."));
+  },
+  async "photos open, in pieces too, and survive Meta deleting them"() {
+    await hook(text("wamid.f1", "919877777777", "", { user: "IN.files", name: "Files", type: { type: "image", text: undefined, image: { id: "photo" } } }));
+    const c = await chat("Files"), m = (await thread(c.id)).messages[0], url = `${URL_}/api/inbox/${c.id}/files/${m.id}`;
+    assert.equal(m.media, true); assert.equal(m.media_id, undefined);
+    const r = await fetch(url, { headers: { cookie } });
+    assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "image/jpeg"); assert.equal(await r.text(), "0123456789");
+    const part = await fetch(url, { headers: { cookie, range: "bytes=2-4" } });
+    assert.equal(part.status, 206); assert.equal(part.headers.get("content-range"), "bytes 2-4/10"); assert.equal(await part.text(), "234");
+    assert.equal((await fetch(url, { headers: { cookie, range: "bytes=99-" } })).status, 416);
+    files.photo.gone = true;
+    assert.equal((await fetch(url, { headers: { cookie } })).status, 200);
+    assert.equal((await fetch(url)).status, 401);
+  },
+  async "a web page sent as a file downloads and never runs"() {
+    await hook(text("wamid.f2", "919877777777", "", { user: "IN.files", name: "Files", type: { type: "document", text: undefined, document: { id: "page", filename: "a.html" } } }));
+    const c = await chat("Files"), m = (await thread(c.id)).messages.find((x) => x.type === "document");
+    const r = await fetch(`${URL_}/api/inbox/${c.id}/files/${m.id}`, { headers: { cookie } });
+    assert.equal(r.headers.get("content-type"), "application/octet-stream"); assert.match(r.headers.get("content-disposition"), /^attachment/);
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff"); assert.match(r.headers.get("content-security-policy"), /sandbox/);
+  },
+  async "the access token is never sent to an unknown download address"() {
+    await hook(text("wamid.f3", "919877777777", "", { user: "IN.files", name: "Files", type: { type: "sticker", text: undefined, sticker: { id: "elsewhere" } } }));
+    const c = await chat("Files"), m = (await thread(c.id)).messages.find((x) => x.type === "sticker");
+    const r = await call(`/api/inbox/${c.id}/files/${m.id}`);
+    assert.equal(r.status, 502); assert.match(r.data.error, /unexpected download address/);
+  },
+  async "nothing goes to Sarvam until AI help is switched on"() {
+    const c = await chat("Files");
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "POST")).status, 409);
+    assert.equal((await call("/api/translate", "POST", { text: "hi", to: "hi-IN" })).status, 409);
+    await pause(500); assert.equal(heard.length, 0);
+    assert.equal((await call("/api/ask", "POST", { turns: [{ role: "user", content: "x" }] })).status, 409);
+    assert.equal((await call("/api/shop", "PATCH", { mode: "toString" })).status, 400);
+    assert.equal((await setMode("copilot")).status, 200);
+  },
+  async "a voice note is written out and becomes an enquiry, without names or numbers leaving"() {
+    await hook(text("wamid.v1", "919888888888", "", { user: "IN.voice", name: "Vandana Secretname", type: { type: "audio", text: undefined, audio: { id: "voice", voice: true } } }));
+    const c = await chat("Vandana Secretname");
+    const t = await until("an order", async () => { const x = await thread(c.id); return x.order && x.draft && x; });
+    assert.equal(t.messages[0].transcript, "अट्ठाईस टी-शर्ट चाहिए");
+    assert.equal(t.order.product, "T-shirts"); assert.equal(t.order.quantity, 28); assert.equal(t.order.status, "new"); assert.equal(t.order.total, null);
+    assert.equal(t.draft.text, "नमस्ते"); assert.equal(t.draft.action, "ask");
+    assert.match(heard.find((h) => h.url === "/translate").raw, /On which date do you need it\? What is your delivery address\?/);
+    assert(readings().at(-1).raw.includes("अट्ठाईस")); assert(heard.every((h) => h.key === AI_KEY));
+    assert(!heard.some((h) => h.raw.includes("Secretname") || h.raw.includes("919888888888") || h.raw.includes("IN.voice")));
+  },
+  async "several quick messages cause one reading"() {
+    const before = readings().length;
+    for (const i of [1, 2, 3, 4]) await hook(text(`wamid.q${i}`, "919899999999", `line ${i}`, { user: "IN.quick", name: "Quick" }));
+    const c = await chat("Quick");
+    await until("an order", async () => (await thread(c.id)).order); await pause(600);
+    assert.equal(readings().length, before + 1); assert(readings().at(-1).raw.includes("line 1"));
+  },
+  async "impossible answers from AI are dropped"() {
+    order = { quantity: -4, due: "2026-02-31", budget: 1.5, product: "null", details: "x".repeat(9000) };
+    const r = (await call(`/api/inbox/${(await chat("Quick")).id}/order`, "POST")).data;
+    assert.deepEqual([r.quantity, r.due, r.budget, r.product, r.details.length], [null, null, null, null, 2000]);
+    order = {}; stuck = true;
+    assert.equal((await call(`/api/inbox/${(await chat("Quick")).id}/order`, "POST")).data.product, "T-shirts");
+  },
+  async "AI never changes an order the owner has saved"() {
+    const c = await chat("Quick"), first = (await thread(c.id)).order, before = readings().length;
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { product: "" })).status, 400);
+    const r = await call(`/api/inbox/${c.id}/order`, "PUT", { product: "Caps", quantity: 5, due: "2027-01-05", address: "Pune", total: 1500 });
+    assert.equal(r.status, 200); assert.equal(r.data.order.number, first.number);
+    await hook(text("wamid.q9", "919899999999", "thanks", { user: "IN.quick", name: "Quick" })); await pause(700);
+    assert.equal((await thread(c.id)).order.product, "Caps"); assert.equal(readings().length, before);
+  },
+  async "orders need a price to be confirmed, and count towards the month"() {
+    const move = (o, status) => call(`/api/orders/${o.id}`, "PATCH", { status });
+    const voice = (await thread((await chat("Vandana Secretname")).id)).order, caps = (await thread((await chat("Quick")).id)).order;
+    assert.equal((await move(voice, "confirmed")).status, 409); assert.equal((await move(caps, "sold")).status, 400);
+    assert.equal((await move(caps, "confirmed")).status, 200);
+    const o = (await call("/api/overview")).data;
+    assert.equal(o.monthTotal, 1500); assert.equal(o.active, 1); assert.equal(o.days.length, 14); assert.equal(o.days.at(-1).total, 1500);
+    assert(o.waiting > 0); assert(o.attention.length > 0);
+    await move(caps, "cancelled"); assert.equal((await call("/api/overview")).data.monthTotal, 0);
+    assert.equal((await move(caps, "making")).status, 200);
+    assert.equal((await move(caps, "delivered")).status, 200); assert.equal((await call("/api/overview")).data.monthTotal, 1500);
+    assert.equal((await thread(caps.conversation_id)).order, null);
+  },
+  async "the next enquiry starts a new order and reads only new messages"() {
+    await hook(text("wamid.q10", "919899999999", "now 10 mugs please", { user: "IN.quick", name: "Quick" }));
+    const c = await chat("Quick"), o = await until("a second order", async () => (await thread(c.id)).order);
+    assert(readings().at(-1).raw.includes("10 mugs")); assert(!readings().at(-1).raw.includes("line 1"));
+    const old = (await call("/api/orders")).data.orders.find((x) => x.product === "Caps");
+    assert.notEqual(o.number, old.number); assert.equal((await call(`/api/orders/${old.id}`, "PATCH", { status: "making" })).status, 409);
+    const numbers = (await call("/api/orders")).data.orders.map((x) => x.number); assert.equal(new Set(numbers).size, numbers.length);
+  },
+  async "replies translate, and AI failures are explained"() {
+    assert.equal((await call("/api/translate", "POST", { text: "hello", to: "hi-IN" })).data.text, "नमस्ते");
+    assert.equal((await call("/api/translate", "POST", { text: "hello", to: "toString" })).status, 400);
+    aiWorks = false;
+    const r = await call("/api/translate", "POST", { text: "hello", to: "hi-IN" });
+    assert.equal(r.status, 502); assert.match(r.data.error, /credits have run out/);
+    await hook(text("wamid.down", "919812121212", "need cups", { user: "IN.down", name: "Down" }));
+    assert.equal((await chat("Down")).body, "need cups");
+    const c = await chat("Down");
+    assert.match((await until("a note for the owner", async () => (await thread(c.id)).draft)).reason, /couldn't read/); aiWorks = true;
+  },
+  async "the catalogue and rules only take sensible values"() {
+    const save = (items) => call("/api/shop/items", "POST", { items });
+    for (const bad of [[], [{ name: "", price: 5, cost: 1 }], [{ name: "a", price: 0, cost: 1 }], [{ name: "a", price: 5.5, cost: 1 }], [{ name: "a", price: 5, cost: -1 }], [{ name: "a", price: 5, cost: 1 }, { name: "A", price: 5, cost: 1 }]]) assert.equal((await save(bad)).status, 400);
+    const r = await save([{ name: "T-shirt", price: 180, cost: 110, prep: 3 }, { name: "Mug", price: 150, cost: 90 }]);
+    assert.equal(r.status, 200); assert.equal((await save([{ name: "Mug", price: 160, cost: 90 }])).data.items.length, 2);
+    const rules = { minMargin: 25, maxDiscount: 10, advance: 50, approveAbove: 10000, prepDays: 3, delivery: 100, overhead: 200, upi: "shop@upi" };
+    for (const bad of [{ minMargin: 100 }, { advance: "50" }, { upi: "nope" }]) assert.equal((await call("/api/shop", "PATCH", { rules: { ...rules, ...bad } })).status, 400);
+    assert.deepEqual((await call("/api/shop", "PATCH", { rules })).data.settings.rules, rules);
+    order = { due: day(20), address: "Pune" }; match = { items: [{ id: 2, quantity: 28 }], other: [], still_needed: [] }; // T-shirt sorts after Mug
+  },
+  async "Copilot prepares a quote but sends nothing until the owner taps"() {
+    const before = sends().length;
+    await write("wamid.c1", "Copi", "28 tshirts for Pune");
+    const c = await chat("Copi"), t = await until("a draft quote", async () => { const x = await thread(c.id); return x.draft && x; });
+    assert.equal(t.draft.action, "quote"); assert.equal(t.draft.reason, null); assert.match(t.draft.text, /28 × T-shirt: ₹5,040/); assert.match(t.draft.text, /Total: ₹5,140/);
+    assert.equal(t.quote.cost, 3280); assert.equal(t.order.status, "new"); assert.equal(sends().length, before);
+    assert.equal((await chat("Copi")).needs, "Reply ready to send");
+    assert.equal((await call(`/api/inbox/${c.id}/draft`, "POST", { at: "old", text: "x" })).status, 409);
+    const twice = await Promise.all([1, 2].map(() => call(`/api/inbox/${c.id}/draft`, "POST", { at: t.draft.at, text: t.draft.text })));
+    assert(twice.some((x) => x.status === 200)); assert.equal(sends().length, before + 1);
+    const after = await thread(c.id); assert.equal(after.order.status, "quoted"); assert.equal(after.order.total, 5140); assert.equal(after.draft, null); assert.equal(after.messages.at(-1).by_ai, 0);
+  },
+  async "Semi-auto asks for details by itself, but a quote waits"() {
+    await setMode("semi"); order = { ...order, address: null };
+    await write("wamid.s1", "Semi", "28 tshirts");
+    const c = await chat("Semi"), t = await until("an automatic question", async () => { const x = await thread(c.id); return x.messages.at(-1).by_ai && x; });
+    assert.equal(t.draft, null); assert.equal((await chat("Semi")).by_ai, 1);
+    order = { ...order, address: "Pune" }; const before = sends().length;
+    await write("wamid.s2", "Semi", "Pune");
+    const q = await until("a waiting quote", async () => (await thread(c.id)).draft);
+    assert.equal(q.action, "quote"); assert.equal(sends().length, before);
+  },
+  async "Autopilot quotes, confirms and plans the work inside the rules, once"() {
+    await setMode("auto"); let before = sends().length;
+    const id = "wamid.a1";
+    await Promise.all([1, 2, 3].map(() => write(id, "Auto", "28 tshirts to Pune")));
+    const c = await chat("Auto"), t = await until("an automatic quote", async () => { const x = await thread(c.id); return x.order?.status === "quoted" && x; });
+    await pause(500); assert.equal(sends().length, before + 1); assert.match(sends().at(-1).body.text.body, /Total: ₹5,140/); assert.equal(t.quote.status, "sent");
+    kind = { ...kind, intent: "accept" }; before = sends().length;
+    await write("wamid.a2", "Auto", "haan final karo");
+    const d = await until("a confirmed order", async () => { const x = await thread(c.id); return x.order.status === "confirmed" && x.messages.at(-1).by_ai && x.draft === null && x; });
+    assert.equal(d.order.total, 5140); assert.equal(d.tasks.length, 4); assert.equal(d.tasks.at(-1).due, day(20)); assert.equal(sends().length, before + 1);
+    assert.match(sends().at(-1).body.text.body, /Advance: ₹2,570\nUPI: shop@upi/); assert.equal(d.order.paid, 0);
+  },
+  async "saying 'payment done' never marks an order paid"() {
+    const c = await chat("Auto"), before = sends().length;
+    kind = { ...kind, intent: "payment" }; await write("wamid.a3", "Auto", "payment done ✅");
+    const t = await until("a hold", async () => { const x = await thread(c.id); return x.draft && x; });
+    assert.match(t.draft.reason, /Check your account/); assert.equal(t.order.paid, 0); assert.equal(sends().length, before);
+    kind = { ...kind, intent: "question" }; answer = "Yes, T-shirt is 180 rupees."; await write("wamid.a4", "Auto", "price?"); await pause(900);
+    assert.equal(sends().length, before, "stays quiet until the owner has dealt with the payment");
+    assert.equal((await call(`/api/orders/${t.order.id}`, "PATCH", { paid: 2570 })).status, 200); assert.equal((await thread(c.id)).order.paid, 2570);
+    assert.equal((await call(`/api/tasks/${t.tasks[0].id}`, "PATCH", { done: true })).status, 200); assert.equal((await thread(c.id)).tasks[0].done, true);
+  },
+  async "Autopilot stops for complaints, low budgets, unknown items and big orders"() {
+    const cases = [["Angry", { intent: "complaint" }, {}, {}, /unhappy/], ["Refund", { intent: "cancel" }, {}, {}, /cancel/], ["Threat", { care: 0.9 }, {}, {}, /sensitive/], ["Vague", { sure: 0.4 }, {}, {}, /Not clear/],
+      ["Cheap", {}, { budget: 3000 }, {}, /lowest/], ["Neon", {}, {}, { items: [], other: ["neon sign"] }, /neon sign/], ["Rush", {}, { due: day(1) }, {}, /takes 3/], ["Bulk", {}, { quantity: 280 }, { items: [{ id: 2, quantity: 280 }] }, /limit/], ["Doubt", {}, { quantity: 5 }, {}, /how many/]];
+    const o = order, m = match, before = sends().length;
+    for (const [name, k, od, mt, why] of cases) {
+      kind = { intent: "details", sure: 0.95, care: 0.1, ...k }; order = { ...o, ...od }; match = { ...m, ...mt };
+      await write("wamid.z" + name, name, "hello " + name);
+      const c = await chat(name), d = await until(name + " to be held", async () => (await thread(c.id)).draft);
+      assert.match(d.reason, why, name);
+    }
+    kind = { intent: "details", sure: 0.95, care: 0.1 }; order = o; match = m; assert.equal(sends().length, before);
+    assert((await call("/api/overview")).data.attention.some((a) => /unhappy/.test(a.what)));
+  },
+  async "card numbers and one-time codes never reach AI"() {
+    await write("wamid.sec", "Secret", "my card is 4111 1111 1111 1111 please charge");
+    const c = await chat("Secret"), d = await until("a hold", async () => (await thread(c.id)).draft);
+    assert.match(d.reason, /card, ID or one-time code/); assert.equal((await call(`/api/inbox/${c.id}/order`, "POST")).status, 502);
+    assert(!heard.some((h) => h.raw.includes("4111")));
+  },
+  async "answers with numbers that aren't in the shop's notes wait for the owner"() {
+    await call("/api/shop", "PATCH", { about: "We deliver in Pune. Open 10 am to 8 pm." }); kind = { ...kind, intent: "question" };
+    answer = "Yes, we deliver in Pune, 10 to 8."; await write("wamid.w1", "Asker", "do you deliver in Pune?");
+    const c = await chat("Asker"); await until("an answer", async () => (await thread(c.id)).messages.at(-1).body === answer);
+    const before = sends().length; answer = "Delivery takes 2 days."; await write("wamid.w2", "Asker", "how long?");
+    assert.match((await until("a hold", async () => (await thread(c.id)).draft)).reason, /don't cover/); assert.equal(sends().length, before);
+    assert(!heard.some((h) => h.raw.includes("110") && h.raw.includes("You answer")), "costs were sent"); kind = { ...kind, intent: "details" };
+  },
+  async "Docket stays quiet when paused, or when the owner answers first"() {
+    await write("wamid.p0", "Paused", "hi"); const c = await chat("Paused"); await until("a first quote", async () => (await thread(c.id)).order?.status === "quoted");
+    assert.equal((await call(`/api/inbox/${c.id}`, "PATCH", { paused: true })).status, 200);
+    let before = sends().length, asked = heard.length; await write("wamid.p1", "Paused", "28 more"); await pause(900); assert.equal(sends().length, before); assert.equal(heard.length, asked);
+    slow = 700; await write("wamid.f0", "First", "28 tshirts"); await pause(700); const f = await chat("First");
+    assert.equal((await call(`/api/inbox/${f.id}`, "POST", { messageId: randomUUID(), text: "I'm on it" })).status, 200); before = sends().length;
+    await pause(2600); slow = 0; assert.equal(sends().length, before); assert.equal((await thread(f.id)).draft, null);
+  },
+  async "the customer's link shows no costs and can be approved once"() {
+    const c = await chat("Paused"), t = await thread(c.id), [{ token }] = await sql("SELECT token FROM quotes WHERE id = ?", [t.quote.id]);
+    const page = await (await fetch(`${URL_}/q/${token}`)).text(); assert(page.includes("5,140"));
+    for (const w of ["3280", "3,280", "110", "cost", "minMargin", "profit", "Paused"]) { const at = page.indexOf(w); assert(at < 0, `the page shows "${w}": ${page.slice(Math.max(0, at - 120), at + 60)}`); }
+    const post = (tk, o = URL_) => fetch(`${URL_}/api/q/${tk}`, { method: "POST", headers: { origin: o } });
+    assert.equal((await post(token, "https://evil.example")).status, 403); assert.equal((await post("x".repeat(24))).status, 404);
+    const [draft] = await sql("SELECT token FROM quotes WHERE status = 'draft' AND business_id <> 'b2' LIMIT 1", []); assert.equal((await post(draft.token)).status, 404, "a quote that wasn't sent is private");
+    const r = await Promise.all([post(token), post(token)]); assert(r.every((x) => x.status === 200));
+    // The chat is paused, so the owner decides.
+    const d = (await thread(c.id)).draft; assert.equal(d.action, "accept"); assert.match(d.reason, /Approved/); assert.equal((await thread(c.id)).order.status, "quoted");
+    assert.equal((await call(`/api/inbox/${c.id}/draft`, "POST", { at: d.at, text: d.text })).status, 200); assert.equal((await thread(c.id)).order.status, "confirmed");
+    assert.equal((await (await post(token)).json()).quote.status, "confirmed");
+    await write("wamid.l1", "Linker", "28 tshirts"); const l = await chat("Linker"), q = await until("a quote", async () => { const x = await thread(l.id); return x.order?.status === "quoted" && x.quote; });
+    const [k] = await sql("SELECT token FROM quotes WHERE id = ?", [q.id]); assert.equal((await (await post(k.token)).json()).quote.status, "confirmed"); assert.equal((await thread(l.id)).order.status, "confirmed");
+  },
+  async "the owner can build a quote, and editing the order withdraws it"() {
+    const c = await chat("Copi"), post = (b) => call(`/api/inbox/${c.id}/quote`, "POST", b), { items } = (await call("/api/shop")).data, mug = items.find((i) => i.name === "Mug");
+    assert.equal((await post({ lines: [{ name: "Neon sign", quantity: 1 }] })).status, 400);
+    assert.equal((await post({ lines: [{ item: mug.id, quantity: 10, price: 1 }, { name: "Neon sign", quantity: 1, price: 900, cost: 500 }], discount: 50 })).status, 200);
+    const t = await thread(c.id); assert.equal(t.quote.total, 1600 + 900 - 50 + 100); assert.equal(t.quote.revision, 2); assert.equal(t.order.total, 5140);
+    assert.equal((await call(`/api/inbox/${c.id}/draft`, "POST", { at: t.draft.at, text: t.draft.text })).status, 200);
+    assert.equal((await sql("SELECT status FROM quotes WHERE order_id = ? AND revision = 1", [t.order.id]))[0].status, "replaced");
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { ...t.order, quantity: 11, total: 2550 })).status, 200);
+    const after = await thread(c.id); assert.equal(after.order.status, "new"); assert.equal(after.quote, null);
+  },
+  async "Ask Docket looks things up without sending names"() {
+    toolCall = { name: "find_orders", arguments: JSON.stringify({ unpaid: true }) };
+    const r = await call("/api/ask", "POST", { turns: [{ role: "user", content: "who hasn't paid?" }] });
+    assert.equal(r.status, 200); assert.equal(r.data.orders[0].number, 1001); assert(r.data.orders[0].customer);
+    const found = JSON.parse(JSON.parse(heard.at(-1).raw).messages.at(-1).content); assert(found.count >= 3); assert.equal(found.orders.length, found.count); assert.equal(found.still_to_come, found.orders.reduce((a, o) => a + o.price - o.received, 0));
+    assert(!/"Auto|"Linker|"Copi|91970/.test(heard.at(-1).raw));
+    toolCall = { name: "drop_tables", arguments: "{" }; assert.equal((await call("/api/ask", "POST", { turns: [{ role: "user", content: "x" }] })).status, 200);
+    assert.equal((await call("/api/ask", "POST", { turns: [{ role: "system", content: "x" }] })).status, 400); await setMode("copilot");
+  },
+  async "one business can't see or answer another's chats"() {
+    const now = new Date().toISOString();
+    await sql("INSERT INTO businesses (id, name, created_at) VALUES ('b2', 'Rival', ?)", [now]);
+    await sql("INSERT INTO channels (id, business_id, phone_number_id, waba_id, created_at) VALUES ('c2', 'b2', '300000000000001', '4', ?)", [now]);
+    await hook(text("wamid.rival", "919811111111", "secret", { user: "IN.asha", name: "Rival customer" }), "300000000000001");
+    const [{ id }] = await sql("SELECT id FROM conversations WHERE business_id = 'b2'", []);
+    await sql("UPDATE messages SET media_id = 'photo', type = 'audio' WHERE conversation_id = ?", [id]);
+    await sql("INSERT INTO orders (id, business_id, conversation_id, number, status, product, total, edited, created_at, updated_at) VALUES ('o2', 'b2', ?, 1001, 'new', 'Rival thing', 5, 1, ?, ?)", [id, now, now]);
+    const [{ id: m }] = await sql("SELECT id FROM messages WHERE conversation_id = ?", [id]);
+    await sql("INSERT INTO tasks (id, business_id, order_id, title, due) VALUES ('t2', 'b2', 'o2', 'Rival task', '2020-01-01')", []);
+    await sql("INSERT INTO catalogue (id, business_id, name, price, cost, available, created_at) VALUES ('i2', 'b2', 'Rival item', 5, 1, 1, ?)", [now]);
+    await sql("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: "x", action: "hold", reason: "Rival", at: "z" }), id]);
+    assert.equal((await call(`/api/inbox/${id}/draft`, "POST", { at: "z", text: "x" })).status, 409); await call(`/api/inbox/${id}/draft`, "DELETE"); await call("/api/shop/items", "DELETE", { id: "i2" });
+    assert.equal((await sql("SELECT draft FROM conversations WHERE id = ?", [id]))[0].draft !== null, true); assert.equal((await sql("SELECT id FROM catalogue WHERE id = 'i2'", [])).length, 1);
+    for (const [p, method, b] of [[`/api/inbox/${id}/files/${m}`, "GET"], [`/api/inbox/${id}/files/${m}`, "POST"], [`/api/inbox/${id}/order`, "POST"], [`/api/inbox/${id}/order`, "PUT", { product: "x" }], ["/api/orders/o2", "PATCH", { status: "confirmed" }], ["/api/orders/o2", "PATCH", { paid: 5 }], [`/api/inbox/${id}`, "PATCH", { paused: true }], [`/api/inbox/${id}/quote`, "POST", { lines: [] }], ["/api/tasks/t2", "PATCH", { done: true }]])
+      assert.equal((await call(p, method, b)).status, 404, method + p);
+    assert(!JSON.stringify([(await call("/api/orders")).data, (await call("/api/overview")).data, (await call("/api/shop")).data]).includes("Rival"));
+    assert.equal(await chat("Rival customer"), undefined);
+    assert.equal((await call(`/api/inbox/${id}`)).status, 404);
+    assert.equal((await call(`/api/inbox/${id}/templates`)).status, 404);
+    const before = sends().length;
+    assert.equal((await call(`/api/inbox/${id}`, "POST", { messageId: randomUUID(), text: "x" })).status, 404);
+    await call(`/api/inbox/${id}`, "PATCH", { upTo: now });
+    assert.equal((await sql("SELECT read_at FROM conversations WHERE id = ?", [id]))[0].read_at, null);
+    assert.equal(sends().length, before);
+  },
+  async "other websites can't act for a logged-in person"() {
+    const c = await chat("Asha"), evil = { origin: "https://evil.example" };
+    assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "x" }, evil)).status, 403);
+    assert.equal((await call("/api/shop", "PATCH", { mode: "auto" }, evil)).status, 403);
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { product: "x" }, evil)).status, 403);
+    assert.equal((await call("/api/auth/logout", "POST", undefined, evil)).status, 403);
+  },
+  async "pages: inbox opens, setup is closed, the waitlist still works"() {
+    for (const p of ["/inbox", "/dashboard", "/orders", "/ask", "/shop"]) {
+      const r = await fetch(URL_ + p, { headers: { cookie } });
+      const html = await r.text();
+      assert.equal(r.status, 200); assert(html.includes("Test Shop"), p);
+      assert(!(await (await fetch(URL_ + p)).text()).includes("Test Shop"));
+      if (p === "/orders") assert(html.includes("10 mugs") || html.includes("T-shirts"), "orders are missing from the page");
+      assert(!html.includes("data-dgst"), p + " failed on the server");
+    }
+    const setup = await (await fetch(URL_ + "/setup")).text(); assert(!setup.includes('name="wabaId"'));
+    assert.equal((await call("/api/leads", "POST", { business: "T", email: "t@example.com" })).status, 200);
+  },
+  async "a demo shop runs the real thing, on its own, and never reaches Meta"() {
+    const owner = cookie, metaBefore = calls.length;
+    const own = (await chats()).map((c) => c.id), had = await sql("SELECT COUNT(*) AS n FROM messages", []);
+    try {
+      assert.equal((await call("/api/demo", "POST")).status, 409, "an owner would lose their login");
+      assert.equal((await call("/api/demo/say", "POST", { text: "hi" })).status, 404, "an owner's shop is not a demo");
+      cookie = "";
+      assert.equal((await call("/api/demo/say", "POST", { text: "hi" })).status, 401);
+      assert.equal((await call("/api/demo", "POST", undefined, { origin: "https://evil.example" })).status, 403);
+      const a = await call("/api/demo", "POST"); assert.equal(a.status, 200); assert.match(a.raw, /HttpOnly/i);
+      const b = await call("/api/demo", "POST"); assert.equal(b.status, 200);
+      cookie = b.cookie; const others = (await chats()).map((c) => c.id);
+      cookie = a.cookie; const mine = await chats();
+      assert.equal(mine.length, 3); assert.equal(others.length, 3); // the visitor's own chat appears once they write
+      const [me] = await sql("SELECT c.id FROM conversations c JOIN conversations d ON d.business_id = c.business_id WHERE d.id = ? AND c.wa_user_id = 'visitor'", [mine[0].id]);
+      for (const id of [...own, ...others]) {
+        assert.equal((await call(`/api/inbox/${id}`)).status, 404, "a demo can see another shop");
+        assert.equal((await call(`/api/inbox/${id}`, "POST", { messageId: randomUUID(), text: "x" })).status, 404);
+      }
+      for (const p of ["/demo/play", "/dashboard", "/inbox", "/orders", "/ask", "/shop"]) {
+        const html = await (await fetch(URL_ + p, { headers: { cookie } })).text();
+        assert(html.includes("End demo"), p + " doesn't know it's a demo"); assert(!html.includes("data-dgst"), p + " failed on the server");
+      }
+      // A full sale: enquiry, automatic quote, yes, confirmed.
+      const item = (await call("/api/shop")).data.items.findIndex((i) => i.name === "Printed mug") + 1; // AI sees a numbered list
+      order = { product: "mugs", quantity: 20, due: day(12), address: "Pune", language: "en-IN" };
+      kind = { intent: "details", sure: 0.95, care: 0.1 }; match = { items: [{ id: item, quantity: 20 }], other: [], still_needed: [] };
+      assert.equal((await call("/api/demo/say", "POST", { text: "20 printed mugs to Pune" })).status, 200);
+      const quoted = await until("demo quote", async () => { const t = await thread(me.id); return t.order?.status === "quoted" && t.messages.at(-1).direction === "out" && t; });
+      assert.match(quoted.messages.at(-1).body, /Total: ₹4,900/);
+      kind = { intent: "accept", sure: 0.97, care: 0.1 };
+      assert.equal((await call("/api/demo/say", "POST", { text: "yes" })).status, 200);
+      await until("demo order", async () => (await thread(me.id)).order?.status === "confirmed");
+      // Demo quote pages are public, so they can never ask for money.
+      const rules = (await call("/api/shop")).data.settings.rules;
+      assert.equal((await call("/api/shop", "PATCH", { rules: { ...rules, upi: "someone@upi" } })).status, 200);
+      assert.equal((await call("/api/shop")).data.settings.rules.upi, "");
+      // Files: only small photos and voice notes, and only a few.
+      const file = (type, size) => fetch(URL_ + "/api/demo/say", { method: "POST", headers: { cookie, origin: URL_, "content-type": type }, body: Buffer.alloc(size, 1) }).then((r) => r.status);
+      assert.equal(await file("text/html", 10), 400); assert.equal(await file("image/svg+xml", 10), 400); assert.equal(await file("image/jpeg", 300_001), 413);
+      assert.equal((await setMode("off")).status, 200);
+      for (let i = 0; i < 4; i++) assert.equal(await file("image/jpeg", 100), 200);
+      assert.equal(await file("image/jpeg", 100), 429);
+      const pic = (await thread(me.id)).messages.at(-1);
+      assert.equal((await call(`/api/inbox/${me.id}/files/${pic.id}`)).status, 200);
+      let last = 200; for (let i = 0; i < 60 && last === 200; i++) last = (await call("/api/demo/say", "POST", { text: "again" })).status;
+      assert.equal(last, 429, "one demo can send without end");
+      assert.equal(calls.length, metaBefore, "a demo message reached Meta");
+      // Over after its day, then removed with everything in it. Real shops are untouched.
+      const [{ business_id }] = await sql("SELECT business_id FROM conversations WHERE id = ?", [me.id]);
+      await change("UPDATE businesses SET demo_until = ? WHERE id = ?", ["2020-01-01T00:00:00.000Z", business_id]);
+      assert.equal((await call("/api/demo/say", "POST", { text: "late" })).status, 404);
+      cookie = ""; assert.equal((await call("/api/demo", "POST")).status, 200);
+      await until("old demo removed", async () => !(await sql("SELECT id FROM businesses WHERE id = ?", [business_id])).length);
+      for (const t of ["messages", "conversations", "orders", "quotes", "tasks", "events", "catalogue", "channels", "users"]) assert.equal((await sql(`SELECT id FROM ${t} WHERE business_id = ?`, [business_id])).length, 0, t);
+      cookie = a.cookie; assert.equal((await call("/api/inbox")).status, 401);
+      cookie = ""; for (let i = 0; i < 8; i++) last = (await call("/api/demo", "POST")).status;
+      assert.equal(last, 429, "one visitor can open demos without end");
+    } finally { cookie = owner; order = {}; match = { items: [], other: [], still_needed: [] }; }
+    assert.deepEqual((await chats()).map((c) => c.id).sort(), own.sort());
+    const kept = await sql("SELECT COUNT(*) AS n FROM messages m JOIN businesses b ON b.id = m.business_id WHERE b.demo_until IS NULL", []);
+    assert.equal(Number(kept[0].n), Number(had[0].n));
+  },
+  async "password guessing is slowed down"() {
+    let last;
+    for (let i = 0; i < 11; i++) last = await call("/api/auth/login", "POST", { email: "owner@example.com", password: "guess" });
+    assert.equal(last.status, 429);
+  },
+};
+
+/* ---------- run ---------- */
+const dir = mkdtempSync(path.join(tmpdir(), "docket-test-"));
+async function sql(q, params) {
+  if (!PG) { const db = new DatabaseSync(path.join(dir, "docket.db")); try { return db.prepare(q).all(...params); } finally { db.close(); } }
+  let i = 0; const c = new pg.Client({ connectionString: PG }); await c.connect();
+  try { return (await c.query(q.replace(/\?/g, () => `$${++i}`), params)).rows; } finally { await c.end(); }
+}
+async function change(q, params) {
+  if (PG) return sql(q, params);
+  const db = new DatabaseSync(path.join(dir, "docket.db")); try { db.exec("PRAGMA busy_timeout = 3000"); db.prepare(q).run(...params); } finally { db.close(); }
+}
+let log = "";
+await new Promise((r) => meta.listen(META, "127.0.0.1", r));
+await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));
+const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
+  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, DOCKET_READ_WAIT_MS: "300" },
+});
+for (const s of [app.stdout, app.stderr]) s.on("data", (d) => (log += d));
+let failed = 0;
+try {
+  for (let i = 0; ; i++) {
+    if (await fetch(`${URL_}/robots.txt`).then(() => true, () => false)) break;
+    if (i > 100 || app.exitCode !== null) throw new Error("the app didn't start\n" + log);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  for (const [name, run] of Object.entries(checks)) {
+    try { await run(); console.log("ok    " + name); } catch (e) { failed++; console.log("FAIL  " + name + "\n      " + (e.stack ?? e).split("\n").slice(0, 12).join("\n      ")); }
+  }
+  assert(!log.includes(TOKEN) && !log.includes(SECRET) && !log.includes(AI_KEY), "a secret reached the logs");
+} finally {
+  app.kill(); meta.close(); meta.closeAllConnections(); sarvam.close(); sarvam.closeAllConnections();
+  await new Promise((r) => (app.exitCode !== null || app.signalCode ? r() : app.once("exit", r)));
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+console.log(failed ? `\n${failed} failed\n${log.slice(-3000)}` : "\nAll checks passed");
+process.exit(failed ? 1 : 0);

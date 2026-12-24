@@ -15,3 +15,14 @@ export async function readJson<T>(req: NextRequest, max = 256_000): Promise<T | 
 }
 
 export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+
+/** True when a write comes from our own pages, not from another website using the visitor's cookie. */
+export function sameOrigin(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  try {
+    return !!origin && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}

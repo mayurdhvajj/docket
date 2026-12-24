@@ -34,11 +34,91 @@ const SCHEMA = [
     google_id TEXT, verified TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS leads_created ON leads (created_at)`,
+
+  // --- The app. Every business's rows carry business_id, and every query filters on it. ---
+  `CREATE TABLE IF NOT EXISTS businesses (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id),
+    email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users (id), expires_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS attempts (name TEXT NOT NULL, at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS attempts_name ON attempts (name, at)`,
+  `CREATE TABLE IF NOT EXISTS flags (name TEXT PRIMARY KEY, at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS channels (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id),
+    phone_number_id TEXT NOT NULL UNIQUE, waba_id TEXT NOT NULL, display_phone TEXT, created_at TEXT NOT NULL
+  )`,
+  // A customer may have a phone, a WhatsApp user id, or both: people with usernames can hide their number.
+  `CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), channel_id TEXT NOT NULL REFERENCES channels (id),
+    phone TEXT, wa_user_id TEXT, name TEXT, read_at TEXT, created_at TEXT NOT NULL,
+    UNIQUE (channel_id, phone), UNIQUE (channel_id, wa_user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS conversations_business ON conversations (business_id)`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), channel_id TEXT NOT NULL REFERENCES channels (id),
+    conversation_id TEXT NOT NULL REFERENCES conversations (id),
+    wamid TEXT, direction TEXT NOT NULL, type TEXT NOT NULL, body TEXT NOT NULL, media_id TEXT,
+    error TEXT, sent_at TEXT NOT NULL, received_at TEXT NOT NULL,
+    UNIQUE (channel_id, wamid)
+  )`,
+  `CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation_id, sent_at)`,
+  // Delivery updates live apart from messages because Meta can report one before we have saved the message's id.
+  `CREATE TABLE IF NOT EXISTS message_status (
+    channel_id TEXT NOT NULL REFERENCES channels (id), wamid TEXT NOT NULL, status TEXT NOT NULL, step INTEGER NOT NULL, error TEXT,
+    PRIMARY KEY (channel_id, wamid)
+  )`,
+  // Our copy of photos, voice notes and small files, because Meta deletes them after 7 days. data is base64.
+  `CREATE TABLE IF NOT EXISTS files (message_id TEXT PRIMARY KEY REFERENCES messages (id), mime TEXT NOT NULL, data TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), conversation_id TEXT NOT NULL REFERENCES conversations (id),
+    number INTEGER NOT NULL, status TEXT NOT NULL,
+    product TEXT, quantity INTEGER, details TEXT, due TEXT, budget INTEGER, address TEXT, total INTEGER,
+    reply TEXT, read_upto TEXT, edited INTEGER NOT NULL,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL, confirmed_at TEXT, closed_at TEXT,
+    UNIQUE (business_id, number)
+  )`,
+  // A customer has one open order at a time. The next one starts after it is delivered or cancelled.
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_open ON orders (conversation_id) WHERE closed_at IS NULL`,
+  `CREATE TABLE IF NOT EXISTS catalogue (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), name TEXT NOT NULL,
+    price INTEGER NOT NULL, cost INTEGER NOT NULL, prep INTEGER, needs TEXT, available INTEGER NOT NULL, created_at TEXT NOT NULL,
+    UNIQUE (business_id, name)
+  )`,
+  // lines is JSON, copied from the catalogue so later price changes don't alter a quote someone already has.
+  `CREATE TABLE IF NOT EXISTS quotes (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), order_id TEXT NOT NULL REFERENCES orders (id),
+    token TEXT NOT NULL UNIQUE, revision INTEGER NOT NULL, status TEXT NOT NULL, lines TEXT NOT NULL,
+    discount INTEGER NOT NULL, delivery INTEGER NOT NULL, total INTEGER NOT NULL, cost INTEGER NOT NULL, due TEXT,
+    created_at TEXT NOT NULL, sent_at TEXT, accepted_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS quotes_order ON quotes (order_id)`,
+  `CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), order_id TEXT NOT NULL REFERENCES orders (id),
+    title TEXT NOT NULL, due TEXT NOT NULL, done_at TEXT, UNIQUE (order_id, title)
+  )`,
+  // What happened to a chat and its order, and whether Docket, the owner or the customer did it.
+  `CREATE TABLE IF NOT EXISTS events (
+    id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), conversation_id TEXT NOT NULL REFERENCES conversations (id),
+    who TEXT NOT NULL, what TEXT NOT NULL, at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, at)`,
 ];
 // Columns added after a table first shipped (older local files may lack them).
 const ADDED: [table: string, column: string][] = [
   ["leads", "google_id TEXT"],
   ["leads", "verified TEXT"],
+  ["messages", "transcript TEXT"],
+  ["businesses", "ai_on INTEGER"], // replaced by ai_mode, still read for businesses that switched AI on earlier
+  ["businesses", "ai_mode TEXT"],
+  ["businesses", "rules TEXT"],
+  ["businesses", "demo_until TEXT"], // set only for a visitor's temporary demo shop
+  ["businesses", "about TEXT"],
+  ["conversations", "ai_paused INTEGER"],
+  ["conversations", "draft TEXT"],
+  ["messages", "by_ai INTEGER"],
+  ["orders", "paid INTEGER"],
 ];
 
 function postgres(url: string): Db {
@@ -64,14 +144,15 @@ function postgres(url: string): Db {
 }
 
 function sqlite(): Db {
-  const dir = path.resolve(/* turbopackIgnore: true */ process.cwd(), ".data");
+  const dir = path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.DOCKET_DATA_DIR || ".data");
   mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(path.join(dir, "docket.db"));
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
   return {
     kind: "sqlite",
     async query<T>(sql: string, params: unknown[] = []) {
-      return db.prepare(sql).all(...(params as (string | number | null)[])) as T[];
+      // Copied because node:sqlite's rows have no prototype, and React only passes ordinary objects to the browser.
+      return db.prepare(sql).all(...(params as (string | number | null)[])).map((r) => ({ ...r })) as T[];
     },
   };
 }

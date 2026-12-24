@@ -1,5 +1,5 @@
 import { ArrowLeft, BadgeCheck, Camera, CheckCheck, Heart, Image as ImageIcon, Mic, MoreVertical, Paperclip, Phone, Play, Smile, Video } from "lucide-react";
-import { SectionHead } from "./ui";
+import { SectionHead, Soon } from "./ui";
 import { cx, wrap } from "./styles";
 
 /* ---------- shared phone frame ---------- */
@@ -104,7 +104,7 @@ function WhatsAppChat() {
           </span>
         </WaOut>
         <WaIn time="10:47">Wow 😍 can you put our photo on top?</WaIn>
-        <WaOut time="10:47">Of course! Upload the photo on the same link. A ₹1,750 advance confirms the order ✨</WaOut>
+        <WaOut time="10:47">Of course! Just send the photo here. A ₹1,750 advance confirms the order ✨</WaOut>
         <WaIn time="10:52">Payment done ✅</WaIn>
       </div>
       <div className="flex items-center gap-1.5 bg-[#efeae2] px-1.5 pb-3 pt-1">
@@ -196,7 +196,7 @@ export function RealChats() {
         <SectionHead
           center
           title="They keep chatting. Docket does the rest."
-          lede="No new app for your customers. They message you on WhatsApp or Instagram like always, in whatever language they prefer. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
+          lede="No new app for your customers. They message you on WhatsApp like always, in whatever language they prefer. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
         />
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
           <div className="relative">
@@ -209,7 +209,7 @@ export function RealChats() {
             <Callout className="-right-52 top-40">Reel recognised as your <b className="text-ink">pink tote</b>, priced for 25 pieces</Callout>
             <Callout className="-right-52 top-[340px]">Counter-offer kept above your <b className="text-ink">25% margin floor</b>: ₹320, not ₹300</Callout>
             <InstagramChat />
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs</p>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs<Soon /></p>
           </div>
         </div>
         <p className="mt-10 text-center text-[12.5px] text-ink-3">Illustrative conversations based on real enquiries. Names and details changed.</p>

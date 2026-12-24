@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
 import type { View } from "@/components/dashboard/data";
 import { useNear } from "@/lib/useNear";
@@ -12,9 +13,9 @@ const Preview = dynamic(() => import("./DashboardPreview"));
 
 const tabs: { id: View; label: string; blurb: string }[] = [
   { id: "overview", label: "Home", blurb: "A daily briefing, live numbers and the few things that actually need you." },
-  { id: "inbox", label: "Inbox", blurb: "Every channel in one thread, with the order building itself on the right." },
-  { id: "orders", label: "Orders", blurb: "Enquiries move through the pipeline on their own as chats progress." },
-  { id: "quote", label: "Quotes", blurb: "Three priced options from your catalogue, checked against your rules." },
+  { id: "inbox", label: "Inbox", blurb: "Each chat, with the order building itself on the right." },
+  { id: "orders", label: "Orders", blurb: "Every enquiry and order, from first message to delivered." },
+  { id: "quote", label: "Quotes", blurb: "Priced from your catalogue and checked against your rules." },
 ];
 
 export function Showcase({ page }: { page?: boolean }) {
@@ -47,7 +48,7 @@ export function Showcase({ page }: { page?: boolean }) {
           <div className="h-[429px] bg-bg sm:aspect-[1280/780] sm:h-auto">{near && <Preview view={view} onViewChange={setView} />}</div>
         </div>
         <p className="mt-5 text-center text-[15px] text-ink-2">{tabs.find((t) => t.id === view)!.blurb}</p>
-        <p className="mt-1 text-center text-[13.5px] text-ink-3">Sample data.<span className="sm:hidden"> Swipe to look around.</span></p>
+        <p className="mt-1 text-center text-[13.5px] text-ink-3">A preview with sample data, including parts that are coming soon. <Link href="/demo" className="font-medium text-ink underline decoration-accent underline-offset-4">The live demo</Link> shows what works today.<span className="sm:hidden"> Swipe to look around.</span></p>
       </div>
     </section>
   );

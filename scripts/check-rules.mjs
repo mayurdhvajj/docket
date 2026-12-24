@@ -1,0 +1,59 @@
+// Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
+import assert from "node:assert/strict";
+import { checks, decide, DEFAULT_RULES, INTENTS, lowest, planTasks, sums } from "../src/lib/desk.ts";
+
+const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
+const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110, prep: 3 }; // 5040 + 100, costs 3280
+const base = { mode: "auto", intent: "details", sure: 0.95, care: 0.1, secret: false, photo: false, first: false, stage: "new", missing: [], lines: [shirt], unpriced: [], budget: null, due: "2027-01-05", today: "2026-12-25", sent: null, rules };
+const run = (x) => decide({ ...base, ...x });
+const sent = { lines: [shirt], total: 5140, discount: 0, due: "2027-01-05", expired: false };
+
+// sums
+const s = sums([shirt], rules);
+assert.deepEqual([s.subtotal, s.total, s.cost, s.profit], [5040, 5140, 3280, 1860]);
+assert.equal(lowest([shirt], rules), 4636); // the discount limit, since the margin floor would be 4374
+assert.equal(lowest([shirt], { ...rules, maxDiscount: 90 }), 4374);
+for (let q = 1; q < 200; q++) for (const m of [0, 10, 33, 90]) { const r = { ...rules, minMargin: m, maxDiscount: 90 }, l = [{ ...shirt, quantity: q }], low = lowest(l, r), full = sums(l, r).total; if (low <= full) assert(sums(l, r, full - low).margin >= m - 1e-9, `${q} ${m}`); }
+
+// what each mode may send by itself
+const can = (x) => Object.fromEntries(["copilot", "semi", "auto"].map((mode) => [mode, run({ ...x, mode }).auto]));
+assert.deepEqual(can({ missing: ["quantity"] }), { copilot: false, semi: true, auto: true });
+assert.deepEqual(can({ intent: "question" }), { copilot: false, semi: true, auto: true });
+assert.deepEqual(can({}), { copilot: false, semi: false, auto: true });
+assert.deepEqual(can({ intent: "accept", sent, stage: "quoted" }), { copilot: false, semi: false, auto: true });
+
+// always for the owner, whatever the mode
+for (const x of [{ intent: "complaint" }, { intent: "cancel" }, { intent: "payment" }, { intent: "person" }, { intent: "other" }, { secret: true }, { care: 0.7 }, { sure: 0.5 }, { unpriced: ["neon sign"] }, { lines: [] },
+  { due: "2026-12-26" }, { due: null }, { budget: 3000 }, { budget: 1 }, { lines: [{ ...shirt, cost: 175 }] }, { lines: [{ ...shirt, quantity: 280 }] },
+  { stage: "confirmed" }, { stage: "making", intent: "change" }, { stage: "confirmed", photo: true, intent: "chat" },
+  { intent: "accept", sent: { ...sent, expired: true } }, { intent: "accept", sent: { ...sent, lines: [{ ...shirt, quantity: 5 }] } }, { intent: "accept", sent, sure: 0.7 },
+  { intent: "discount", sent: { ...sent, discount: 100 } }, { stage: "quoted", sent, photo: true }, { yours: true }, { unclear: "?" }, { missing: ["address"], askedTwice: true }, { intent: "accept", sent, due: "2027-01-01" }]) {
+  const p = run(x); assert(!p.auto && p.reason, JSON.stringify(x));
+}
+assert.equal(run({ intent: "payment" }).action, "paid");
+
+// discounts stay inside the rules
+assert.deepEqual(run({ budget: 5000 }), { action: "quote", auto: true, reason: null, discount: 140, sticky: false });
+assert.deepEqual(run({ intent: "discount", sent, stage: "quoted" }), { action: "quote", auto: true, reason: null, discount: 504, sticky: false });
+assert.equal(run({ budget: 9000 }).discount, 0);
+
+for (const intent of ["complaint", "cancel", "payment", "person"]) assert(run({ intent }).sticky);
+
+// no pestering, no repeats
+assert.equal(run({ sent, stage: "quoted", changed: true }).action, "note");
+assert.equal(run({ intent: "chat" }).action, "none"); assert.equal(run({ intent: "chat", first: true }).action, "greet");
+assert.equal(run({ sent, stage: "quoted" }).action, "none"); assert.equal(run({ intent: "accept", stage: "confirmed" }).action, "none");
+
+// nothing that Docket sends alone can ever break a rule, over many combinations
+let n = 0;
+for (const mode of ["copilot", "semi", "auto"]) for (const intent of Object.keys(INTENTS)) for (const budget of [null, 1, 4374, 4636, 5000, 9999]) for (const cost of [1, 110, 170, 400]) for (const quantity of [1, 28, 100]) for (const stage of [null, "new", "quoted", "confirmed"]) for (const last of [null, sent]) for (const due of [null, "2026-12-25", "2027-02-01"]) {
+  const lines = [{ ...shirt, cost, quantity }], p = run({ mode, intent, budget, lines, stage, sent: last, due }); n++;
+  if (mode === "copilot") assert(!p.auto || p.action === "none");
+  if (mode === "semi") assert(!p.auto || !["quote", "accept"].includes(p.action));
+  if (p.auto && p.action === "quote") { assert(checks(lines, rules, p.discount, due, base.today).every((c) => c.ok)); assert(sums(lines, rules, p.discount).total <= rules.approveAbove); }
+  if (p.auto) assert(!["hold", "paid"].includes(p.action));
+}
+const t = planTasks("2027-01-05", "2026-12-25", 6);
+assert.deepEqual(t.map((x) => x.due), ["2026-12-30", "2027-01-02", "2027-01-04", "2027-01-05"]);
+assert(planTasks("2026-12-26", "2026-12-25", 6).every((x) => x.due >= "2026-12-25"));
+console.log(`Rules hold in ${n} combinations`);

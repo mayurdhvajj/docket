@@ -1,0 +1,13 @@
+// Shapes shared by the inbox screen and its API.
+
+import type { Draft, HistoryItem, Mode, Quote, Task } from "./desk";
+import type { Order } from "./orders";
+
+export type ConversationItem = { id: string; name: string | null; phone: string | null; body: string; direction: "in" | "out"; at: string; unread: number; /** The last message was sent by Docket on its own. */ by_ai: number; /** Why the owner is needed, or null. */ needs: string | null };
+export type MessageItem = { id: string; direction: "in" | "out"; type: string; body: string; at: string; received_at: string; status: string; error: string | null; /** Has a photo, recording or file to open. */ media: boolean; /** What a voice note says. */ transcript: string | null; by_ai: number };
+export type Thread = { id: string; name: string | null; phone: string | null; messages: MessageItem[]; /** When free replies close, or null if the customer hasn't written. */ closesAt: string | null; order: Order | null; /** AI help is set up and switched on. */ ai: boolean; mode: Mode; paused: boolean; draft: Draft | null; quote: Quote | null; tasks: Task[]; history: HistoryItem[]; /** Rupees to pay before work starts. */ advance: number };
+export type TemplateItem = { name: string; language: string; body: string; fields: string[] };
+
+/** Meta allows free-form replies for 24 hours after the customer's last message. */
+export const WINDOW_MS = 24 * 60 * 60_000;
+export const MAX_TEXT = 4096;

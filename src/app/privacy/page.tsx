@@ -34,6 +34,7 @@ export default function Page() {
         </ul>
         <h3>From website visitors</h3>
         <ul>
+          <li>If you try the live demo: the messages, photos and voice notes you send in it. They are read by Sarvam AI and are not sent to WhatsApp. The demo closes after 24 hours, and its contents are deleted when we next clear old demos. Please don&apos;t enter real personal details.</li>
           <li>What you enter in our waitlist or sign-up forms: name, business name, email, WhatsApp number, city, business type and any message.</li>
           <li>If you choose <strong>Continue with Google</strong>: your name, email address, profile picture and Google account ID, shared by Google with your permission. We use them only to fill in the form and confirm your email is real. We don&apos;t get your password or access to your Gmail, contacts or files.</li>
           <li>A login cookie if you log in to Docket. We do not use advertising or third-party tracking cookies.</li>

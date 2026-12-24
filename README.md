@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Docket
 
-## Getting Started
+Docket turns WhatsApp chats into orders for small custom-order shops in India: T-shirts, cakes, mugs, gifts.
 
-First, run the development server:
+Customers send long voice notes, photos and half-finished sentences in many languages. Docket reads them, asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
+
+**Try it without a login:** open `/demo` and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it.
+
+## What it does
+
+- **Inbox** on Meta's official WhatsApp Cloud API: read and reply, with sent, delivered and read ticks, the 24-hour reply window, and approved templates after it.
+- **Photos, voice notes and files** open in the chat. Docket keeps its own copy of files up to 5 MB, because Meta deletes them after 7 days.
+- **Order details from the chat**: product, quantity, sizes, date, budget and address.
+- **Three modes**, chosen by the owner:
+
+  | | Copilot | Semi-auto | Autopilot |
+  | --- | --- | --- | --- |
+  | Fill in orders, draft replies | Automatic | Automatic | Automatic |
+  | Ask for details, answer questions | You tap | Automatic | Automatic |
+  | Send quotes, confirm orders | You tap | You tap | Within your rules |
+  | Complaints, refunds, payment claims, cards or IDs, unclear messages | You | You | You |
+
+- **Quotes from the shop's catalogue** with costs, margin floor, discount limit, preparation time and an approval limit. The customer can approve in the chat or on a private link that never shows costs.
+- **Payments**: a customer saying "paid" never marks an order paid. Only the owner can.
+- **Tasks** counted back from the delivery date once an order is confirmed.
+- **Ask Docket**: questions like "which payments are pending?", answered from look-ups that our code counts.
+- **Pause or take over** any chat, and a history of who did what: Docket, the owner or the customer.
+- **Live demo**: each visitor gets a private sample shop that runs the same code and the same AI. It never touches WhatsApp, has limits on messages and AI use, closes after 24 hours, and is deleted when a later visitor starts a demo.
+- **Home and Orders** screens: who is waiting, what is due, and every order by stage.
+
+## How it uses Sarvam AI
+
+| Sarvam product | Used for | Code |
+| --- | --- | --- |
+| **Saaras** (`saaras:v4`) | Writes out voice notes in the language they were spoken in. Longer notes are split without re-encoding, because the instant API takes 30 seconds at a time | `src/server/sarvam.ts`, `src/server/ogg.ts` |
+| **Sarvam 105B** (`sarvam-105b`) | Reads the chat and fills in the order, matches it to the catalogue, answers questions from the shop's notes, and picks look-ups for Ask Docket | `src/server/order-prompt.ts`, `src/server/ask.ts` |
+| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is and how much it needs a person | `src/server/order-prompt.ts` |
+| **Mayura** (`mayura:v1`) | Translates replies, in the customer's script or in English letters | `src/server/sarvam.ts` |
+
+The owner stays in charge:
+
+- AI help is off until the owner turns it on.
+- AI reads and words things. Plain code decides whether to act, and works out every price, discount and margin: `src/lib/desk.ts`.
+- Figures and dates are never passed through translation, so AI can't change them.
+- Answers to questions may only contain numbers that are in the shop's notes or price list. Otherwise the owner is asked.
+- Messages with card numbers, Aadhaar, PAN or one-time codes are not sent to AI.
+- Just before sending, Docket checks again that nobody has replied and nothing has changed.
+- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket.
+
+## Run it
+
+You need Node.js 24, a [Sarvam API key](https://indus.sarvam.ai/key-management) and a [Meta app](https://developers.facebook.com/apps) with WhatsApp.
+
+1. `npm install`
+2. Copy `.env.example` to `.env` and fill it in. Leave `DATABASE_URL` empty to use a local file.
+3. `npm run build`, then `npm start`
+4. Open `http://localhost:3000/setup` and enter your setup code, your phone number ID and your WhatsApp Business Account ID.
+5. In Meta's WhatsApp webhook settings, enter `https://YOUR-ADDRESS/api/webhooks/whatsapp` and your verify token, then subscribe to **messages**. Meta needs a public https address, so use a deployed copy or a tunnel.
+6. Open **Shop**, add your items, prices and rules, and choose a mode. Start with Copilot.
+
+### Put it online
+
+Import the repository in Vercel, add the variables from `.env.example`, set `DATABASE_URL` to a Postgres database (Neon works), and deploy. The tables are created on first use.
+
+## Check it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build && npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Runs 43 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node scripts/check-rules.mjs
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tries over 57,000 combinations of mode, message, price and stage, to show that Docket never sends something the rules don't allow.
 
-## Learn More
+```bash
+node --env-file=.env scripts/check-ai.mjs
+node --env-file=.env scripts/check-desk.mjs
+```
 
-To learn more about Next.js, take a look at the following resources:
+Measure how well Sarvam reads made-up chats in English, Hindi, Hinglish, Gujarati, Marathi and Tamil, matches them to a catalogue and answers questions. They use your real key and a little credit.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Built with
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js, React, Tailwind CSS, PostgreSQL or SQLite, the WhatsApp Cloud API and Sarvam AI.

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { btn, cx } from "./styles";
 
+/** Marks something Docket can't do yet. */
+export const Soon = ({ dark }: { dark?: boolean }) => <span className={cx("ml-1.5 inline-block whitespace-nowrap rounded-full border px-2 text-[12px] font-normal leading-5 tracking-normal", dark ? "border-white/30 text-white/80" : "border-line text-ink-3")}>Coming soon</span>;
+
 /**
  * Section heading. `page` makes it the page's h1, for sections that have a page of their own.
  * `more` links from the homepage to that page.
