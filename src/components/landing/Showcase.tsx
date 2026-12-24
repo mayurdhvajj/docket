@@ -1,54 +1,53 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Dashboard } from "@/components/dashboard/Dashboard";
 import type { View } from "@/components/dashboard/data";
-import { ScaledFrame } from "@/components/ScaledFrame";
-import { SectionHead, cx } from "./ui";
+import { useNear } from "@/lib/useNear";
+import { SectionHead } from "./ui";
+import { cx, section, wrap } from "./styles";
+
+// The demo dashboard is the heaviest thing on the page, so it loads only as you scroll towards it.
+const Preview = dynamic(() => import("./DashboardPreview"));
 
 const tabs: { id: View; label: string; blurb: string }[] = [
-  { id: "overview", label: "Home", blurb: "A daily AI briefing, live KPIs and the few things that actually need you." },
+  { id: "overview", label: "Home", blurb: "A daily briefing, live numbers and the few things that actually need you." },
   { id: "inbox", label: "Inbox", blurb: "Every channel in one thread, with the order building itself on the right." },
   { id: "orders", label: "Orders", blurb: "Enquiries move through the pipeline on their own as chats progress." },
   { id: "quote", label: "Quotes", blurb: "Three priced options from your catalogue, checked against your rules." },
 ];
 
-export function Showcase() {
+export function Showcase({ page }: { page?: boolean }) {
   const [view, setView] = useState<View>("overview");
-  const active = tabs.find((t) => t.id === view)!;
+  const [ref, near] = useNear<HTMLDivElement>();
   return (
-    <section id="product" className="scroll-mt-20 py-24 sm:py-28">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-6">
+    <section id="product" className={section}>
+      <div className={wrap}>
         <SectionHead
           center
+          page={page}
           title="Your whole business, finally in one place."
-          lede="Customers keep chatting on WhatsApp. You get a calm dashboard where enquiries, quotes, payments and production stay in sync, without you copying anything."
+          lede="Customers keep chatting on WhatsApp. Enquiries, quotes, payments and production stay in sync, without you copying anything."
         />
-        <div>
-          <div className="mx-auto mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 no-scrollbar" role="tablist" aria-label="Dashboard views">
+        <div ref={ref} className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="grid grid-cols-4 border-b border-line bg-bg-2" role="tablist" aria-label="Dashboard views">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 role="tab"
                 aria-selected={view === t.id}
                 onClick={() => setView(t.id)}
-                className={cx("min-h-11 shrink-0 rounded-full px-5 text-[14px] font-semibold transition-colors", view === t.id ? "bg-ink text-white" : "text-ink-2 hover:bg-bg-2")}
+                className={cx("h-12 border-r border-line text-[15px] font-medium transition-colors last:border-r-0 focus-visible:-outline-offset-4", view === t.id ? "bg-surface text-ink" : "text-ink-3 hover:text-ink")}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <p className="mx-auto mb-8 min-h-[24px] max-w-xl text-center text-[15px] text-ink-3">{active.blurb}</p>
-
-          <div className="overflow-hidden rounded-[22px] border border-ink/15 bg-surface shadow-card">
-              <ScaledFrame width={1280} height={780}>
-                <Dashboard view={view} onViewChange={setView} className="h-[780px] w-[1280px]" />
-              </ScaledFrame>
-          </div>
-          <p className="mt-6 text-center text-[13px] text-ink-3">
-            <span className="sm:hidden">Best on a bigger screen. </span>Sample data. Try the tabs above, or click around inside.
-          </p>
+          {/* Height matches the scaled demo, so nothing moves when it arrives. */}
+          <div className="h-[429px] bg-bg sm:aspect-[1280/780] sm:h-auto">{near && <Preview view={view} onViewChange={setView} />}</div>
         </div>
+        <p className="mt-5 text-center text-[15px] text-ink-2">{tabs.find((t) => t.id === view)!.blurb}</p>
+        <p className="mt-1 text-center text-[13.5px] text-ink-3">Sample data.<span className="sm:hidden"> Swipe to look around.</span></p>
       </div>
     </section>
   );

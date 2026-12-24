@@ -113,4 +113,4 @@ export const quoteOverheads = [
   { name: "Labour", cost: 150 },
 ];
 
-export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
+export { inr } from "@/lib/format";

@@ -1,8 +1,6 @@
 import { ArrowLeft, BadgeCheck, Camera, CheckCheck, Heart, Image as ImageIcon, Mic, MoreVertical, Paperclip, Phone, Play, Smile, Video } from "lucide-react";
 import { SectionHead } from "./ui";
-import { cx } from "./styles";
-
-const wrap = "mx-auto max-w-[1200px] px-5 sm:px-6";
+import { cx, wrap } from "./styles";
 
 /* ---------- shared phone frame ---------- */
 

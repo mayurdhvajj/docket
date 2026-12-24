@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "FAQ · Docket", description: "Answer
 export default function Page() {
   return (
     <SectionPage>
-      <Faq />
+      <Faq page />
     </SectionPage>
   );
 }

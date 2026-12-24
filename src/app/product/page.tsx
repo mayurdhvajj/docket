@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Product tour · Docket", description
 export default function Page() {
   return (
     <SectionPage>
-      <Showcase />
+      <Showcase page />
       <RealChats />
     </SectionPage>
   );

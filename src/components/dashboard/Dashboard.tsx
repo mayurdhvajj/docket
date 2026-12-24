@@ -3,39 +3,19 @@
 import { useState } from "react";
 import {
   AlertTriangle, ArrowUpRight, Bell, BookOpen, Check, ChevronDown, Clock, FileText, Hand, Inbox,
-  LayoutDashboard, ListChecks, Mail, Mic, Package, Paperclip, Pencil, Plus, Search, Send, Settings,
+  LayoutDashboard, ListChecks, Mic, Package, Paperclip, Pencil, Plus, Search, Send, Settings,
   Truck, Wallet,
 } from "lucide-react";
+import { ChannelBadge } from "@/components/ChannelBadge";
 import { LogoMark } from "@/components/Logo";
 import {
   attention, conversations, dispatch, extracted, inr, kpis, pipeline, quoteItems, quoteOverheads, revenue, thread,
-  type Channel, type View,
+  type View,
 } from "./data";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
 /* ---------- small pieces ---------- */
-
-export function ChannelBadge({ ch, size = 16 }: { ch: Channel; size?: number }) {
-  const s = { width: size, height: size };
-  if (ch === "whatsapp")
-    return (
-      <span style={s} className="grid place-items-center rounded-full bg-[#25d366] text-white" title="WhatsApp">
-        <svg viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill="currentColor" aria-hidden><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Zm4.6 12.6c-.2.6-1.1 1.1-1.6 1.2-.4 0-.9.1-2.9-.7-2.4-1-4-3.4-4.1-3.6-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.2.5-.3.6-.3h.5c.2 0 .4 0 .6.4l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.4.2.5.3 0 .1 0 .6-.1 1.1Z" /></svg>
-      </span>
-    );
-  if (ch === "instagram")
-    return (
-      <span style={s} className="grid place-items-center rounded-[5px] bg-[linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)] text-white" title="Instagram">
-        <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /></svg>
-      </span>
-    );
-  return (
-    <span style={s} className="grid place-items-center rounded-full bg-[#3b6fe0] text-white" title="Email">
-      <Mail size={size * 0.58} strokeWidth={2.5} />
-    </span>
-  );
-}
 
 const toneCls = {
   ok: "bg-ok-soft text-ok",
@@ -177,7 +157,7 @@ function Topbar({ title, sub }: { title: string; sub: string }) {
       <div className="flex w-[300px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-[12px] text-ink-3">
         <Search size={14} />
         <span className="flex-1 truncate whitespace-nowrap">Ask Docket: “which payments are pending?”</span>
-        <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">⌘K</kbd>
+        <kbd className="rounded border border-line bg-surface px-1 tabular-nums text-[10px]">⌘K</kbd>
       </div>
       <button className="relative grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface text-ink-2" aria-label="Notifications">
         <Bell size={15} />
@@ -256,7 +236,7 @@ function OverviewView() {
         <div className="mt-3 grid grid-cols-3 gap-3">
           {dispatch.map((d) => (
             <div key={d.id} className="rounded-xl border border-line-2 bg-bg/60 p-3">
-              <div className="flex items-center justify-between text-[11px]"><span className="font-mono text-ink-3">{d.id}</span><Tag tone={d.pct < 50 ? "warn" : "neutral"}>{d.status}</Tag></div>
+              <div className="flex items-center justify-between text-[11px]"><span className="tabular-nums text-ink-3">{d.id}</span><Tag tone={d.pct < 50 ? "warn" : "neutral"}>{d.status}</Tag></div>
               <p className="mt-1.5 text-[12.5px] font-semibold">{d.who}</p>
               <p className="text-[11.5px] text-ink-3">{d.item}</p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line-2"><div className={cx("h-full rounded-full", d.pct < 50 ? "bg-warn" : "bg-ok")} style={{ width: d.pct + "%" }} /></div>
@@ -288,7 +268,7 @@ function InboxView() {
                 <div className="flex items-center justify-between"><b className="truncate text-[12.5px]">{c.name}</b><span className="text-[10px] text-ink-3">{c.time}</span></div>
                 <p className="truncate text-[11.5px] text-ink-3">{c.last}</p>
                 <div className="mt-1 flex items-center gap-1.5">
-                  <span className="rounded bg-bg-2 px-1 font-mono text-[9.5px] text-ink-2">{c.lang}</span>
+                  <span className="rounded bg-bg-2 px-1 tabular-nums text-[9.5px] text-ink-2">{c.lang}</span>
                   <span className="text-[10.5px] text-ink-3">{c.status}</span>
                   {c.unread ? <span className="ml-auto rounded-full bg-accent px-1.5 text-[9.5px] font-bold text-white">{c.unread}</span> : null}
                 </div>
@@ -298,7 +278,7 @@ function InboxView() {
         </ul>
       </div>
 
-      <div className="flex flex-col bg-[#f4efe6]">
+      <div className="flex flex-col bg-bg-2">
         <div className="flex items-center gap-2.5 border-b border-line bg-surface px-4 py-2.5">
           <ChannelBadge ch="whatsapp" size={18} />
           <div className="flex-1"><b className="text-[13px]">Arjun K.</b><p className="text-[10.5px] text-ink-3">WhatsApp, 98••• ••210</p></div>
@@ -380,7 +360,7 @@ function OrdersView() {
             <div className="flex flex-col gap-2">
               {p.cards.map((c) => (
                 <div key={c.id} className={cx("rounded-xl border bg-surface p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]", c.tag?.tone === "bad" ? "border-bad/30" : "border-line")}>
-                  <div className="flex items-center justify-between"><span className="font-mono text-[10px] text-ink-3">{c.id}</span><ChannelBadge ch={c.ch} size={14} /></div>
+                  <div className="flex items-center justify-between"><span className="tabular-nums text-[10px] text-ink-3">{c.id}</span><ChannelBadge ch={c.ch} size={14} /></div>
                   <p className="mt-1 text-[12.5px] font-semibold leading-snug">{c.title}</p>
                   <p className="text-[11px] text-ink-3">{c.who}</p>
                   <div className="mt-2 flex items-center justify-between text-[11px]">
@@ -430,11 +410,11 @@ function QuoteView() {
               <tr key={i.name} className={i.swapped ? "bg-accent-soft/60" : ""}>
                 <td className="py-[7px] font-medium">{i.name}</td>
                 <td><span className={cx("text-[11px]", i.swapped ? "text-accent-ink font-medium" : "text-ink-3")}>{i.tag}</span></td>
-                <td className="text-right font-mono text-[11.5px]">{inr(Math.round(i.cost * scale))}</td>
+                <td className="text-right tabular-nums text-[11.5px]">{inr(Math.round(i.cost * scale))}</td>
               </tr>
             ))}
             {quoteOverheads.map((o) => (
-              <tr key={o.name} className="text-ink-3"><td className="py-[7px]">{o.name}</td><td /><td className="text-right font-mono text-[11.5px]">{inr(o.cost)}</td></tr>
+              <tr key={o.name} className="text-ink-3"><td className="py-[7px]">{o.name}</td><td /><td className="text-right tabular-nums text-[11.5px]">{inr(o.cost)}</td></tr>
             ))}
           </tbody>
         </table>
@@ -448,8 +428,8 @@ function QuoteView() {
           <p className="text-[11.5px] text-ink-3">Customer pays</p>
           <p className="font-display text-[32px] font-semibold tracking-[-0.03em]">{inr(price)}</p>
           <div className="mt-3 space-y-1 text-[12px]">
-            <div className="flex justify-between"><span className="text-ink-3">Total cost</span><span className="font-mono">{inr(cost)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-3">Gross profit</span><span className="font-mono font-semibold">{inr(price - cost)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-3">Total cost</span><span className="tabular-nums">{inr(cost)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-3">Gross profit</span><span className="tabular-nums font-semibold">{inr(price - cost)}</span></div>
           </div>
           <div className="relative mt-4 h-2.5 rounded-full bg-bg-2">
             <div className={cx("h-full rounded-full transition-all", margin >= 25 ? "bg-ok" : "bg-bad")} style={{ width: Math.min(100, margin * 2) + "%" }} />

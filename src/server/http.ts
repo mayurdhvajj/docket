@@ -1,9 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { isOwner } from "./auth";
 
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
-export const unauthorized = () => json({ error: "Please log in" }, 401);
 
 /** Read a JSON body with a size cap. */
 export async function readJson<T>(req: NextRequest, max = 256_000): Promise<T | null> {
@@ -16,4 +14,4 @@ export async function readJson<T>(req: NextRequest, max = 256_000): Promise<T | 
   }
 }
 
-export const owner = (req: NextRequest) => isOwner(req);
+export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";

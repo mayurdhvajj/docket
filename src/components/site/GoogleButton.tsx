@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useNear } from "@/lib/useNear";
 
 /**
  * Google's official "Sign in with Google" button (Google Identity Services).
@@ -52,7 +53,8 @@ function decode(credential: string): GoogleProfile | null {
 }
 
 export function GoogleButton({ onSignIn, text = "continue_with", theme = "outline", width = 320 }: { onSignIn: (p: GoogleProfile) => void; text?: "continue_with" | "signup_with" | "signin_with"; theme?: "outline" | "filled_black" | "filled_blue"; width?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
+  // Google's script loads only when the button is about to be seen.
+  const [ref, near] = useNear<HTMLDivElement>();
   const cb = useRef(onSignIn);
   const [failed, setFailed] = useState(false);
 
@@ -61,7 +63,7 @@ export function GoogleButton({ onSignIn, text = "continue_with", theme = "outlin
   });
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || !ref.current) return;
+    if (!GOOGLE_CLIENT_ID || !near) return;
     let alive = true;
     loadGsi()
       .then((g) => {
@@ -76,27 +78,8 @@ export function GoogleButton({ onSignIn, text = "continue_with", theme = "outlin
       })
       .catch(() => alive && setFailed(true));
     return () => { alive = false; };
-  }, [text, theme, width]);
+  }, [near, ref, text, theme, width]);
 
   if (!GOOGLE_CLIENT_ID || failed) return null;
   return <div ref={ref} className="flex min-h-[44px] justify-center" />;
-}
-
-/** A small "signed in as" chip with a way to undo. */
-export function GoogleChip({ profile, onClear, dark = false }: { profile: GoogleProfile; onClear: () => void; dark?: boolean }) {
-  return (
-    <div className={`flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3 text-[13.5px] ${dark ? "bg-white/15 text-white" : "border border-line bg-bg-2 text-ink"}`}>
-      {profile.picture ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Google-hosted avatar, tiny
-        <img src={profile.picture} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
-      ) : (
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">{profile.name.slice(0, 1) || "G"}</span>
-      )}
-      <span className="min-w-0 flex-1 truncate">
-        <b className="font-semibold">{profile.name || profile.email}</b> <span className={dark ? "text-white/75" : "text-ink-3"}>· {profile.email}</span>
-      </span>
-      <span className={`rounded px-1.5 py-px text-[11px] font-semibold ${dark ? "bg-white/20" : "bg-ok-soft text-ok"}`}>Verified</span>
-      <button type="button" onClick={onClear} className={`text-[12px] font-semibold underline-offset-2 hover:underline ${dark ? "text-white/80" : "text-ink-3"}`}>Change</button>
-    </div>
-  );
 }

@@ -9,7 +9,7 @@ export function SectionPage({ children, cta = true }: { children?: ReactNode; ct
       <Nav />
       <main className="pt-6 sm:pt-10">
         {children}
-        {cta && <FinalCta />}
+        {cta && <FinalCta page={!children} />}
       </main>
       <Footer />
     </>

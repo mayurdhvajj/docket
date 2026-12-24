@@ -2,14 +2,13 @@ import "server-only";
 
 // One small database layer for the whole server.
 //  - Production: PostgreSQL (Neon) when DATABASE_URL is set. Encrypted connection, pooled.
-//  - Development without DATABASE_URL: a local SQLite file in DOCKET_DATA_DIR (.data/docket.db).
+//  - Development without DATABASE_URL: a local SQLite file (.data/docket.db).
 // Queries are written once with "?" placeholders and plain SQL that both databases understand.
 
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
-import { config } from "./config";
 
 export type Row = Record<string, unknown>;
 export type Db = {
@@ -25,20 +24,6 @@ const numbered = (sql: string) => {
 };
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS workspace (
-    id TEXT PRIMARY KEY,
-    state TEXT NOT NULL,
-    version INTEGER NOT NULL,
-    updated_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS events (
-    id TEXT PRIMARY KEY,
-    source TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    received_at TEXT NOT NULL,
-    payload TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS events_received ON events (source, received_at)`,
   `CREATE TABLE IF NOT EXISTS leads (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
@@ -79,7 +64,7 @@ function postgres(url: string): Db {
 }
 
 function sqlite(): Db {
-  const dir = path.resolve(/* turbopackIgnore: true */ process.cwd(), config.dataDir());
+  const dir = path.resolve(/* turbopackIgnore: true */ process.cwd(), ".data");
   mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(path.join(dir, "docket.db"));
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
@@ -112,4 +97,3 @@ export function getDb(): Promise<Db> {
   return ready;
 }
 
-export const dbLabel = () => (process.env.DATABASE_URL?.trim() ? "Neon Postgres" : "local file");

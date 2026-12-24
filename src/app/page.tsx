@@ -1,9 +1,9 @@
 import { Hero } from "@/components/landing/Hero";
-import { Languages, Modes, QuoteEngine } from "@/components/landing/Interactive";
 import { Nav } from "@/components/landing/Nav";
-import { ChannelStrip, Faq, Features, FinalCta, Footer, Founder, HowItWorks, Pricing, Problem } from "@/components/landing/Sections";
-import { Showcase } from "@/components/landing/Showcase";
+import { QuoteEngine } from "@/components/landing/QuoteEngine";
 import { RealChats } from "@/components/landing/RealChats";
+import { Faq, FinalCta, Footer, Founder, HowItWorks, Pricing, Problem } from "@/components/landing/Sections";
+import { Showcase } from "@/components/landing/Showcase";
 
 export default function Home() {
   return (
@@ -11,17 +11,13 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <ChannelStrip />
         <Showcase />
         <RealChats />
         <Problem />
         <HowItWorks />
         <QuoteEngine />
-        <Languages />
-        <Modes />
-        <Features />
-        <Founder />
         <Pricing />
+        <Founder />
         <Faq />
         <FinalCta />
       </main>

@@ -1,11 +1,19 @@
-import { cx } from "./styles";
-export { btn, cx } from "./styles";
+import Link from "next/link";
+import { btn, cx } from "./styles";
 
-export function SectionHead({ title, lede, center, dark }: { title: React.ReactNode; lede?: React.ReactNode; center?: boolean; dark?: boolean }) {
+/**
+ * Section heading. `page` makes it the page's h1, for sections that have a page of their own.
+ * `more` links from the homepage to that page.
+ */
+export function SectionHead({ title, lede, center, page, more }: { title: string; lede?: React.ReactNode; center?: boolean; page?: boolean; more?: [href: string, label: string] }) {
+  const H = page ? "h1" : "h2";
   return (
-    <div className={cx("mb-12 max-w-3xl", center && "mx-auto text-center")}>
-      <h2 className="font-display text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance">{title}</h2>
-      {lede && <p className={cx("mt-5 text-[18px] leading-relaxed text-pretty", dark ? "text-white/70" : "text-ink-2", center && "mx-auto max-w-2xl")}>{lede}</p>}
+    <div className={cx("mb-10 sm:mb-14", center ? "mx-auto max-w-2xl text-center" : "flex flex-col gap-6 md:flex-row md:items-end md:justify-between")}>
+      <div className={center ? "" : "max-w-2xl"}>
+        <H className={cx("font-display font-medium leading-[1.08] tracking-[-0.03em] text-balance", page ? "text-[clamp(34px,5vw,56px)]" : "text-[clamp(30px,3.8vw,44px)]")}>{title}</H>
+        {lede && <p className="mt-4 text-[17px] leading-relaxed text-ink-2 text-pretty sm:text-[18px]">{lede}</p>}
+      </div>
+      {more && !page && <Link href={more[0]} className={cx(btn.base, btn.ghost, btn.md, "shrink-0 self-start md:self-auto")}>{more[1]}</Link>}
     </div>
   );
 }
