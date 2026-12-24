@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CheckCheck, Clock, TriangleAlert } from "lucide-react
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { api, usePoll } from "@/lib/client";
 import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, type Thread } from "@/lib/inbox";
 import { MODES, type Draft } from "@/lib/desk";
@@ -116,8 +117,11 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
     if (atEnd.current) box.current?.scrollTo(0, box.current.scrollHeight);
   }, [last]);
 
+  const [pausing, setPausing] = useState(false);
   async function pause() {
+    setPausing(true);
     try { await api(`/api/inbox/${id}`, "PATCH", { paused: !thread!.paused }); await load(); } catch (e) { setError((e as Error).message); }
+    setPausing(false);
   }
   const sent = async () => { atEnd.current = true; await Promise.all([load(), onChange()]); };
   const free = !!thread?.closesAt && Date.parse(thread.closesAt) > now;
@@ -131,7 +135,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
           <h2 className="truncate text-[17px] font-medium leading-tight">{thread ? who(thread) : "Loading…"}</h2>
           {thread && <p className="truncate text-[13.5px] text-ink-3">{thread.name && thread.phone && <span className="max-sm:hidden">+{thread.phone}, </span>}{thread.mode === "off" ? "AI is off" : thread.paused ? "AI is paused here" : MODES[thread.mode].name}</p>}
         </div>
-        {thread?.ai && <button onClick={pause} className={cx(btn.base, btn.ghost, "h-10 px-3 text-[14.5px] sm:px-4")}>{thread.paused ? "Resume AI" : "Pause AI"}</button>}
+        {thread?.ai && <button onClick={pause} disabled={pausing} className={cx(btn.base, btn.ghost, "h-10 px-3 text-[14.5px] disabled:opacity-60 sm:px-4")}>{pausing ? <Working>{thread.paused ? "Resuming…" : "Pausing…"}</Working> : thread.paused ? "Resume AI" : "Pause AI"}</button>}
         {thread && <button onClick={() => setShowOrder(true)} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[15px] xl:hidden")}>{thread.order ? `Order #${thread.order.number}` : "Add order"}</button>}
       </div>
       <div ref={box} onScroll={(e) => { const b = e.currentTarget; atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }} className="min-h-0 flex-1 overflow-y-auto bg-bg-2 px-4 py-5 md:px-6">
@@ -194,8 +198,8 @@ export function Waiting({ id, draft, free, onDone }: { id: string; draft: Draft;
       {draft.action === "accept" && <p className="mt-1.5 text-[13.5px] text-ink-2">Sending this also confirms the order.</p>}
       {error && <p role="alert" className="mt-1.5 text-[14px] text-bad">{error}</p>}
       <div className="mt-2.5 flex items-center gap-2">
-        {draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(btn.base, btn.primary, "h-10 px-4 text-[14.5px] disabled:opacity-50")}>{busy === "send" ? "Sending…" : "Approve and send"}</button>}
-        <button onClick={() => act("drop")} disabled={!!busy} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px]")}>{draft.text ? "Dismiss" : "Done, I've handled it"}</button>
+        {draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(btn.base, btn.primary, "h-10 px-4 text-[14.5px] disabled:opacity-50")}>{busy === "send" ? <Working>Sending…</Working> : "Approve and send"}</button>}
+        <button onClick={() => act("drop")} disabled={!!busy} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px]")}>{busy === "drop" ? <Working>{draft.text ? "Dismissing…" : "Saving…"}</Working> : draft.text ? "Dismiss" : "Done, I've handled it"}</button>
       </div>
     </section>
   );
@@ -243,7 +247,7 @@ function Media({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: bo
         {state === "broken" ? lost : <audio controls preload="none" src={src} onError={() => setState("broken")} className="h-11 w-64 max-w-full" />}
         {m.transcript && <p className="mt-2 whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]">{m.transcript}</p>}
         {m.transcript === "" && <p className="mt-1.5 text-[14px] text-ink-3">No words heard in this one.</p>}
-        {m.transcript === null && ai && <button onClick={write} disabled={state === "busy"} className="min-h-9 text-[14px] underline underline-offset-4 disabled:no-underline disabled:opacity-60">{state === "busy" ? "Writing it out…" : "Write it out"}</button>}
+        {m.transcript === null && ai && <button onClick={write} disabled={state === "busy"} className="min-h-9 text-[14px] underline underline-offset-4 disabled:no-underline disabled:opacity-60">{state === "busy" ? <Working>Writing it out…</Working> : "Write it out"}</button>}
         {error && <p role="alert" className="text-[13.5px] leading-snug text-bad">{error}</p>}
       </div>
     );
@@ -322,7 +326,7 @@ function Reply({ id, closesAt, ai, suggested, onSent }: { id: string; closesAt: 
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
           className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-bg px-4 py-2.5 text-[16px] leading-snug outline-offset-0"
         />
-        <button disabled={busy || translating || !text.trim()} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? "Sending…" : "Send"}</button>
+        <button disabled={busy || translating || !text.trim()} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>Sending…</Working> : "Send"}</button>
       </div>
       {ai && text.trim() && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-2">
@@ -391,7 +395,7 @@ function TemplateReply({ id, onSent }: { id: string; onSent: () => Promise<void>
               <input required value={values[f] ?? ""} onChange={(e) => setValues({ ...values, [f]: e.target.value })} className="mt-1 block h-11 w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal" />
             </label>
           ))}
-          <button disabled={busy} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? "Sending…" : "Send template"}</button>
+          <button disabled={busy} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>Sending…</Working> : "Send template"}</button>
         </>
       )}
     </form>

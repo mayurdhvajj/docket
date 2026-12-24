@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
 import { checks, lowest, sums, type Item, type Line, type Quote, type Settings } from "@/lib/desk";
 import { inr } from "@/lib/format";
@@ -85,7 +86,7 @@ export function QuoteEditor({ chat, order, quote, onDone, onCancel }: { chat: st
       <ul className="space-y-1 text-[13.5px] font-normal">{list.map((c) => <li key={c.label} className={c.ok ? "text-ok" : "text-warn"}>{c.ok ? c.label : c.why}</li>)}</ul>
       {s.total < floor && <p className="text-[13.5px] font-normal text-ink-2">Your rules allow {inr(floor)} at the lowest.</p>}
       {error && <p role="alert" className="text-[14px] font-normal text-bad">{error}</p>}
-      <div className="flex gap-2"><button type="button" onClick={prepare} disabled={busy} className={cx(btn.base, btn.primary, "h-10 flex-1 px-4 text-[14.5px] disabled:opacity-50")}>{busy ? "Preparing…" : "Prepare message"}</button><button type="button" onClick={onCancel} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px]")}>Cancel</button></div>
+      <div className="flex gap-2"><button type="button" onClick={prepare} disabled={busy} className={cx(btn.base, btn.primary, "h-10 flex-1 px-4 text-[14.5px] disabled:opacity-50")}>{busy ? <Working>Preparing…</Working> : "Prepare message"}</button><button type="button" onClick={onCancel} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px]")}>Cancel</button></div>
     </div>
   );
 }

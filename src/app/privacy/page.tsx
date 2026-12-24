@@ -77,7 +77,7 @@ export default function Page() {
         <p>Data is sent over encrypted connections (HTTPS). Access tokens and passwords are kept on the server only. Webhooks from Meta are checked with signatures so others cannot fake messages. Access to production data is limited to people who need it to run Docket.</p>
 
         <h2>8. Your rights</h2>
-        <p>Under the DPDP Act you can ask us to access, correct or erase your personal data, withdraw consent, and nominate someone to exercise these rights for you. To make a request, email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. For messages you sent to a business, we will pass your request to that business and help it respond. See also <Link href="/data-deletion">how to delete your data</Link>.</p>
+        <p>Under the DPDP Act you can ask us to access, correct or erase your personal data, withdraw consent, and nominate someone to exercise these rights for you. To make a request, <Link href="/contact">contact us</Link>. For messages you sent to a business, we will pass your request to that business and help it respond. See also <Link href="/data-deletion">how to delete your data</Link>.</p>
 
         <h2>9. Children</h2>
         <p>Docket is a business tool and is not meant for anyone under 18. We do not knowingly collect children&apos;s data for our own purposes.</p>
@@ -85,8 +85,7 @@ export default function Page() {
         <h2>10. Grievance officer</h2>
         <p>
           {SITE.grievanceName ? <>{SITE.grievanceName}, </> : null}Grievance Officer, {SITE.legalName}
-          <br />Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-          {SITE.address && <><br />Address: {SITE.address}</>}
+          <br /><Link href="/contact">Contact us by email</Link>
           <br />We aim to respond within 7 days, and resolve complaints within 30 days. If you are not satisfied, you may complain to the Data Protection Board of India.
         </p>
 

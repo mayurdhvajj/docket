@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/components/site/PageShell";
-import { SITE, waLink } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Contact · Docket", description: "Get in touch with the Docket team." };
 
 export default function Page() {
-  const wa = waLink("Hi Docket! I'd like to know more.");
   const cards = [
-    ...(SITE.email ? [{ t: "Email", d: SITE.email, href: `mailto:${SITE.email}`, cta: "Write to us" }] : []),
-    ...(wa ? [{ t: "WhatsApp", d: `+${SITE.phone}`, href: wa, cta: "Chat with us" }] : []),
+    { t: "Email", d: "Opens your email app, ready to write to us.", href: "/email", cta: "Write to us" },
+    { t: "Live demo", d: "Order from a sample shop and watch Docket work.", href: "/demo", cta: "Try the demo" },
     { t: "Try Docket", d: "Join the pilot and we'll set it up with you.", href: "/waitlist", cta: "Join the waitlist" },
   ];
   return (
@@ -23,19 +21,7 @@ export default function Page() {
           </a>
         ))}
       </div>
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-surface p-6">
-          <p className="font-semibold">Business details</p>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">
-            {SITE.legalName}
-            <br />{SITE.address || SITE.city}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-6">
-          <p className="font-semibold">Privacy &amp; data requests</p>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">To access, correct or delete your data, see <Link href="/data-deletion" className="font-medium text-ink underline decoration-accent underline-offset-4">how to delete your data</Link>{SITE.email && ` or email ${SITE.email}`}.</p>
-        </div>
-      </div>
+      <p className="mt-8 max-w-2xl text-[15px] leading-relaxed text-ink-2">To access, correct or delete your data, <a href="/email?about=data" className="font-medium text-ink underline decoration-accent underline-offset-4">email us a data request</a> or see <Link href="/data-deletion" className="font-medium text-ink underline decoration-accent underline-offset-4">how to delete your data</Link>.</p>
     </PageShell>
   );
 }

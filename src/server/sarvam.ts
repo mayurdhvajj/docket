@@ -4,9 +4,9 @@ import "server-only";
 // Customer names, phone numbers and account ids are never sent: only the words of the chat or the voice note itself.
 
 import type { Language, OrderFields } from "@/lib/orders";
-import { INTENTS, type Intent } from "@/lib/desk";
+import { INTENTS, weigh, type Intent } from "@/lib/desk";
 import { splitVoice } from "./ogg";
-import { answerRequest, cleanMatch, decisionRequest, languageOf, matchRequest, orderRequest, parseAnswer, safeAnswer, type Sellable } from "./order-prompt";
+import { answerRequest, cleanAnswers, cleanMatch, decisionRequest, languageOf, matchRequest, orderRequest, parseAnswer, type Sellable } from "./order-prompt";
 
 const key = () => process.env.SARVAM_API_KEY?.trim() || process.env.sarvam_api_key?.trim() || "";
 export const hasAi = () => !!key();
@@ -97,15 +97,15 @@ export async function matchItems(chat: string, items: Sellable[]) {
 }
 
 /** What the customer is doing, how sure that is, and how much it needs a person. */
-export async function classify(shop: string | null, customer: string): Promise<{ intent: Intent; sure: number; care: number; language: Language }> {
-  const { answers: a } = await call<{ answers?: Record<string, { choice?: string; confidence?: number; noul?: number }> }>("/v2/systemone", decisionRequest(shop, customer, INTENTS));
+export async function classify(shop: string | null, customer: string): Promise<{ intent: Intent; sure: number; care: number; asks: boolean; gives: boolean; language: Language }> {
+  const { answers: a } = await call<{ answers?: Record<string, { choice?: string; confidence?: number; probabilities?: Partial<Record<Intent, number>>; noul?: number }> }>("/v2/systemone", decisionRequest(shop, customer, INTENTS));
   const intent = a?.intent?.choice, sure = a?.intent?.confidence, care = a?.care?.noul;
   if (!intent || !Object.hasOwn(INTENTS, intent) || typeof sure !== "number" || typeof care !== "number") throw new AiError("Sarvam couldn't tell what this message is about.");
-  return { intent: intent as Intent, sure, care, language: languageOf(customer, a?.language?.choice) };
+  return { intent: intent as Intent, ...weigh(intent as Intent, sure, a?.intent?.probabilities, a?.asks?.noul), care, language: languageOf(customer, a?.language?.choice) };
 }
 
-/** An answer taken only from the shop's facts, or null when they don't cover it. */
-export const answerFrom = async (chat: string, facts: string) => safeAnswer(parseAnswer((await chatCompletion(answerRequest(chat, facts)))?.content)?.answer, facts);
+/** An answer in English, taken only from the shop's facts, and the questions they don't cover. */
+export const answerFrom = async (chat: string, latest: string, facts: string) => cleanAnswers(parseAnswer((await chatCompletion(answerRequest(chat, facts, latest)))?.content), facts);
 
 /** Reads the chat, one message per line, and returns the order it describes. */
 export async function readOrder(chat: string, now: Date): Promise<Reading> {

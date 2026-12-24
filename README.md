@@ -68,7 +68,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 44 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 46 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

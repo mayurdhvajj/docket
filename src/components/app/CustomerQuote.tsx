@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { inr } from "@/lib/format";
 import type { PublicQuote } from "@/server/quotes";
 
@@ -48,7 +49,7 @@ export function CustomerQuote({ token, initial }: { token: string; initial: Publ
         </div>
       )}
       {error && <p role="alert" className="mt-4 text-[14.5px] text-bad">{error}</p>}
-      {q.status === "open" && <button onClick={approve} disabled={busy} className={cx(btn.base, btn.primary, "mt-5 h-12 w-full text-[16px] disabled:opacity-50")}>{busy ? "Approving…" : "Approve this quote"}</button>}
+      {q.status === "open" && <button onClick={approve} disabled={busy} className={cx(btn.base, btn.primary, "mt-5 h-12 w-full text-[16px] disabled:opacity-50")}>{busy ? <Working>Approving…</Working> : "Approve this quote"}</button>}
       {q.phone && <a href={`https://wa.me/${q.phone}?text=${encodeURIComponent(`About order #${q.number}: `)}`} className={cx(btn.base, btn.ghost, "mt-2.5 h-12 w-full text-[16px]")}>{q.status === "open" ? "Ask for a change on WhatsApp" : "Message the shop"}</a>}
       {q.status === "open" && q.until && <p className="mt-4 text-center text-[13.5px] text-ink-3">Open until {day(q.until)}</p>}
     </div>

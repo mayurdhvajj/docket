@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { LogoMark } from "@/components/Logo";
 import { api } from "@/lib/client";
 import { leaveTo } from "@/lib/leave";
@@ -25,7 +26,8 @@ export function Shell({ business, notice, focus, children }: { business: string;
   const demo = useDemo();
   const nav = demo ? [PHONE, ...NAV] : NAV, leave = demo ? "End demo" : "Log out";
   const [error, setError] = useState("");
-  const logout = () => api("/api/auth/logout", "POST").then(() => leaveTo(demo ? "/demo" : "/login"), (e: Error) => setError(e.message));
+  const [leaving, setLeaving] = useState(false);
+  const logout = () => { setLeaving(true); api("/api/auth/logout", "POST").then(() => leaveTo(demo ? "/demo" : "/login"), (e: Error) => { setError(e.message); setLeaving(false); }); };
   const problem = notice || error;
 
   return (
@@ -46,12 +48,12 @@ export function Shell({ business, notice, focus, children }: { business: string;
             );
           })}
         </nav>
-        <button onClick={logout} className="mt-auto flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] text-ink-2 hover:bg-bg-2"><LogOut size={17} aria-hidden />{leave}</button>
+        <button onClick={logout} disabled={leaving} className="mt-auto flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] text-ink-2 hover:bg-bg-2">{leaving ? <Working>{leave}</Working> : <><LogOut size={17} aria-hidden />{leave}</>}</button>
       </aside>
 
       <header className={cx("flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:hidden", focus && "hidden")}>
         <span className="flex min-w-0 items-center gap-2.5"><LogoMark size={24} /><span className="truncate font-display text-[18px] font-medium tracking-[-0.02em]">{business}</span></span>
-        <button onClick={logout} className="min-h-11 px-2 text-[15px] text-ink-2">{leave}</button>
+        <button onClick={logout} disabled={leaving} className="min-h-11 px-2 text-[15px] text-ink-2">{leaving ? <Working>{leave}</Working> : leave}</button>
       </header>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

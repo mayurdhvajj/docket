@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { api, dueDay, usePoll } from "@/lib/client";
 import { inr, plural } from "@/lib/format";
 import { isClosed, missing, STAGE_LABEL, STAGES, summary, type OrderCard, type Stage } from "@/lib/orders";
@@ -60,13 +61,14 @@ export function Orders({ business, initial, today }: { business: string; initial
   );
 }
 
-function Card({ o, today, onMove }: { o: OrderCard; today: string; onMove: (to: Stage) => void }) {
+function Card({ o, today, onMove }: { o: OrderCard; today: string; onMove: (to: Stage) => Promise<void> }) {
+  const [moving, setMoving] = useState(false);
   const gaps = missing(o);
   const late = !isClosed(o.status) && !!o.due && o.due < today;
   return (
     <li className="rounded-xl border border-line bg-surface p-3">
       <div className="flex items-center justify-between text-[13px] text-ink-3">
-        <span>#{o.number}</span>
+        <span>{moving ? <Working>Moving…</Working> : `#${o.number}`}</span>
         <Link href={`/inbox?c=${o.conversation_id}`} aria-label={`Open the chat with ${o.customer}`} className="-m-2 p-2 hover:text-ink"><MessageCircle size={16} aria-hidden /></Link>
       </div>
       <p className="mt-0.5 text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">{summary(o)}</p>
@@ -76,7 +78,7 @@ function Card({ o, today, onMove }: { o: OrderCard; today: string; onMove: (to: 
         {o.due && <span suppressHydrationWarning className={late ? "text-bad" : "text-ink-3"}>{late ? "Late, " : ""}{dueDay(o.due)}</span>}
       </div>
       {o.status === "new" && gaps.length > 0 && <p className="mt-2 rounded-lg bg-warn-soft px-2 py-1.5 text-[13px] leading-snug text-warn">Still to ask: {gaps.join(", ")}</p>}
-      <select aria-label={`Stage of order ${o.number}`} value={o.status} onChange={(e) => onMove(e.target.value as Stage)} className="mt-2.5 h-10 w-full rounded-lg border border-line bg-bg px-2 text-[14.5px]">
+      <select aria-label={`Stage of order ${o.number}`} value={o.status} disabled={moving} onChange={(e) => { setMoving(true); void onMove(e.target.value as Stage).finally(() => setMoving(false)); }} className="disabled:opacity-60 mt-2.5 h-10 w-full rounded-lg border border-line bg-bg px-2 text-[14.5px]">
         {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
       </select>
     </li>

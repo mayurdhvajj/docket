@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { api, dueDay } from "@/lib/client";
 import { inr } from "@/lib/format";
 import type { Thread } from "@/lib/inbox";
@@ -75,7 +76,7 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
       <div className="min-h-0 flex-1 overflow-y-auto text-[14px] font-medium">
       {order && <Progress chat={chat} order={order} thread={thread} onChange={onSaved} />}
       <form id="order" onSubmit={save} className="space-y-3.5 px-4 py-4">
-        {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(btn.base, btn.ghost, btn.md, "w-full disabled:opacity-50")}>{busy === "read" ? "Reading the chat…" : order ? "Read the chat again" : "Fill in from the chat"}</button>}
+        {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(btn.base, btn.ghost, btn.md, "w-full disabled:opacity-50")}>{busy === "read" ? <Working>Reading the chat…</Working> : order ? "Read the chat again" : "Fill in from the chat"}</button>}
         {gaps.length > 0 && !draft && <p className="rounded-xl bg-warn-soft px-3 py-2 font-normal leading-snug text-warn">Still to ask: {gaps.join(", ")}</p>}
         <label className="block">What they want<input value={form.product} onChange={set("product")} maxLength={200} required className={cx(input, "h-11")} /></label>
         <div className="grid grid-cols-[2fr_3fr] gap-3">
@@ -100,7 +101,7 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
       </div>
       <div className="shrink-0 border-t border-line p-4">
         {note && <p role={note.bad ? "alert" : "status"} className={cx("mb-2.5 text-[14px] leading-snug", note.bad ? "text-bad" : "text-ink-2")}>{note.text}</p>}
-        <button form="order" disabled={!!busy || (!draft && !!order?.edited)} className={cx(btn.base, btn.primary, btn.md, "w-full disabled:opacity-50")}>{busy === "save" ? "Saving…" : "Save order"}</button>
+        <button form="order" disabled={!!busy || (!draft && !!order?.edited)} className={cx(btn.base, btn.primary, btn.md, "w-full disabled:opacity-50")}>{busy === "save" ? <Working>Saving…</Working> : "Save order"}</button>
       </div>
     </div>
   );
@@ -111,12 +112,15 @@ function Progress({ chat, order, thread, onChange }: { chat: string; order: Orde
   const [editing, setEditing] = useState(false);
   const [paid, setPaid] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(""); // the path being saved
   const { quote: q, tasks, advance } = thread;
   const early = order.status === "new" || order.status === "quoted";
   async function run(path: string, body: object) {
     setError("");
+    setSaving(path);
     try { await api(path, "PATCH", body); setPaid(null); } catch (e) { setError((e as Error).message); }
     await onChange();
+    setSaving("");
   }
   return (
     <div className="space-y-4 border-b border-line bg-bg px-4 py-4">
@@ -137,7 +141,7 @@ function Progress({ chat, order, thread, onChange }: { chat: string; order: Orde
       {!early && !!order.total && (
         <form onSubmit={(e) => { e.preventDefault(); void run(`/api/orders/${order.id}`, { paid: Number(paid ?? order.paid) }); }}>
           <label className="block">Money received, ₹
-            <span className="mt-1 flex gap-2"><input type="number" min={0} max={100_000_000} step={1} inputMode="numeric" value={paid ?? order.paid} onChange={(e) => setPaid(e.target.value)} className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-[16px] font-normal" /><button disabled={paid === null} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px] disabled:opacity-50")}>Save</button></span>
+            <span className="mt-1 flex gap-2"><input type="number" min={0} max={100_000_000} step={1} inputMode="numeric" value={paid ?? order.paid} onChange={(e) => setPaid(e.target.value)} className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-[16px] font-normal" /><button disabled={paid === null || !!saving} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px] disabled:opacity-50")}>{saving.startsWith("/api/orders") ? <Working>Saving…</Working> : "Save"}</button></span>
           </label>
           <p className="mt-1.5 font-normal leading-snug text-ink-3">{order.paid >= order.total ? "Fully paid." : order.paid >= advance ? `${inr(order.total - order.paid)} still to come.` : `Advance needed: ${inr(advance)}.`} Enter it only after you see it in your account.</p>
         </form>
@@ -145,7 +149,7 @@ function Progress({ chat, order, thread, onChange }: { chat: string; order: Orde
       {!early && tasks.length > 0 && (
         <section aria-label="Tasks">
           <ul className="space-y-0.5">
-            {tasks.map((t) => <li key={t.id}><label className="flex min-h-10 items-center gap-3 font-normal"><input type="checkbox" checked={t.done} onChange={() => run(`/api/tasks/${t.id}`, { done: !t.done })} className="h-5 w-5 shrink-0 accent-ink" /><span className={cx("flex-1 leading-snug", t.done && "text-ink-3 line-through")}>{t.title}</span><span className="shrink-0 text-ink-3">{dueDay(t.due)}</span></label></li>)}
+            {tasks.map((t) => <li key={t.id}><label className="flex min-h-10 items-center gap-3 font-normal">{saving === `/api/tasks/${t.id}` ? <Working><span className="sr-only">Saving…</span></Working> : <input type="checkbox" checked={t.done} disabled={!!saving} onChange={() => run(`/api/tasks/${t.id}`, { done: !t.done })} className="h-5 w-5 shrink-0 accent-ink" />}<span className={cx("flex-1 leading-snug", t.done && "text-ink-3 line-through")}>{t.title}</span><span className="shrink-0 text-ink-3">{dueDay(t.due)}</span></label></li>)}
           </ul>
         </section>
       )}

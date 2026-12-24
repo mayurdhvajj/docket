@@ -100,12 +100,28 @@ export const INTENTS = {
 } as const;
 export type Intent = keyof typeof INTENTS;
 
+const SERIOUS: Intent[] = ["complaint", "cancel", "payment", "person"];
+/**
+ * People often give a detail and ask something in the same breath, which splits the score between the two.
+ * A change is a detail too, until the order is agreed. All three are ordinary, so together they count as sure,
+ * unless something serious is also likely.
+ */
+export function weigh(intent: Intent, confidence: number, p: Partial<Record<Intent, number>> = {}, asks = 0) {
+  const gives = (p.details ?? 0) + (p.change ?? 0), all = gives + (p.question ?? 0);
+  const ordinary = (intent === "details" || intent === "question" || intent === "change") && SERIOUS.every((k) => (p[k] ?? 0) < 0.15);
+  return { sure: ordinary ? Math.min(1, Math.max(confidence, all)) : confidence, asks: intent === "question" || asks >= 0.6 || (p.question ?? 0) >= 0.25, gives: intent === "details" || intent === "change" || gives >= 0.25 };
+}
+
 export type Facts = {
   mode: Exclude<Mode, "off">;
   intent: Intent;
   /** 0 to 1, from Sarvam Prism. */
   sure: number;
   care: number;
+  /** There is a question to answer, whatever else the messages say. */
+  asks?: boolean;
+  /** They also gave or changed a detail. */
+  gives?: boolean;
   /** Card, Aadhaar, OTP and similar, found by code. */
   secret: boolean;
   /** A photo or file is among the new messages. */
@@ -133,12 +149,21 @@ export type Facts = {
   askedTwice?: boolean;
 };
 export type Action = "ask" | "greet" | "answer" | "quote" | "accept" | "hold" | "paid" | "note" | "none";
-export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean };
+export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean; /** Answer their question in the same reply. */ answer?: boolean };
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const key = (lines: Line[]) => lines.map((l) => `${l.item}x${l.quantity}`).sort().join();
 
 export function decide(f: Facts): Plan {
+  const p = choose(f);
+  if (!f.asks || p.action === "hold" || p.action === "paid") return p;
+  // "Yes, but can you…?" may not be a yes.
+  if (p.action === "accept") return { ...p, auto: false, reason: p.reason ?? "Said yes, but also asked something" };
+  if (p.action === "none" || p.action === "greet") return { ...p, action: "answer", auto: f.mode !== "copilot", answer: true };
+  return { ...p, answer: true };
+}
+
+function choose(f: Facts): Plan {
   const talk = f.mode !== "copilot"; // may send ordinary replies
   const money = f.mode === "auto"; // may also send quotes and confirm orders
   const plan = (action: Action, auto: boolean, reason: string | null = null, discount = 0): Plan => ({ action, auto: auto && !reason, reason, discount, sticky: false });
@@ -155,8 +180,9 @@ export function decide(f: Facts): Plan {
 
   const agreed = f.stage === "confirmed" || f.stage === "making" || f.stage === "ready";
   if ((agreed || f.stage === "quoted") && f.photo) return owner("Sent a photo or file. It may be artwork or payment proof");
-  if (agreed && ["details", "change", "discount"].includes(f.intent)) return owner("Wants to change or add to an agreed order");
-  if (f.intent === "question") return plan("answer", talk);
+  if (agreed && (["details", "change", "discount"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner("Wants to change or add to an agreed order");
+  // A question that also brought new details goes on, so the order moves forward in the same reply.
+  if (f.intent === "question" && (agreed || f.yours || !f.changed || f.askedTwice)) return plan("answer", talk);
   if (f.intent === "other") return owner("Not clear what they mean");
   if (agreed) return plan("none", true);
   if (f.intent === "chat") return f.first ? plan("greet", talk) : plan("none", true);

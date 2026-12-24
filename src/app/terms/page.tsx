@@ -17,7 +17,7 @@ export default function Page() {
         <h2>2. Your account</h2>
         <ul>
           <li>Give accurate details and keep your login private. You are responsible for activity in your account.</li>
-          <li>Tell us straight away at <a href={`mailto:${SITE.email}`}>{SITE.email}</a> if you think your account has been misused.</li>
+          <li><Link href="/contact">Tell us</Link> straight away if you think your account has been misused.</li>
         </ul>
 
         <h2>3. WhatsApp, Instagram and other platforms</h2>
@@ -53,7 +53,7 @@ export default function Page() {
         <p>We may update these terms and will notify you of significant changes. These terms are governed by the laws of India, and courts in {SITE.city === "India" ? "our registered city" : SITE.city} have jurisdiction.</p>
 
         <h2>11. Contact</h2>
-        <p>Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>{SITE.address && <> · {SITE.address}</>}</p>
+        <p>Questions? <Link href="/contact">Contact us</Link>.</p>
       </Prose>
     </PageShell>
   );

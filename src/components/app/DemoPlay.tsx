@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Mic, Send, Square } from "lucide-react";
+import { Camera, Loader2, Mic, Send, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
 import { api, usePoll } from "@/lib/client";
@@ -46,7 +46,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   const [side, setSide] = useState<"customer" | "shop">("customer");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<Mode | "">("");
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -105,9 +105,9 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
     setRecording(true);
   }
   async function setMode(mode: Mode) {
-    setSaving(true);
+    setSaving(mode);
     try { await api("/api/shop", "PATCH", { mode }); await load(); } catch (e) { setError((e as Error).message); }
-    setSaving(false);
+    setSaving("");
   }
 
   return (
@@ -142,7 +142,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
                 <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">Send a photo</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
                 <button type="button" onClick={record} disabled={busy} aria-label={recording ? "Stop and send" : "Record a voice note"} className={cx("grid h-11 w-10 shrink-0 place-items-center rounded-full", recording ? "bg-bad text-white" : "text-ink-2 hover:bg-bg-2")}>{recording ? <Square size={16} aria-hidden /> : <Mic size={20} aria-hidden />}</button>
                 <textarea aria-label="Your message" rows={1} value={text} maxLength={1000} disabled={recording} placeholder={recording ? "Listening, up to 20 seconds" : "Message"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className="field-sizing-content block max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[16px] leading-snug" />
-                <button disabled={busy || recording || !text.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40"><Send size={18} aria-hidden /></button>
+                <button disabled={busy || recording || !text.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40">{busy ? <Loader2 size={18} aria-hidden className="animate-spin" /> : <Send size={18} aria-hidden />}</button>
               </form>
             </div>
           </section>
@@ -151,7 +151,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
           <div className="shrink-0 border-b border-line px-4 py-3">
             <p className="text-[14px] font-medium">How much Docket does on its own</p>
             <div role="radiogroup" aria-label="How much Docket does on its own" className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-bg-2 p-1">
-              {(Object.keys(MODES) as (keyof typeof MODES)[]).map((k) => <button key={k} type="button" role="radio" aria-checked={thread?.mode === k} disabled={saving || !thread} onClick={() => setMode(k)} className={cx("h-10 rounded-lg text-[14px]", thread?.mode === k ? "bg-surface font-medium ring-1 ring-line" : "text-ink-2")}>{MODES[k].name}</button>)}
+              {(Object.keys(MODES) as (keyof typeof MODES)[]).map((k) => <button key={k} type="button" role="radio" aria-checked={thread?.mode === k} disabled={!!saving || !thread} onClick={() => setMode(k)} className={cx("h-10 rounded-lg text-[14px]", thread?.mode === k ? "bg-surface font-medium ring-1 ring-line" : "text-ink-2")}>{saving === k ? <Loader2 size={16} aria-label="Saving" className="mx-auto animate-spin" /> : MODES[k].name}</button>)}
             </div>
             {thread && thread.mode !== "off" && <p className="mt-2 text-[13.5px] leading-snug text-ink-2">{MODES[thread.mode].what}</p>}
             {thread?.draft && <div className="-mb-3 mt-3"><Waiting key={thread.draft.at} id={chat} draft={thread.draft} free onDone={load} /></div>}

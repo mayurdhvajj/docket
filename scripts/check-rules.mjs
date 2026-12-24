@@ -1,6 +1,6 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
-import { checks, decide, DEFAULT_RULES, INTENTS, lowest, planTasks, sums } from "../src/lib/desk.ts";
+import { checks, decide, DEFAULT_RULES, INTENTS, lowest, planTasks, sums, weigh } from "../src/lib/desk.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
 const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110, prep: 3 }; // 5040 + 100, costs 3280
@@ -32,6 +32,17 @@ for (const x of [{ intent: "complaint" }, { intent: "cancel" }, { intent: "payme
 }
 assert.equal(run({ intent: "payment" }).action, "paid");
 
+// a detail and a question in the same breath
+assert.deepEqual(weigh("details", 0.57, { details: 0.61, question: 0.33 }, 0.2), { sure: 0.61 + 0.33, asks: true, gives: true });
+assert.equal(weigh("details", 0.4, { details: 0.45, question: 0.2, complaint: 0.3 }).sure, 0.4); // a likely complaint keeps it unsure
+assert(weigh("details", 0.594, { details: 0.6, change: 0.2 }).sure >= 0.8); assert(!weigh("question", 0.9, { question: 0.9 }).gives);
+assert(run({ intent: "question", asks: true, gives: true, stage: "confirmed" }).reason); assert.equal(run({ intent: "question", asks: true, stage: "confirmed" }).action, "answer"); // a change to an agreed order is never lost
+assert.equal(weigh("accept", 0.5, { accept: 0.5, details: 0.3, question: 0.2 }).sure, 0.5);
+assert.deepEqual([run({ asks: true, missing: ["address"] }), run({ asks: true }), run({ asks: true, intent: "chat" }), run({ asks: true, sent, stage: "quoted" })].map((p) => [p.action, p.auto, p.answer]), [["ask", true, true], ["quote", true, true], ["answer", true, true], ["answer", true, true]]);
+assert.equal(run({ asks: true, intent: "question", changed: true, missing: ["address"] }).action, "ask"); assert.equal(run({ asks: true, intent: "question", missing: ["address"] }).action, "answer");
+assert(!run({ asks: true, intent: "accept", sent, stage: "quoted" }).auto); // "yes, but can you…?"
+for (const intent of ["complaint", "cancel", "payment", "person"]) { const p = run({ intent, asks: true }); assert(p.sticky && !p.auto && !p.answer); }
+
 // discounts stay inside the rules
 assert.deepEqual(run({ budget: 5000 }), { action: "quote", auto: true, reason: null, discount: 140, sticky: false });
 assert.deepEqual(run({ intent: "discount", sent, stage: "quoted" }), { action: "quote", auto: true, reason: null, discount: 504, sticky: false });
@@ -46,8 +57,8 @@ assert.equal(run({ sent, stage: "quoted" }).action, "none"); assert.equal(run({ 
 
 // nothing that Docket sends alone can ever break a rule, over many combinations
 let n = 0;
-for (const mode of ["copilot", "semi", "auto"]) for (const intent of Object.keys(INTENTS)) for (const budget of [null, 1, 4374, 4636, 5000, 9999]) for (const cost of [1, 110, 170, 400]) for (const quantity of [1, 28, 100]) for (const stage of [null, "new", "quoted", "confirmed"]) for (const last of [null, sent]) for (const due of [null, "2026-12-25", "2027-02-01"]) {
-  const lines = [{ ...shirt, cost, quantity }], p = run({ mode, intent, budget, lines, stage, sent: last, due }); n++;
+for (const mode of ["copilot", "semi", "auto"]) for (const intent of Object.keys(INTENTS)) for (const budget of [null, 1, 4374, 4636, 5000, 9999]) for (const cost of [1, 110, 170, 400]) for (const quantity of [1, 28, 100]) for (const stage of [null, "new", "quoted", "confirmed"]) for (const last of [null, sent]) for (const due of [null, "2026-12-25", "2027-02-01"]) for (const asks of [false, true]) {
+  const lines = [{ ...shirt, cost, quantity }], p = run({ mode, intent, budget, lines, stage, sent: last, due, asks }); n++;
   if (mode === "copilot") assert(!p.auto || p.action === "none");
   if (mode === "semi") assert(!p.auto || !["quote", "accept"].includes(p.action));
   if (p.auto && p.action === "quote") { assert(checks(lines, rules, p.discount, due, base.today).every((c) => c.ok)); assert(sums(lines, rules, p.discount).total <= rules.approveAbove); }

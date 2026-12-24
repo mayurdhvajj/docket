@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { leaveTo } from "@/lib/leave";
 
 export type Field = { name: string; label: string; type?: string; hint?: string; autoComplete?: string };
@@ -40,7 +41,7 @@ export function AccountForm({ action, fields, submit }: { action: string; fields
         </div>
       ))}
       <p role="alert" className={cx("text-[15px] text-bad", !error && "hidden")}>{error}</p>
-      <button disabled={busy} className={cx(btn.base, btn.primary, btn.lg, "w-full disabled:opacity-60")}>{busy ? "One moment…" : submit}</button>
+      <button disabled={busy} className={cx(btn.base, btn.primary, btn.lg, "w-full disabled:opacity-60")}>{busy ? <Working>One moment…</Working> : submit}</button>
     </form>
   );
 }

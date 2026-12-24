@@ -233,7 +233,7 @@ export function Faq({ page }: { page?: boolean }) {
     <section id="faq" className={section}>
       <div className={cx(wrap, "grid gap-x-12 lg:grid-cols-[1fr_1.7fr]")}>
         <div>
-          <SectionHead page={page} title="Questions, answered." lede={<>Something else? <Link href="/waitlist" className="font-semibold text-ink underline decoration-accent underline-offset-4">Message us</Link> and we&apos;ll reply on WhatsApp.</>} />
+          <SectionHead page={page} title="Questions, answered." lede={<>Something else? <Link href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">Write to us</Link> and we&apos;ll reply by email.</>} />
         </div>
         <div className="divide-y divide-line border-y border-line">
           {qs.map(([q, a]) => (
@@ -281,7 +281,6 @@ export function Footer() {
         <div className="col-span-2 lg:col-span-1">
           <Logo size={24} />
           <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-3">The AI order desk for businesses that sell custom products on WhatsApp, Instagram and email.</p>
-          {SITE.email && <a href={`mailto:${SITE.email}`} className="mt-3 inline-block text-[14px] font-medium text-ink-2 hover:text-ink">Send an email</a>}
         </div>
         {cols.map((c) => (
           <nav key={c.title} aria-label={c.title}>

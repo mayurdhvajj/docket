@@ -13,7 +13,7 @@ import { getSettings, listItems } from "./desk";
 import { findFile, openFile } from "./files";
 import { find, reply } from "./inbox";
 import type { Arrived } from "./incoming";
-import { hasSecret } from "./order-prompt";
+import { hasSecret, sameNumbers } from "./order-prompt";
 import { allowAi, loadChat, openOrder, said, saveReading, type Line as Message } from "./orders";
 import { confirmQuote, expired, makeQuote, markSent, note, sentQuote } from "./quotes";
 import { answerFrom, classify, matchItems, readOrder, translate } from "./sarvam";
@@ -24,13 +24,13 @@ import { getDb } from "./sql";
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const date = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" });
 type Voice = { language: Language; roman: boolean };
-/** Only whole sentences without figures are translated, so AI can't change an amount or a date. */
+/** Amounts and dates are added afterwards, so AI can't change them. */
 const speak = async (english: string, v: Voice) => (v.language === "en-IN" ? english : translate(english, v.language, v.roman).catch(() => english));
 
 /** Short separate questions, because long ones lose their meaning in translation. */
-export const askFor = (gaps: string[]) => {
+export const askFor = (gaps: string[], thanks = true) => {
   const words: Record<string, string> = { product: "What would you like to order?", quantity: "How many do you need?", "delivery date": "On which date do you need it?", address: "What is your delivery address?" };
-  return ["Thank you for your message!", ...gaps.slice(0, 3).map((g) => words[g] ?? `Please send us the ${g}.`)].join(" ");
+  return [...(thanks ? ["Thank you for your message!"] : []), ...gaps.slice(0, 3).map((g) => words[g] ?? `Please send us the ${g}.`)].join(" ");
 };
 
 function siteUrl() {
@@ -177,18 +177,18 @@ async function handle(a: Arrived) {
   const history = await (await getDb()).query<{ what: string }>("SELECT what FROM chat_history WHERE conversation_id = ? AND who = 'docket' ORDER BY at DESC LIMIT 2", [conversation]);
   const asked = `Asked for ${gaps.join(", ")}`;
   const plan = decide({
-    mode, intent: kind.intent, sure: kind.sure, care: kind.care, secret: false,
+    mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, gives: kind.gives, secret: false,
     photo: fresh.some((r) => ["image", "video", "document"].includes(r.type)), first: !lastOut,
     stage: order?.status ?? null, missing: gaps, lines,
     unpriced: [...(match?.other ?? []), ...picked.filter((p) => !p.item.available).map((p) => `${p.item.name} (not available now)`)],
     budget: order?.budget ?? null, due: order?.due ?? null, today: indiaDay(new Date()),
     sent: sent && { ...sent, expired: expired(sent) }, rules, yours, changed, unclear: fresh.some((r) => r.type === "audio" && !r.transcript) ? "Couldn't hear their voice note" : doubt,
-    askedTwice: history.length === 2 && history.every((h) => h.what === asked),
+    askedTwice: history.length === 2 && history.every((h) => h.what.endsWith(asked)),
   });
-  await carryOut(a, plan, { order, lines, sent, rules, voice, gaps, asked, chat, about, items: items.length ? items : await listItems(business) });
+  await carryOut(a, plan, { order, lines, sent, rules, voice, gaps, asked, chat, latest: fresh.map(said).join("\n").slice(-3000), about, items: items.length ? items : await listItems(business) });
 }
 
-type Around = { order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; about: string; items: Item[] };
+type Around = { order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[] };
 async function carryOut(a: Arrived, plan: Plan, x: Around) {
   const { business, conversation } = a;
   const old = await getDraft(business, conversation);
@@ -198,17 +198,22 @@ async function carryOut(a: Arrived, plan: Plan, x: Around) {
   if (plan.action === "greet") [text, did] = [await speak("Hello! Thank you for your message. What would you like to order, and when do you need it?", x.voice), "Said hello"];
   if (plan.action === "note") [text, did] = [await speak("Thank you, we have added this to your order.", x.voice), "Told the customer their change is noted"];
   if (plan.action === "paid") text = await speak("Thank you! We will check the payment and confirm soon.", x.voice);
-  if (plan.action === "ask") [text, did] = [await speak(askFor(x.gaps), x.voice), x.asked];
-  if (plan.action === "answer") {
-    // Selling prices are public. Costs and margins stay here.
-    const facts = [x.about, ...x.items.filter((i) => i.available).map((i) => `${i.name}: ${i.price} rupees each`), x.order && `The customer's order is "${x.order.status}".`].filter(Boolean).join("\n");
-    text = (await answerFrom(x.chat, facts)) ?? "";
-    did = "Answered a question";
-    if (!text) plan = { ...plan, auto: false, reason: "Asked something your shop notes don't cover" };
-  }
+  if (plan.action === "ask") [text, did] = [await speak(askFor(x.gaps, !plan.answer), x.voice), x.asked];
   if (plan.action === "quote" && x.order && x.lines.length) {
     const q = await makeQuote(business, x.order.id, x.lines, plan.discount, x.order.due, x.rules);
     [text, quote, did] = [await quoteText(q, x.voice), q.id, `Sent a quote for ${rupees(q.total)}, margin ${sums(x.lines, x.rules, plan.discount).margin.toFixed(1)}%`];
+  }
+  if (plan.answer) {
+    // Selling prices, days and what to send are public. Costs and margins stay here.
+    const line = (i: Item) => `${i.name}: ${i.price} rupees each, takes ${i.prep ?? x.rules.prepDays} days to make before delivery${i.needs ? `, the customer must send: ${i.needs}` : ""}`;
+    const facts = [x.about, ...x.items.filter((i) => i.available).map(line), x.rules.delivery > 0 && `Delivery charge: ${x.rules.delivery} rupees per order`, x.order && `The customer's order is "${x.order.status}".`].filter(Boolean).join("\n");
+    const { answer, open } = await answerFrom(x.chat, x.latest, facts);
+    const own = answer && (await speak(answer, x.voice));
+    // Figures must come through the translation unchanged. If not, English is safer.
+    text = [own && answer && (sameNumbers(answer, own) ? own : answer), text].filter(Boolean).join("\n\n");
+    did = did ? `Answered a question. ${did}` : "Answered a question";
+    // The owner sees exactly what is left to answer, with the rest of the reply ready.
+    if (open.length || !answer) plan = { ...plan, auto: false, reason: plan.reason ?? (open.length ? `Your shop notes don't cover: ${open.join(", ")}` : "Asked something your shop notes don't cover") };
   }
   if (plan.action === "accept" && x.order && x.sent) [text, quote] = [await confirmText(x.order.number, x.sent.total, x.sent.due, x.rules, x.voice), x.sent.id];
 

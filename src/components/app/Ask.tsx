@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
 import { Shell } from "./Shell";
 
@@ -66,7 +67,7 @@ export function Ask({ business, on }: { business: string; on: boolean }) {
             <div className="flex items-end gap-2">
               <label htmlFor="ask" className="sr-only">Your question</label>
               <textarea id="ask" rows={1} maxLength={2000} value={text} disabled={!on} placeholder="Ask a question" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(text); } }} className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-bg px-4 py-2.5 text-[16px] leading-snug" />
-              <button disabled={!on || busy || !text.trim()} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>Ask</button>
+              <button disabled={!on || busy || !text.trim()} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>Asking…</Working> : "Ask"}</button>
             </div>
           </div>
         </form>

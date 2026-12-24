@@ -14,6 +14,7 @@ import pg from "pg";
 
 const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", URL_ = `http://localhost:${PORT}`;
 const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token";
+const CONTACT = "hello.docket@example.com";
 const PHONE_ID = "100000000000001", WABA = "200000000000001";
 const PG = process.env.TEST_DATABASE_URL || "";
 if (PG && !["localhost", "127.0.0.1"].includes(new URL(PG).hostname)) throw new Error("TEST_DATABASE_URL must be local");
@@ -66,7 +67,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, toolCall = null;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null;
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -76,10 +77,10 @@ const sarvam = createServer(async (req, res) => {
   if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
   if (req.url === "/translate") return out(200, { translated_text: "नमस्ते" });
   if (slow) await pause(slow);
-  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure }, care: { noul: kind.care }, language: { choice: "en-IN" } } });
+  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, language: { choice: "en-IN" } } });
   const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
   if (asked.includes("You match what a customer wants")) return say(JSON.stringify(match));
-  if (asked.includes("You answer a customer")) return say(JSON.stringify({ answer }));
+  if (asked.includes("You help a small shop answer")) return say(JSON.stringify({ questions: [...(answer ? [{ english: "q", fact: "f", answer }] : []), ...unanswered.map((english) => ({ english, fact: null, answer: null }))] }));
   if (asked.includes("You are Docket")) return JSON.parse(asked).messages.at(-1).role === "tool" ? say("Order #1001 is still to be paid.") : say("", { tool_calls: [{ id: "t1", type: "function", function: toolCall }] });
   if (stuck && req.url === "/v2/chat/completions") { stuck = false; return out(200, { choices: [{ finish_reason: "length", message: { content: null } }] }); }
   out(200, { choices: [{ message: { content: JSON.stringify({ is_order: true, product: "T-shirts", quantity: 28, details: null, due: null, budget: null, address: null, language: "hi-IN", ...order }) } }] });
@@ -419,10 +420,23 @@ const checks = {
   async "answers with numbers that aren't in the shop's notes wait for the owner"() {
     await call("/api/shop", "PATCH", { about: "We deliver in Pune. Open 10 am to 8 pm." }); kind = { ...kind, intent: "question" };
     answer = "Yes, we deliver in Pune, 10 to 8."; await write("wamid.w1", "Asker", "do you deliver in Pune?");
-    const c = await chat("Asker"); await until("an answer", async () => (await thread(c.id)).messages.at(-1).body === answer);
+    const c = await chat("Asker"); await until("an answer", async () => (await thread(c.id)).messages.at(-1).body.startsWith(answer));
     const before = sends().length; answer = "Delivery takes 2 days."; await write("wamid.w2", "Asker", "how long?");
     assert.match((await until("a hold", async () => (await thread(c.id)).draft)).reason, /don't cover/); assert.equal(sends().length, before);
-    assert(!heard.some((h) => h.raw.includes("110") && h.raw.includes("You answer")), "costs were sent"); kind = { ...kind, intent: "details" };
+    assert(!heard.some((h) => h.raw.includes("110") && h.raw.includes("You help a small shop answer")), "costs were sent"); kind = { ...kind, intent: "details" };
+  },
+  async "a detail and a question sent together get one reply that does both"() {
+    const o = order; order = { ...o, address: null };
+    kind = { intent: "details", sure: 0.57, care: 0.1, asks: 0.9, p: { details: 0.61, question: 0.33 } }; answer = "It takes 3 days to make.";
+    let before = sends().length;
+    await write("wamid.m1", "Mixed", "28 tshirts, sorry not Pune"); await write("wamid.m2", "Mixed", "how long will it take?");
+    const c = await chat("Mixed"), t = await until("one reply", async () => { const x = await thread(c.id); return x.messages.at(-1).by_ai && x; });
+    await pause(600); assert.equal(sends().length, before + 1); assert.match(t.messages.at(-1).body, /^It takes 3 days to make\.\n\nनमस्ते$/); assert(heard.some((h) => h.url === "/translate" && /"What is your delivery address\?"/.test(h.raw)), "asked only for what is missing");
+    const raw = heard.findLast((h) => h.raw.includes("You help a small shop answer")).raw; assert(raw.includes("takes 3 days to make")); assert(/<latest>.*sorry not Pune.*how long will it take/.test(raw));
+    before = sends().length; unanswered = ["Can I get it gift wrapped?"];
+    await write("wamid.m3", "Mixed", "how long, and gift wrap?");
+    const d = await until("a hold", async () => (await thread(c.id)).draft); assert.match(d.reason, /don't cover: Can I get it gift wrapped$/); assert.match(d.text, /It takes 3 days/); assert.equal(sends().length, before);
+    kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null; unanswered = []; order = o;
   },
   async "Docket stays quiet when paused, or when the owner answers first"() {
     await write("wamid.p0", "Paused", "hi"); const c = await chat("Paused"); await until("a first quote", async () => (await thread(c.id)).order?.status === "quoted");
@@ -577,6 +591,13 @@ const checks = {
   async "tables from the first version are left as they were"() {
     assert.deepEqual((await sql("SELECT id, payload FROM events", [])).map((r) => ({ ...r })), [{ id: "old", payload: "{}" }]);
   },
+  async "no public page shows an email, phone or address, but the email button works"() {
+    for (const p of ["/", "/contact", "/privacy", "/terms", "/refunds", "/data-deletion", "/features", "/faq", "/pricing", "/waitlist", "/demo", "/login"]) {
+      const html = await (await fetch(URL_ + p)).text();
+      assert(!html.includes(CONTACT), p + " shows the contact email"); assert(!/mailto:|wa\.me\/|\+?91\d{10}|\b380\d{3}\b/.test(html), p + " shows personal details");
+    }
+    const go = await call("/email"); assert.equal(go.status, 302); assert(go.location.startsWith(`mailto:${CONTACT}?subject=`));
+  },
   async "password guessing is slowed down"() {
     let last;
     for (let i = 0; i < 11; i++) last = await call("/api/auth/login", "POST", { email: "owner@example.com", password: "guess" });
@@ -603,7 +624,7 @@ let log = "";
 await new Promise((r) => meta.listen(META, "127.0.0.1", r));
 await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
-  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, DOCKET_READ_WAIT_MS: "300" },
+  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
 });
 for (const s of [app.stdout, app.stderr]) s.on("data", (d) => (log += d));
 let failed = 0;

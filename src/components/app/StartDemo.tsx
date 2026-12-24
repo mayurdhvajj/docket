@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Working } from "@/components/Working";
 import { leaveTo } from "@/lib/leave";
 
 export function StartDemo({ going }: { going: boolean }) {
@@ -21,7 +22,7 @@ export function StartDemo({ going }: { going: boolean }) {
     <div className="mt-8">
       <div className="flex flex-wrap gap-3">
         {going && <button onClick={() => leaveTo("/demo/play")} className={cx(btn.base, btn.primary, btn.lg)}>Continue your demo</button>}
-        <button onClick={start} disabled={busy} className={cx(btn.base, going ? btn.ghost : btn.primary, btn.lg, "disabled:opacity-60")}>{busy ? "Opening your shop…" : going ? "Start a new one" : "Start the demo"}</button>
+        <button onClick={start} disabled={busy} className={cx(btn.base, going ? btn.ghost : btn.primary, btn.lg, "disabled:opacity-60")}>{busy ? <Working>Opening your shop…</Working> : going ? "Start a new one" : "Start the demo"}</button>
       </div>
       {error && <p role="alert" className="mt-3 text-[15px] text-bad">{error}</p>}
     </div>
