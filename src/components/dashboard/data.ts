@@ -7,7 +7,7 @@ export const kpis = [
   { label: "New enquiries", value: "18", delta: "+5 vs yesterday", trend: [6, 9, 7, 11, 10, 13, 18] },
   { label: "Handled by AI", value: "14 / 18", delta: "78% automated", trend: [3, 5, 6, 8, 9, 11, 14] },
   { label: "Pending payments", value: "₹12,500", delta: "4 customers", trend: [8, 7, 9, 12, 10, 14, 12.5] },
-  { label: "Est. gross profit", value: "₹13,600", delta: "this week · 28.4%", trend: [6, 8, 7, 9, 11, 12, 13.6] },
+  { label: "Est. gross profit", value: "₹13,600", delta: "this week, 28.4%", trend: [6, 8, 7, 9, 11, 12, 13.6] },
 ];
 
 // last 14 days confirmed revenue in ₹ thousands
@@ -26,7 +26,7 @@ export const attention = [
 ];
 
 export const dispatch = [
-  { id: "#1038", who: "Riya", item: "Anniversary cake · 2 kg", status: "Packing", pct: 80 },
+  { id: "#1038", who: "Riya", item: "Anniversary cake, 2 kg", status: "Packing", pct: 80 },
   { id: "#1036", who: "Dev", item: "Branded notebooks × 20", status: "Label ready", pct: 95 },
   { id: "#1041", who: "Meera", item: "Photo cake + cupcakes", status: "Waiting photos", pct: 40 },
 ];
@@ -36,7 +36,7 @@ export const conversations = [
   { id: 2, name: "Rahul M.", channel: "instagram" as Channel, last: "Price for 20 printed mugs?", time: "10:32", unread: 0, status: "Replied", lang: "EN" },
   { id: 3, name: "Karan (Acme Corp)", channel: "email" as Channel, last: "Need 100 welcome kits for our year-end offsite", time: "09:58", unread: 1, status: "Quote ready", lang: "EN" },
   { id: 4, name: "Neha K.", channel: "whatsapp" as Channel, last: "Payment done ✅", time: "09:40", unread: 0, status: "Verifying", lang: "ES" },
-  { id: 5, name: "Meera P.", channel: "whatsapp" as Channel, last: "🎙 Voice note · 0:22", time: "Yesterday", unread: 0, status: "Needs photos", lang: "EN" },
+  { id: 5, name: "Meera P.", channel: "whatsapp" as Channel, last: "🎙 Voice note, 0:22", time: "Yesterday", unread: 0, status: "Needs photos", lang: "EN" },
   { id: 6, name: "Jay T.", channel: "instagram" as Channel, last: "Can you make something like this reel?", time: "Yesterday", unread: 0, status: "Collecting", lang: "FR" },
 ];
 
@@ -52,8 +52,8 @@ export const extracted = [
   { k: "Product", v: "Team T-shirts, logo + names" },
   { k: "Quantity", v: "28 pieces, packed per player" },
   { k: "Budget", v: "Up to ₹5,000" },
-  { k: "Deliver by", v: "25 Dec · club address" },
-  { k: "Sizes", v: "10 M · 12 L · 6 XL" },
+  { k: "Deliver by", v: "25 Dec, club address" },
+  { k: "Sizes", v: "10 M, 12 L, 6 XL" },
   { k: "Change", v: "Cotton → Dry-fit", changed: true },
 ];
 
@@ -62,7 +62,7 @@ export const pipeline: { col: string; cards: Card[] }[] = [
   {
     col: "New enquiry",
     cards: [
-      { id: "E-212", who: "Karan · Acme", title: "100 welcome kits", value: 150000, due: "Oct 28", ch: "email", tag: { label: "High value", tone: "neutral" } },
+      { id: "E-212", who: "Karan, Acme", title: "100 welcome kits", value: 150000, due: "Oct 28", ch: "email", tag: { label: "High value", tone: "neutral" } },
       { id: "E-214", who: "Jay T.", title: "Tote like the reel", value: 3000, due: "Dec 30", ch: "instagram" },
     ],
   },
@@ -91,7 +91,7 @@ export const pipeline: { col: string; cards: Card[] }[] = [
     col: "Preparing",
     cards: [
       { id: "#1038", who: "Riya", title: "Event banners × 12", value: 5999, due: "Dec 15", ch: "whatsapp", tag: { label: "At risk", tone: "bad" }, pct: 80 },
-      { id: "#1036", who: "Dev · Bluestone", title: "Corporate × 20", value: 18000, due: "Dec 16", ch: "email", pct: 95 },
+      { id: "#1036", who: "Dev, Bluestone", title: "Corporate × 20", value: 18000, due: "Dec 16", ch: "email", pct: 95 },
     ],
   },
 ];

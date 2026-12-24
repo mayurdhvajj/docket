@@ -28,7 +28,7 @@ export function Nav() {
   }, []);
 
   return (
-    <header className={cx("sticky top-0 z-50 transition-all duration-300", scrolled ? "border-b border-line/80 bg-bg/80 backdrop-blur-xl" : "border-b border-transparent")}>
+    <header className={cx("sticky top-0 z-50 border-b bg-bg transition-colors duration-200", scrolled ? "border-line" : "border-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -39,9 +39,9 @@ export function Nav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/waitlist" className={cx(btn.base, btn.primary, "h-10 whitespace-nowrap px-4 text-[14px]")}>Join waitlist</Link>
+          <Link href="/waitlist" className={cx(btn.base, btn.primary, "h-11 whitespace-nowrap px-4 text-[14px]")}>Join waitlist</Link>
           <button
-            className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface md:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -57,7 +57,7 @@ export function Nav() {
               {l.label}
             </Link>
           ))}
-          <Link href="/waitlist" onClick={() => setOpen(false)} className="block py-3.5 text-[16px] font-medium text-accent">Join the waitlist →</Link>
+          <Link href="/waitlist" onClick={() => setOpen(false)} className="block py-3.5 text-[16px] font-medium text-accent">Join the waitlist</Link>
         </div>
       )}
     </header>

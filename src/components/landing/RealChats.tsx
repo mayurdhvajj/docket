@@ -1,5 +1,5 @@
-import { ArrowLeft, BadgeCheck, Camera, CheckCheck, Heart, Image as ImageIcon, Mic, MoreVertical, Paperclip, Phone, Play, Smile, Sparkles, Video } from "lucide-react";
-import { Em, Reveal, SectionHead } from "./ui";
+import { ArrowLeft, BadgeCheck, Camera, CheckCheck, Heart, Image as ImageIcon, Mic, MoreVertical, Paperclip, Phone, Play, Smile, Video } from "lucide-react";
+import { SectionHead } from "./ui";
 import { cx } from "./styles";
 
 const wrap = "mx-auto max-w-[1200px] px-5 sm:px-6";
@@ -32,9 +32,8 @@ function StatusBar({ dark = false }: { dark?: boolean }) {
 /** A floating note explaining what Docket did. */
 function Callout({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cx("absolute z-30 hidden max-w-[210px] items-start gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-[12.5px] leading-snug text-ink-2 shadow-float lg:flex", className)}>
-      <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-white"><Sparkles size={11} /></span>
-      <span>{children}</span>
+    <div className={cx("absolute z-30 hidden max-w-[210px] rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-[12.5px] leading-snug text-ink-2 shadow-card lg:block", className)}>
+      {children}
     </div>
   );
 }
@@ -81,7 +80,7 @@ function WhatsAppChat() {
       </div>
       <div
         className="flex flex-1 flex-col justify-end space-y-1.5 overflow-hidden px-2.5 py-2"
-        style={{ backgroundColor: "#efeae2", backgroundImage: "radial-gradient(rgb(0 0 0 / 0.045) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
+        style={{ backgroundColor: "#efeae2" }}
       >
         <div className="mx-auto w-fit rounded-md bg-white/90 px-2 py-0.5 text-[11px] text-[#54656f] shadow-sm">TODAY</div>
         <WaIn time="10:42">Hii 😊 looking for a custom cake for our anniversary</WaIn>
@@ -101,7 +100,7 @@ function WhatsAppChat() {
           <span className="mt-1.5 block overflow-hidden rounded-md bg-[#c9f1c0]">
             <span className="flex h-[74px] items-center justify-center gap-1.5 bg-[linear-gradient(135deg,#ff8a5c,#ffcf9e)] text-[22px]">🎂🍓🕯️🌸</span>
             <span className="block px-2 py-1.5">
-              <span className="block text-[12.5px] font-semibold">Anniversary cake · 2 kg · ₹3,499</span>
+              <span className="block text-[12.5px] font-semibold">Anniversary cake, 2 kg, ₹3,499</span>
               <span className="block text-[11px] text-[#54656f]">mydocket.store/q/rid20a</span>
             </span>
           </span>
@@ -166,7 +165,7 @@ function InstagramChat() {
               <span className="absolute left-2 top-2 flex items-center gap-1 text-[10.5px] font-semibold text-white drop-shadow"><span className="h-4 w-4 rounded-full bg-white/70" />yourshop.studio</span>
               <Play size={22} className="absolute fill-white text-white" />
             </div>
-            <p className="px-2.5 py-1.5 text-[11px] text-[#737373]">Reel · Pink tote 💗</p>
+            <p className="px-2.5 py-1.5 text-[11px] text-[#737373]">Reel: Pink tote 💗</p>
           </div>
         </div>
         <IgIn>How much for this in pink? Need 25 with names printed for my sister&apos;s bridal shower 🎀</IgIn>
@@ -198,23 +197,22 @@ export function RealChats() {
       <div className={wrap}>
         <SectionHead
           center
-          eyebrow="Where your customers already are"
-          title={<>They keep chatting. <Em>Docket does the rest.</Em></>}
+          title="They keep chatting. Docket does the rest."
           lede="No new app for your customers. They message you on WhatsApp or Instagram like always, in whatever language they prefer. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
         />
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
-          <Reveal className="relative">
+          <div className="relative">
             <Callout className="-left-52 top-36">Voice note transcribed: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
             <Callout className="-left-52 top-[330px]">Quote built from your catalogue at <b className="text-ok">36% margin</b>. You approved the reply.</Callout>
             <WhatsAppChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> WhatsApp Business</p>
-          </Reveal>
-          <Reveal delay={120} className="relative md:mt-16">
+          </div>
+          <div className="relative md:mt-16">
             <Callout className="-right-52 top-40">Reel recognised as your <b className="text-ink">pink tote</b>, priced for 25 pieces</Callout>
             <Callout className="-right-52 top-[340px]">Counter-offer kept above your <b className="text-ink">25% margin floor</b>: ₹320, not ₹300</Callout>
             <InstagramChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs</p>
-          </Reveal>
+          </div>
         </div>
         <p className="mt-10 text-center text-[12.5px] text-ink-3">Illustrative conversations based on real enquiries. Names and details changed.</p>
       </div>

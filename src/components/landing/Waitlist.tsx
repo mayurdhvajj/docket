@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { GOOGLE_CLIENT_ID, GoogleButton, type GoogleProfile } from "@/components/site/GoogleButton";
 
 type Fields = { business?: string; email?: string; category?: string; website?: string };
@@ -16,7 +16,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
   const [state, setState] = useState<"idle" | "busy" | "google" | "done">("idle");
   const [who, setWho] = useState("");
   const [error, setError] = useState("");
-  const field = "h-12 w-full rounded-full border-0 bg-white px-5 text-[15px] text-ink placeholder:text-ink-3 outline-none focus:ring-4 focus:ring-white/40";
+  const field = "h-12 w-full rounded-full border-0 bg-white px-5 text-[15px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-ink";
 
   async function join(fields: Fields, google?: GoogleProfile) {
     setState(google ? "google" : "busy");
@@ -56,7 +56,7 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
               <GoogleButton onSignIn={(p) => join({}, p)} width={300} />
             )}
           </div>
-          <div className="my-5 flex items-center gap-3 text-[12.5px] font-medium text-white/80">
+          <div className="my-5 flex items-center gap-3 text-[12.5px] font-medium text-white">
             <span className="h-px flex-1 bg-white/30" />or type your details<span className="h-px flex-1 bg-white/30" />
           </div>
         </>
@@ -78,12 +78,12 @@ export function Waitlist({ source = "landing" }: { source?: string }) {
         <input id="wl-type" name="type" maxLength={80} placeholder="What do you sell? (optional)" className={field} />
         {/* honeypot: hidden from people, bots fill it */}
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-        <button type="submit" disabled={state !== "idle"} className="flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition hover:bg-[#2b271f] active:scale-[0.98] disabled:opacity-70">
-          {state === "busy" ? <Loader2 size={16} className="animate-spin" /> : null} Join the waitlist {state !== "busy" && <ArrowRight size={16} />}
+        <button type="submit" disabled={state !== "idle"} className="flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#2b271f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97] disabled:opacity-70">
+          {state === "busy" ? <Loader2 size={16} className="animate-spin" /> : null} Join the waitlist
         </button>
       </form>
       {error && <p role="alert" className="mt-2.5 rounded-xl bg-white/90 px-4 py-2 text-[13.5px] font-medium text-bad">{error}</p>}
-      <p className="mt-2.5 text-[12px] text-white/70">
+      <p className="mt-2.5 text-[12px] text-white">
         By joining you agree to our <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
       </p>
     </div>

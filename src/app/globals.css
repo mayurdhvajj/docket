@@ -6,7 +6,7 @@
   --color-surface: #ffffff;
   --color-ink: #16140f;
   --color-ink-2: #4b463d;
-  --color-ink-3: #8a8377;
+  --color-ink-3: #6f695e;
   --color-line: #e8e1d5;
   --color-line-2: #f0ebe2;
   --color-accent: #ff5a1f;
@@ -51,19 +51,10 @@ body {
 }
 ::selection { background: var(--color-accent-soft); color: var(--color-ink); }
 
-.dot-grid {
-  background-image: radial-gradient(rgb(22 20 15 / 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.reveal.is-in { opacity: 1; transform: none; }
-
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal { opacity: 1; transform: none; transition: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
