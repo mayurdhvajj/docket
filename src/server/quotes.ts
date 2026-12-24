@@ -15,7 +15,7 @@ const now = () => new Date().toISOString();
 export const expired = (q: { sent_at: string | null }) => !!q.sent_at && Date.now() - Date.parse(q.sent_at) > QUOTE_DAYS * 86_400_000;
 
 export async function note(business: string, conversation: string, who: HistoryItem["who"], what: string) {
-  await (await getDb()).query("INSERT INTO events (id, business_id, conversation_id, who, what, at) VALUES (?, ?, ?, ?, ?, ?)", [randomUUID(), business, conversation, who, what.slice(0, 500), now()]);
+  await (await getDb()).query("INSERT INTO chat_history (id, business_id, conversation_id, who, what, at) VALUES (?, ?, ?, ?, ?, ?)", [randomUUID(), business, conversation, who, what.slice(0, 500), now()]);
 }
 
 /** The newest quote for an order that hasn't been replaced. */
@@ -81,7 +81,7 @@ export async function finishTask(business: string, id: string, done: boolean) {
   return (await (await getDb()).query("UPDATE tasks SET done_at = ? WHERE id = ? AND business_id = ? RETURNING id", [done ? now() : null, id, business])).length > 0;
 }
 export const historyOf = async (business: string, conversation: string) =>
-  (await getDb()).query<HistoryItem>("SELECT id, who, what, at FROM events WHERE conversation_id = ? AND business_id = ? ORDER BY at DESC LIMIT 20", [conversation, business]);
+  (await getDb()).query<HistoryItem>("SELECT id, who, what, at FROM chat_history WHERE conversation_id = ? AND business_id = ? ORDER BY at DESC LIMIT 20", [conversation, business]);
 
 /* ---------- the customer's link ---------- */
 

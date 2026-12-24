@@ -39,7 +39,7 @@ export async function cleanDemos() {
     await db.query("DELETE FROM files WHERE message_id IN (SELECT id FROM messages WHERE business_id = ?)", [id]);
     await db.query("DELETE FROM message_status WHERE channel_id IN (SELECT id FROM channels WHERE business_id = ?)", [id]);
     await db.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE business_id = ?)", [id]);
-    for (const t of ["events", "tasks", "quotes", "orders", "messages", "conversations", "catalogue", "channels", "users"]) await db.query(`DELETE FROM ${t} WHERE business_id = ?`, [id]);
+    for (const t of ["chat_history", "tasks", "quotes", "orders", "messages", "conversations", "catalogue", "channels", "users"]) await db.query(`DELETE FROM ${t} WHERE business_id = ?`, [id]);
     await db.query("DELETE FROM businesses WHERE id = ? AND demo_until IS NOT NULL", [id]);
   }
 }

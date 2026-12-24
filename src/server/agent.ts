@@ -174,7 +174,7 @@ async function handle(a: Arrived) {
   gaps.push(...(match?.needs ?? []));
 
   const sent = order ? await sentQuote(business, order.id) : null;
-  const history = await (await getDb()).query<{ what: string }>("SELECT what FROM events WHERE conversation_id = ? AND who = 'docket' ORDER BY at DESC LIMIT 2", [conversation]);
+  const history = await (await getDb()).query<{ what: string }>("SELECT what FROM chat_history WHERE conversation_id = ? AND who = 'docket' ORDER BY at DESC LIMIT 2", [conversation]);
   const asked = `Asked for ${gaps.join(", ")}`;
   const plan = decide({
     mode, intent: kind.intent, sure: kind.sure, care: kind.care, secret: false,

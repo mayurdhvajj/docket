@@ -565,7 +565,7 @@ const checks = {
       assert.equal((await call("/api/demo/say", "POST", { text: "late" })).status, 404);
       cookie = ""; assert.equal((await call("/api/demo", "POST")).status, 200);
       await until("old demo removed", async () => !(await sql("SELECT id FROM businesses WHERE id = ?", [business_id])).length);
-      for (const t of ["messages", "conversations", "orders", "quotes", "tasks", "events", "catalogue", "channels", "users"]) assert.equal((await sql(`SELECT id FROM ${t} WHERE business_id = ?`, [business_id])).length, 0, t);
+      for (const t of ["messages", "conversations", "orders", "quotes", "tasks", "chat_history", "catalogue", "channels", "users"]) assert.equal((await sql(`SELECT id FROM ${t} WHERE business_id = ?`, [business_id])).length, 0, t);
       cookie = a.cookie; assert.equal((await call("/api/inbox")).status, 401);
       cookie = ""; for (let i = 0; i < 8; i++) last = (await call("/api/demo", "POST")).status;
       assert.equal(last, 429, "one visitor can open demos without end");
@@ -573,6 +573,9 @@ const checks = {
     assert.deepEqual((await chats()).map((c) => c.id).sort(), own.sort());
     const kept = await sql("SELECT COUNT(*) AS n FROM messages m JOIN businesses b ON b.id = m.business_id WHERE b.demo_until IS NULL", []);
     assert.equal(Number(kept[0].n), Number(had[0].n));
+  },
+  async "tables from the first version are left as they were"() {
+    assert.deepEqual((await sql("SELECT id, payload FROM events", [])).map((r) => ({ ...r })), [{ id: "old", payload: "{}" }]);
   },
   async "password guessing is slowed down"() {
     let last;
@@ -592,6 +595,10 @@ async function change(q, params) {
   if (PG) return sql(q, params);
   const db = new DatabaseSync(path.join(dir, "docket.db")); try { db.exec("PRAGMA busy_timeout = 3000"); db.prepare(q).run(...params); } finally { db.close(); }
 }
+// The live database still has tables from the first version of Docket. Start from the same place, and leave them alone.
+const OLD = ["CREATE TABLE IF NOT EXISTS workspace (id TEXT PRIMARY KEY, state TEXT NOT NULL, version INTEGER NOT NULL, updated_at TEXT NOT NULL)", "CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, source TEXT NOT NULL, kind TEXT NOT NULL, received_at TEXT NOT NULL, payload TEXT NOT NULL)"];
+for (const q of OLD) await change(q, []);
+await change("INSERT INTO events (id, source, kind, received_at, payload) VALUES (?, ?, ?, ?, ?)", ["old", "meta", "x", "2026-12-16", "{}"]);
 let log = "";
 await new Promise((r) => meta.listen(META, "127.0.0.1", r));
 await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));

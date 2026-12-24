@@ -99,11 +99,12 @@ const SCHEMA = [
     title TEXT NOT NULL, due TEXT NOT NULL, done_at TEXT, UNIQUE (order_id, title)
   )`,
   // What happened to a chat and its order, and whether Docket, the owner or the customer did it.
-  `CREATE TABLE IF NOT EXISTS events (
+  // Not called "events": the first version of Docket left a table with that name in the live database.
+  `CREATE TABLE IF NOT EXISTS chat_history (
     id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), conversation_id TEXT NOT NULL REFERENCES conversations (id),
     who TEXT NOT NULL, what TEXT NOT NULL, at TEXT NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS events_conversation ON events (conversation_id, at)`,
+  `CREATE INDEX IF NOT EXISTS chat_history_conversation ON chat_history (conversation_id, at)`,
 ];
 // Columns added after a table first shipped (older local files may lack them).
 const ADDED: [table: string, column: string][] = [
@@ -167,11 +168,14 @@ export function getDb(): Promise<Db> {
     if (!url && process.env.VERCEL)
       throw new Error("DATABASE_URL is not set. Add your Neon connection string to the host's environment variables and redeploy.");
     const db = url ? postgres(url) : sqlite();
-    for (const s of SCHEMA) await db.query(s);
-    for (const [table, col] of ADDED) {
-      if (db.kind === "postgres") await db.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`);
-      else await db.query(`ALTER TABLE ${table} ADD COLUMN ${col}`).catch(() => {}); // already there
+    if (db.kind === "postgres") {
+      // Sent together, so a new server makes one trip to the database and either everything is created or nothing is.
+      // The lock makes servers that start at the same moment take turns.
+      await db.query(["SELECT pg_advisory_xact_lock(7301)", ...SCHEMA, ...ADDED.map(([table, col]) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`)].join(";\n"));
+      return db;
     }
+    for (const s of SCHEMA) await db.query(s);
+    for (const [table, col] of ADDED) await db.query(`ALTER TABLE ${table} ADD COLUMN ${col}`).catch(() => {}); // already there
     return db;
   })();
   ready.catch(() => (ready = undefined)); // try again on the next request
