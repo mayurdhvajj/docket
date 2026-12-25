@@ -466,6 +466,31 @@ const checks = {
     const held = await until("a hold", async () => (await thread(h.id)).draft); assert.match(held.reason, /don't cover/); assert(!held.text.includes("COD")); assert.equal(sends().length, before);
     kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null; unanswered = []; order = o;
   },
+  async "an answer from the owner is saved once, when asked to, and used for the next customer"() {
+    const keep = { kind, answer, unanswered }, notes = async () => (await call("/api/shop")).data.settings.about, was = await notes();
+    const ask = async (id, name, body) => { await write(id, name, body); const c = await until("chat", () => chat(name)); return { id: c.id, d: await until("a question for the owner", async () => { const { draft } = await thread(c.id); return draft?.open && draft; }) }; };
+    const send = (x, more) => call(`/api/inbox/${x.id}/draft`, "POST", { at: x.d.at, ...more });
+    kind = { ...kind, intent: "question", sure: 0.95, p: undefined }; answer = null; unanswered = ["Do you gift wrap?", "Can I get a discount?"];
+    let x = await ask("wamid.keep1", "Wrapper", "do you gift wrap? any discount?");
+    assert.deepEqual(x.d.open, ["Do you gift wrap", "Can I get a discount"]);
+    const before = sends().length;
+    assert.equal((await send(x, { text: "4111 1111 1111 1111", answers: ["Pay to 4111 1111 1111 1111"] })).status, 400); assert.equal(sends().length, before, "sent although it couldn't be saved");
+    const text = "Yes, for 45 rupees extra.\nYes, 5%", both = await Promise.all([1, 2].map(() => send(x, { text, answers: ["Yes, for 45 rupees\n extra.", "Yes, 5%"] })));
+    assert(both.some((r) => r.status === 200)); assert.equal(sends().length, before + 1); assert.equal(sends().at(-1).body.text.body, text);
+    assert.equal(await notes(), `${was}\nQ: Do you gift wrap? A: Yes, for 45 rupees extra.`, "saved twice, or a discount was saved for everyone");
+    assert.equal((await thread(x.id)).draft, null); assert((await thread(x.id)).history.some((h) => h.what === "Saved an answer to the shop notes"));
+    // The next customer gets it straight away: 45 is now a number the shop has given.
+    unanswered = []; answer = "Yes, gift wrap is 45 rupees extra."; await write("wamid.keep2", "Nextone", "gift wrap?");
+    const c = await until("chat", () => chat("Nextone")); await until("an answer", async () => { const m = (await thread(c.id)).messages.at(-1); return m.by_ai && m.body.startsWith(answer); });
+    assert(heard.findLast((h) => h.raw.includes("You help a small shop answer")).raw.includes("Q: Do you gift wrap? A: Yes, for 45 rupees extra."));
+    // Sent once: nothing is saved. Full notes: nothing is sent.
+    answer = null; unanswered = ["Do you make badges?"]; x = await ask("wamid.keep3", "Badger", "badges?"); const now = await notes();
+    await call("/api/shop", "PATCH", { about: "a".repeat(3990) }); const count = sends().length;
+    assert.equal((await send(x, { text: "Yes, we do", answers: ["Yes, we do"] })).status, 409); assert.equal(sends().length, count);
+    assert.equal((await send(x, { text: "Yes, we do" })).status, 200); assert.equal((await notes()).length, 3990);
+    await call("/api/shop", "PATCH", { about: "" }); x = await ask("wamid.keep4", "Badger", "badges?"); assert.equal((await send(x, { text: "Yes", answers: ["Yes"] })).status, 200); assert.equal(await notes(), "Q: Do you make badges? A: Yes");
+    assert(now.includes(was)); await call("/api/shop", "PATCH", { about: was }); ({ kind, answer, unanswered } = keep);
+  },
   async "Docket stays quiet when paused, or when the owner answers first"() {
     await write("wamid.p0", "Paused", "hi"); const c = await chat("Paused"); await until("a first quote", async () => (await thread(c.id)).order?.status === "quoted");
     assert.equal((await call(`/api/inbox/${c.id}`, "PATCH", { paused: true })).status, 200);

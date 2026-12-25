@@ -8,7 +8,7 @@ import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, usePoll } from "@/lib/client";
 import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, type Thread } from "@/lib/inbox";
-import { MODES, type Draft } from "@/lib/desk";
+import { canRemember, MODES, type Draft } from "@/lib/desk";
 import { LANGUAGES, missing, type Language } from "@/lib/orders";
 import { act as button, Avatar } from "./bits";
 import { Dictate, joined } from "./Dictate";
@@ -197,29 +197,41 @@ function marginOf({ draft, orders }: Thread) {
 /** A message Docket wrote but wants the owner to decide on. */
 export function Waiting({ id, draft, free, margin, onDone }: { id: string; draft: Draft; free: boolean; /** Of the quote in this message, for the owner only. */ margin?: number; onDone: () => Promise<void> }) {
   const [text, setText] = useState(draft.text);
-  const [busy, setBusy] = useState<"" | "send" | "drop">("");
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"" | "send" | "keep" | "drop">("");
   const [error, setError] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
-  async function act(what: "send" | "drop") {
+  const open = draft.open ?? [], said = open.map((_, i) => (answers[i] ?? "").trim());
+  const message = [said.filter(Boolean).join("\n"), text.trim()].filter(Boolean).join("\n\n");
+  async function act(what: "send" | "keep" | "drop") {
     setBusy(what);
     setError("");
     try {
-      await api(`/api/inbox/${id}/draft`, what === "send" ? "POST" : "DELETE", what === "send" ? { at: draft.at, text } : undefined);
+      await api(`/api/inbox/${id}/draft`, what === "drop" ? "DELETE" : "POST", what === "drop" ? undefined : { at: draft.at, text: open.length ? message : text, ...(what === "keep" && { answers: said }) });
     } catch (e) { setError((e as Error).message); }
     await onDone();
     setBusy("");
   }
   return (
     <section aria-label="Waiting for you" className="mb-3 rounded-2xl border-2 border-dashed border-accent/50 bg-surface p-3.5">
-      <p className="flex justify-between gap-3 text-[13.5px] font-medium leading-snug text-accent-ink"><span>{draft.reason ?? (draft.action === "quote" ? "Quote ready. Check it, then send" : "Reply ready. Check it, then send")}</span>{margin !== undefined && <span className="shrink-0 font-normal text-ink-3">margin {margin.toFixed(1)}%</span>}</p>
+      <p className="flex justify-between gap-3 text-[13.5px] font-medium leading-snug text-accent-ink"><span>{(open.length ? draft.reason?.replace(/don't cover: .*$/, "don't cover this. What should Docket say?") : draft.reason) ?? (draft.action === "quote" ? "Quote ready. Check it, then send" : "Reply ready. Check it, then send")}</span>{margin !== undefined && <span className="shrink-0 font-normal text-ink-3">margin {margin.toFixed(1)}%</span>}</p>
+      {open.map((q, i) => (
+        <label key={q} className="mt-2.5 block text-[14px] font-medium leading-snug">{q}?
+          <textarea value={answers[i] ?? ""} maxLength={600} rows={1} placeholder="Your answer" onChange={(e) => setAnswers(open.map((_, n) => (n === i ? e.target.value : answers[n] ?? "")))} className="field-sizing-content mt-1 block max-h-40 min-h-11 w-full resize-none rounded-lg border border-line bg-bg px-3 py-2.5 text-[16px] font-normal leading-snug" />
+        </label>
+      ))}
+      {open.length > 0 && draft.text && <p className="mt-2.5 text-[13.5px] text-ink-3">Then the rest of the reply:</p>}
       {draft.text && <textarea ref={box} aria-label="Message to send" value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} className="field-sizing-content mt-2 block max-h-48 min-h-11 w-full resize-none rounded-lg border border-transparent bg-transparent px-1 py-1 text-[15px] leading-snug hover:border-line focus:border-line focus:bg-bg" />}
       {draft.action === "accept" && <p className="mt-1.5 text-[13.5px] text-ink-2">Sending this also confirms the {draft.also?.length ? "orders" : "order"}.</p>}
       {error && <p role="alert" className="mt-1.5 text-[14px] text-bad">{error}</p>}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        {draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(button.base, button.accent)}>{busy === "send" ? <Working>Sending…</Working> : <><Check size={15} aria-hidden />Approve &amp; send</>}</button>}
-        {draft.text && <button onClick={() => { box.current?.focus(); box.current?.setSelectionRange(text.length, text.length); }} disabled={!!busy} className={cx(button.base, button.line)}><Pencil size={14} aria-hidden />Edit</button>}
-        <button onClick={() => act("drop")} disabled={!!busy} className={cx(button.base, draft.text ? "text-ink-3 hover:text-ink" : button.line)}>{busy === "drop" ? <Working>{draft.text ? "Dismissing…" : "Saving…"}</Working> : draft.text ? "Dismiss" : "Done, I've handled it"}</button>
+        {open.some(canRemember) && <button onClick={() => act("keep")} disabled={!!busy || !free || !open.some((q, i) => said[i] && canRemember(q))} className={cx(button.base, button.accent)}>{busy === "keep" ? <Working>Sending…</Working> : <><Check size={15} aria-hidden />Send and remember</>}</button>}
+        {open.length > 0 && <button onClick={() => act("send")} disabled={!!busy || !free || !message} className={cx(button.base, button.line)}>{busy === "send" ? <Working>Sending…</Working> : "Send once"}</button>}
+        {!open.length && draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(button.base, button.accent)}>{busy === "send" ? <Working>Sending…</Working> : <><Check size={15} aria-hidden />Approve &amp; send</>}</button>}
+        {!open.length && draft.text && <button onClick={() => { box.current?.focus(); box.current?.setSelectionRange(text.length, text.length); }} disabled={!!busy} className={cx(button.base, button.line)}><Pencil size={14} aria-hidden />Edit</button>}
+        <button onClick={() => act("drop")} disabled={!!busy} className={cx(button.base, draft.text || open.length ? "text-ink-3 hover:text-ink" : button.line)}>{busy === "drop" ? <Working>{draft.text || open.length ? "Dismissing…" : "Saving…"}</Working> : draft.text || open.length ? "Dismiss" : "Done, I've handled it"}</button>
       </div>
+      {open.some(canRemember) && <p className="mt-2 text-[13px] leading-snug text-ink-3">If you choose remember, your answer is added to your shop notes and Docket uses it when anyone asks this again.</p>}
     </section>
   );
 }

@@ -187,7 +187,7 @@ export type Facts = {
   askedTwice?: boolean;
 };
 export type Action = "ask" | "greet" | "answer" | "quote" | "accept" | "hold" | "paid" | "note" | "none";
-export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean; /** Answer their question in the same reply. */ answer?: boolean; /** The owner has to deal with this order, but Docket may still answer questions. It stays waiting until they do. */ rest?: boolean; /** What still waits for the owner after this answer goes out. */ later?: string };
+export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean; /** Answer their question in the same reply. */ answer?: boolean; /** The owner has to deal with this order, but Docket may still answer questions. It stays waiting until they do. */ rest?: boolean; /** What still waits for the owner after this answer goes out. */ later?: string; /** Questions the shop's notes don't cover. */ open?: string[] };
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const key = (lines: Line[]) => lines.map((l) => `${l.item}x${l.quantity}`).sort().join();
@@ -298,9 +298,16 @@ export function together(all: { name: string; plan: Plan }[]): Plan {
 /* ---------- what screens and the API share ---------- */
 
 /** A message waiting for the owner. text is empty when Docket has nothing to suggest. */
-export type Draft = { /** Waits for the owner even while Docket goes on answering questions. */ keep?: boolean; text: string; action: Action; quote: string | null; /** Other quotes in the same message, when the customer has several orders. */ also?: string[]; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; at: string };
+export type Draft = { /** Waits for the owner even while Docket goes on answering questions. */ keep?: boolean; text: string; action: Action; quote: string | null; /** Other quotes in the same message, when the customer has several orders. */ also?: string[]; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; /** Questions the owner is asked to answer. */ open?: string[]; at: string };
 export type HistoryItem = { id: string; who: "docket" | "you" | "customer"; what: string; at: string };
 export type Quote = { id: string; order_id: string; revision: number; status: "draft" | "sent" | "accepted" | "replaced"; lines: Line[]; discount: number; delivery: number; total: number; cost: number; due: string | null; sent_at: string | null };
 export type Task = { id: string; title: string; due: string; done: boolean };
+/** The most the shop's notes can hold. */
+export const MAX_NOTES = 4000;
+/** A lower price is agreed with one customer. Saved to the notes, it would be offered to everyone. */
+export const canRemember = (question: string) => !/discount|\bless\b|lower|cheap|reduce|best price|last price|bargain/i.test(question);
+/** The owner's answers as lines for the shop's notes. The question is kept, so a plain "yes" still means something later. */
+export const toNotes = (open: string[], answers: string[]) =>
+  open.flatMap((q, i) => { const a = (answers[i] ?? "").replace(/\s+/g, " ").trim(); return a && canRemember(q) ? [`Q: ${q}? A: ${a}`] : []; }).join("\n");
 export type Settings = { mode: Mode; rules: Rules; about: string; canAi: boolean };
 export const QUOTE_DAYS = 7;

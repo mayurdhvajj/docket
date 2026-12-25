@@ -3,7 +3,7 @@ import "server-only";
 // The shop's own settings: how much Docket may do, its rules, notes about the shop, and the catalogue.
 
 import { randomUUID } from "node:crypto";
-import { DEFAULT_RULES, MODES, RULE_LIMITS, validUpi, type Item, type Mode, type Rules, type Settings } from "@/lib/desk";
+import { DEFAULT_RULES, MAX_NOTES, MODES, RULE_LIMITS, validUpi, type Item, type Mode, type Rules, type Settings } from "@/lib/desk";
 import { hasAi } from "./sarvam";
 import { getDb } from "./sql";
 
@@ -15,6 +15,16 @@ export async function getSettings(business: string): Promise<Settings> {
 
 export const setMode = async (business: string, mode: Mode) => { await (await getDb()).query("UPDATE businesses SET ai_mode = ? WHERE id = ?", [mode, business]); };
 export const setAbout = async (business: string, about: string) => { await (await getDb()).query("UPDATE businesses SET about = ? WHERE id = ?", [about, business]); };
+
+/** Adds lines to the shop's notes in one step, so nothing typed elsewhere is lost. The same lines are never added twice. */
+export async function addAbout(business: string, lines: string) {
+  const r = await (await getDb()).query(
+    `UPDATE businesses SET about = COALESCE(NULLIF(about, '') || CAST(? AS TEXT), CAST(? AS TEXT))
+     WHERE id = ? AND LENGTH(COALESCE(about, '')) + CAST(? AS INTEGER) <= ${MAX_NOTES} AND REPLACE(COALESCE(about, ''), CAST(? AS TEXT), '') = COALESCE(about, '') RETURNING id`,
+    ["\n" + lines, lines, business, lines.length + 1, lines],
+  );
+  return r.length > 0;
+}
 
 /** Returns what's wrong, or null once saved. */
 export async function setRules(business: string, input: Record<string, unknown>): Promise<string | null> {

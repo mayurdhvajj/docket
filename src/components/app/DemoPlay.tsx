@@ -1,11 +1,13 @@
 "use client";
 
 import { Camera, Loader2, Mic, Send, Square } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
 import { api, usePoll } from "@/lib/client";
 import { shrink, useRecorder } from "@/lib/media";
 import { MODES, type Mode } from "@/lib/desk";
+import { GUIDE, guideStep } from "@/lib/guide";
 import type { MessageItem, Thread } from "@/lib/inbox";
 import { missing } from "@/lib/orders";
 import { Waiting } from "./Inbox";
@@ -19,7 +21,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: 
 function ideas(t: Thread | null, due: string): string[] {
   const o = t?.order;
   if (!o) return [`Hi, I need 20 printed mugs by ${due}`, "मुझे 2 किलो का फोटो केक चाहिए, कितने का होगा?", "50 keychain joiye che, logo sathe. Bhav shu thase?"];
-  if (o.status === "quoted") return ["Can you do a little less?", "Yes, please go ahead"];
+  if (o.status === "quoted") return t.quote?.discount ? ["Yes, please go ahead", "Can you do it any faster?"] : ["Can you do a little less?", "Yes, please go ahead"];
   if (o.status === "confirmed") return ["Payment done, please check", "What if the print is wrong?", "The print is bad, I want a refund"];
   const need = missing(o);
   return [need.includes("delivery date") && need.includes("address") ? `By ${due}, to 15 MG Road, Pune 411001` : need.includes("delivery date") ? `By ${due} please` : need.includes("address") ? "Deliver to 15 MG Road, Pune 411001" : "How much will it be?", "Do you deliver to Pune?"];
@@ -42,6 +44,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   }, [chat]);
   usePoll(load, 2000);
 
+  const step = guideStep(thread);
   const messages = thread?.messages ?? [], last = messages.at(-1);
   const waiting = last?.direction === "in" && !thread!.draft && thread!.ai && !thread!.paused && now - Date.parse(last.received_at) < 60_000;
   useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [last?.id, waiting, side]);
@@ -91,6 +94,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
               <p className="text-[16px] font-medium leading-tight">{business}</p>
               <p className="text-[13.5px] text-ink-3">You are the customer here</p>
             </div>
+            {thread && <Guide step={step} />}
             <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <ol aria-live="polite" className="flex min-h-full flex-col justify-end gap-2">
                 {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">Write to the shop, or pick one of the examples below.</li>}
@@ -102,7 +106,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
             <div className="shrink-0 border-t border-line bg-surface p-3">
               {error && <p role="alert" className="mb-2 text-[14px] leading-snug text-bad">{error}</p>}
               <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className="h-10 shrink-0 rounded-full border border-line bg-bg px-3.5 text-[14px] hover:border-ink/30 disabled:opacity-50">{x}</button>)}
+                {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < GUIDE.length ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
               </div>
               <form onSubmit={send} className="flex items-end gap-1.5">
                 <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">Send a photo</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
@@ -126,6 +130,25 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
         </aside>
       </div>
     </Shell>
+  );
+}
+
+/** What to do next, so a visitor sees the whole order through. */
+function Guide({ step }: { step: number }) {
+  const now = GUIDE[step];
+  return (
+    <div className="shrink-0 border-b border-line bg-surface px-4 py-3">
+      <div aria-hidden className="flex gap-1">{GUIDE.map((g, i) => <span key={g.do} className={cx("h-1 flex-1 rounded-full", i < step ? "bg-accent" : "bg-line")} />)}</div>
+      <div aria-live="polite" className="mt-2.5">
+        {now ? <>
+          <p className="text-[15px] font-medium leading-snug">{now.do} <span className="font-normal text-ink-3">(step {step + 1} of {GUIDE.length})</span></p>
+          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{now.hint}</p>
+        </> : <>
+          <p className="text-[15px] font-medium leading-snug">That&apos;s a whole order, from chat to checkout.</p>
+          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">Now see it in <Link href="/orders" className="underline underline-offset-2">Orders</Link>, or <Link href="/ask" className="underline underline-offset-2">ask Docket</Link> which payments are pending.</p>
+        </>}
+      </div>
+    </div>
   );
 }
 

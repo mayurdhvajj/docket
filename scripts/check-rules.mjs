@@ -1,6 +1,7 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
 import { answered, apart, asksPrice, isSure, settled, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { GUIDE, guideStep } from "../src/lib/guide.ts";
 import { adds, agreedSplit, careOf, customerSaid, filesGiven, isGiven, reallyAsked, speakable, stillOpen, supported } from "../src/server/order-prompt.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
@@ -8,6 +9,12 @@ const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110,
 const base = { mode: "auto", intent: "details", sure: 0.95, care: 0.1, secret: false, photo: false, first: false, stage: "new", missing: [], lines: [shirt], unpriced: [], budget: null, due: "2027-01-05", today: "2026-12-25", sent: null, rules };
 const run = (x) => decide({ ...base, ...x });
 const sent = { lines: [shirt], total: 5140, discount: 0, due: "2027-01-05", expired: false };
+
+// the demo's guided path follows the order, whatever the visitor writes
+const at = (status, discount = 0, what = "") => guideStep({ order: status && { status }, quote: { discount }, history: what ? [{ who: "docket", what }] : [] });
+assert.deepEqual([guideStep(null), at(null), at("new"), at("quoted"), at("quoted", 50), at("confirmed"), at("cancelled")], [0, 0, 1, 2, 3, 4, 0]);
+const paid = run({ intent: "payment", stage: "confirmed", sent: { ...sent } });
+assert.equal(at("confirmed", 0, `Asked you: ${paid.reason}`), GUIDE.length); assert.equal(at("confirmed", 0, "Asked you: Is unhappy"), 4);
 
 // sums
 const s = sums([shirt], rules);

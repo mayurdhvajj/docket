@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { MODES, type Mode } from "@/lib/desk";
+import { MAX_NOTES, MODES, type Mode } from "@/lib/desk";
 import { getSettings, listItems, setAbout, setMode, setRules } from "@/server/desk";
 import { asUser } from "@/server/guard";
 import { json, readJson } from "@/server/http";
@@ -18,7 +18,7 @@ export async function PATCH(req: NextRequest) {
       const wrong = await setRules(u.business_id, { ...(b.rules as Record<string, unknown>), ...(u.demo ? { upi: "" } : {}) });
       if (wrong) return json({ error: wrong }, 400);
     } else if (typeof b?.about === "string") {
-      if (b.about.length > 4000) return json({ error: "Keep the notes under 4,000 characters." }, 400);
+      if (b.about.length > MAX_NOTES) return json({ error: "Keep the notes under 4,000 characters." }, 400);
       await setAbout(u.business_id, b.about.trim());
     } else return json({ error: "Please try again." }, 400);
     return json({ settings: await getSettings(u.business_id) });

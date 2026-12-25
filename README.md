@@ -1,10 +1,50 @@
 # Docket
 
+**From chat to checkout. The smarter way to manage orders.**
+
 Docket turns WhatsApp chats into orders for small custom-order shops in India: T-shirts, cakes, mugs, gifts.
 
-Customers send long voice notes, photos and half-finished sentences. Docket understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. It reads them, asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
+**[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [Website](https://www.mydocket.store)
 
-**Try it without a login:** open `/demo` and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it.
+Made for the Sarvam Year End Hackathon, **Stop Procrastinating** track.
+
+[![Watch the Docket demo video](docs/video.jpg)](https://youtu.be/PO5ilZ-Q2yY)
+
+![The demo: the customer asks for a lower price in the chat, and the shop's side shows the order, the new price and the profit](docs/demo-price.jpg)
+
+## What shop owners put off
+
+Replying to a long voice note. Working out a price. Chasing a missing address. Checking if the money came. Each is a small job, so it waits until the evening, and by then the customer may have gone elsewhere.
+
+Docket does these jobs when the message arrives. It understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. It asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
+
+## Try it in two minutes
+
+Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it. The steps are shown on the screen, and there is always a suggested message to press:
+
+1. **Send an order.** Docket fills in the order and asks for what's missing.
+2. **Answer what it asks.** You get a price made from the shop's own price list.
+3. **Ask for a discount.** The price drops, but never below the shop's minimum profit.
+4. **Say yes.** The order is confirmed and the shop gets a to-do list.
+5. **Say you've paid.** Docket doesn't take your word for it. It asks the owner to check the money first.
+
+![After "Payment done", Docket asks the owner to check their account before replying](docs/demo-payment.jpg)
+
+The demo runs the same code and the same AI as a real shop. Only WhatsApp and custom voices are left out.
+
+## What's different about it
+
+- **It replies in the owner's own voice.** Record 15 seconds, and a customer who sends a voice note hears the shop owner answer, in their language.
+- **It checks its answers before sending.** Every answer is compared with the shop's own notes. If they don't support it, the owner is asked instead.
+- **The owner never answers the same question twice.** When the notes don't cover something, the owner answers once and presses **Send and remember**. Docket uses that answer for the next customer, in their language.
+- **AI never decides a price.** AI reads and writes the words. Plain code works out every price, discount and profit.
+- **The owner chooses how much it does**, from drafts only to handling whole orders.
+
+| Orders by stage | What needs the owner today |
+| --- | --- |
+| ![Orders on a board, from new enquiry to delivered](docs/orders.jpg) | ![The home screen, with pending payments, profit and what needs attention](docs/home.jpg) |
+
+The shop and customers in these pictures are samples. WhatsApp works today. Instagram, email and website orders are planned.
 
 ## What it does
 
@@ -87,7 +127,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 56 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 57 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

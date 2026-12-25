@@ -80,7 +80,7 @@ export function Features({ page }: { page?: boolean }) {
       { t: "One inbox", d: "All your WhatsApp chats and voice notes in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.", soon: "Instagram, email and PDFs." },
       { t: "Orders filled in for you", d: "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.", soon: "A warning when a new message doesn't match an old one." },
       { t: "Asks for missing details", d: "Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”." },
-      { t: "Answers customer questions", d: "Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you." },
+      { t: "Answers customer questions", d: "Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you, and can remember what you say for the next customer." },
     ] },
     { g: "Giving a price", items: [
       { t: "Price and profit", d: "Delivery and packing costs are added for you. Every price is checked so you earn at least the minimum you set.", soon: "Three price options for the customer to choose from." },

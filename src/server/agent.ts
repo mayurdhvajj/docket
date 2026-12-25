@@ -5,12 +5,12 @@ import { after } from "next/server";
 // AI reads and words things. Whether to act, and every figure, is decided by plain code in lib/desk.ts.
 
 import { createHash } from "node:crypto";
-import { answered, apart, decide, pair, startsNew, sums, together, type Action, type Draft, type Item, type Line, type Plan, type Quote, type Rules, type Settings } from "@/lib/desk";
+import { answered, apart, decide, MAX_NOTES, pair, startsNew, sums, together, toNotes, type Action, type Draft, type Item, type Line, type Plan, type Quote, type Rules, type Settings } from "@/lib/desk";
 import { missing, STAGE_LABEL, summary, type Order } from "@/lib/orders";
 import type { Language } from "@/lib/orders";
 import { allowAttempt } from "./auth";
 import { indiaDay } from "./day";
-import { getSettings, listItems } from "./desk";
+import { addAbout, getSettings, listItems } from "./desk";
 import { findFile, openFile } from "./files";
 import { find, reply } from "./inbox";
 import type { Arrived } from "./incoming";
@@ -116,13 +116,18 @@ async function afterSending(business: string, action: Action, quotes: string[], 
 /** Every quote a draft is about. */
 export const quotesIn = (d: Draft | null) => (d?.quote ? [d.quote, ...(d.also ?? [])] : []);
 
-/** The owner approved a draft, perhaps after editing it. */
-export async function approve(business: string, conversation: string, at: string, text: string) {
+/** The owner approved a draft, perhaps after editing it. `answers` are their answers to the open questions, in order, to keep in the shop's notes. */
+export async function approve(business: string, conversation: string, at: string, text: string, answers: string[] = []) {
   const d = await getDraft(business, conversation);
   if (!d || d.at !== at) return { ok: false as const, status: 409, error: "This draft has changed. Check the new one." };
+  const lines = toNotes(d.open ?? [], answers);
+  // Say so before anything goes out, so the owner can still choose to send it once.
+  if (lines && hasSecret(lines)) return { ok: false as const, status: 400, error: "This looks like a card, ID or code, so it can't be saved for other customers. You can still send it once." };
+  if (lines && (await getSettings(business)).about.length + lines.length + 1 > MAX_NOTES) return { ok: false as const, status: 409, error: "Your shop notes are full. Shorten them in Rules & automation, or send this once." };
   const id = idFrom(`approve:${conversation}:${at}`), r = await reply(business, conversation, id, text);
   if (!r.ok) return r;
   after(() => voiceReply(business, conversation, id, text)); // the owner needn't wait for the recording
+  if (lines && (await addAbout(business, lines))) await note(business, conversation, "you", "Saved an answer to the shop notes");
   await afterSending(business, d.action, quotesIn(d), "you", (await getSettings(business)).rules);
   if (d.action === "quote") await note(business, conversation, "you", d.also?.length ? `Sent ${d.also.length + 1} quotes` : "Sent a quote");
   await clearDraft(business, conversation);
@@ -162,7 +167,7 @@ async function hold(a: Arrived, plan: Plan, text = "", quotes: string[] = []) {
   const old = await getDraft(a.business, a.conversation);
   // A complaint or refund stays on top until the owner has dealt with it.
   const keep = (old?.sticky && !plan.sticky) || (old?.keep && !plan.reason);
-  await setDraft(a.business, a.conversation, { text, action: plan.action, quote: quotes[0] ?? null, ...(quotes.length > 1 ? { also: quotes.slice(1) } : {}), reason: keep ? old.reason : plan.reason, sticky: plan.sticky || !!old?.sticky, ...(plan.rest || old?.keep ? { keep: true } : {}), at: new Date().toISOString() });
+  await setDraft(a.business, a.conversation, { text, action: plan.action, quote: quotes[0] ?? null, ...(quotes.length > 1 ? { also: quotes.slice(1) } : {}), reason: keep ? old.reason : plan.reason, sticky: plan.sticky || !!old?.sticky, ...(plan.rest || old?.keep ? { keep: true } : {}), ...(plan.open?.length ? { open: plan.open } : {}), at: new Date().toISOString() });
   if (plan.reason && plan.reason !== old?.reason) await note(a.business, a.conversation, "docket", `Asked you: ${plan.reason}`);
 }
 
@@ -293,7 +298,7 @@ async function withAnswer(text: string, did: string, plan: Plan, x: Partial<Pick
     text = [own && answer && (sameNumbers(answer, own) ? own : answer), text].filter(Boolean).join("\n\n");
     if (answer) did = did ? `Answered a question. ${did}` : "Answered a question";
     // The owner sees exactly what is left to answer, with the rest of the reply ready.
-    if (open.length || (!answer && !(none && text))) plan = { ...plan, auto: false, reason: plan.reason ?? (open.length ? `Your shop notes don't cover: ${open.join(", ")}` : "Asked something your shop notes don't cover") };
+    if (open.length || (!answer && !(none && text))) plan = { ...plan, auto: false, open, reason: plan.reason ?? (open.length ? `Your shop notes don't cover: ${open.join(", ")}` : "Asked something your shop notes don't cover") };
   return [text, did, plan];
 }
 
