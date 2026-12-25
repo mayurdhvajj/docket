@@ -20,6 +20,9 @@ Customers send long voice notes, photos and half-finished sentences in many lang
   | Send quotes, confirm orders | You tap | You tap | Within your rules |
   | Complaints, refunds, payment claims, cards or IDs, unclear messages | You | You | You |
 
+- **Voice notes both ways**: a customer who sends a voice note gets the reply in writing and as a voice note. The owner can turn this off.
+- **Catalogue from a price list**: take a photo of a printed list or upload a PDF, check the items, and add what each one costs you.
+- **Dictation** for the owner's replies and shop notes.
 - **Quotes from the shop's catalogue** with costs, margin floor, discount limit, preparation time and an approval limit. The customer can approve in the chat or on a private link that never shows costs.
 - **Payments**: a customer saying "paid" never marks an order paid. Only the owner can.
 - **Tasks** counted back from the delivery date once an order is confirmed.
@@ -36,16 +39,22 @@ Customers send long voice notes, photos and half-finished sentences in many lang
 | **Sarvam 105B** (`sarvam-105b`) | Reads the chat and fills in the order, matches it to the catalogue, answers questions from the shop's notes, and picks look-ups for Ask Docket | `src/server/order-prompt.ts`, `src/server/ask.ts` |
 | **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is and how much it needs a person | `src/server/order-prompt.ts` |
 | **Mayura** (`mayura:v1`) | Translates replies, in the customer's script or in English letters | `src/server/sarvam.ts` |
+| **Bulbul** (`bulbul:v4-flash`) | Answers a voice note with a voice note in the customer's language, after the written reply | `src/server/voice.ts` |
+| **Document AI** (Extract) | Reads a photo or PDF of a price list into catalogue items for the owner to check | `src/server/sarvam.ts`, `src/components/app/PriceList.tsx` |
+| **Dictate** (`/v2/dictate`) | The owner speaks a reply or shop notes instead of typing. It knows the shop's item names | `src/app/api/dictate/route.ts` |
+| **Token Factory** | Serves every Sarvam 105B request, through its Chat Completions API (`/v2/chat/completions`), including strict JSON output and tool calls | `src/server/sarvam.ts`, `src/server/ask.ts` |
+
+Docket also uses Sarvam's language identification, to tell Hindi from Marathi before reading a reply out.
 
 The owner stays in charge:
 
 - AI help is off until the owner turns it on.
 - AI reads and words things. Plain code decides whether to act, and works out every price, discount and margin: `src/lib/desk.ts`.
-- Figures and dates are never passed through translation, so AI can't change them.
+- Figures and dates in quotes are never passed through translation, so AI can't change them. The written reply always goes before the voice note, so prices and payment details are in writing.
 - Answers to questions may only contain numbers that are in the shop's notes or price list. Otherwise the owner is asked.
 - Messages with card numbers, Aadhaar, PAN or one-time codes are not sent to AI.
 - Just before sending, Docket checks again that nobody has replied and nothing has changed.
-- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket.
+- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket, dictated clips and price lists.
 
 ## Run it
 
@@ -68,13 +77,13 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 47 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 51 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs
 ```
 
-Tries over 57,000 combinations of mode, message, price and stage, to show that Docket never sends something the rules don't allow.
+Tries over 340,000 combinations of mode, message, price and stage, to show that Docket never sends something the rules don't allow.
 
 ```bash
 node --env-file=.env scripts/check-ai.mjs

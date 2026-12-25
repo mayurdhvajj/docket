@@ -2,7 +2,7 @@
 // Uses your real key and a little credit:  node --env-file=.env scripts/check-desk.mjs
 
 import { INTENTS, weigh } from "../src/lib/desk.ts";
-import { answerRequest, cleanAnswers, cleanMatch, decisionRequest, hasSecret, matchRequest, parseAnswer } from "../src/server/order-prompt.ts";
+import { adds, agreedSplit, apartRequest, splitRequest, answerRequest, cleanAnswers, cleanMatch, decisionRequest, hasSecret, matchRequest, parseAnswer } from "../src/server/order-prompt.ts";
 
 const key = process.env.SARVAM_API_KEY || process.env.sarvam_api_key;
 const post = async (path, body) => (await fetch("https://api.sarvam.ai" + path, { method: "POST", headers: { "api-subscription-key": key, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(45_000) })).json();
@@ -34,6 +34,22 @@ const SHOP = "We deliver anywhere in India. Send photos here on WhatsApp or uplo
 // [message, numbers the answer needs, questions left for the owner]
 const SEVERAL = [[MIXED[0][0], ["12", "5"], 0], ["Ahmedabad ma delivery thase? COD chale?", [], 1], ["Rajkot mokljo. ketla divas lagse ane delivery charge ketlo?", ["5", "80"], 0], ["Need by Friday in Mumbai. How many photos?", ["12"], 0], ["photo kaha bheju? aur gift wrap hota hai kya?", [], 1], ["Ahmedama delivery thy jase? Photos sema share krvana?", [], 0], ["order cancel thai sake?", [], 0], ["advance ketlo aapvano?", [], 0]];
 
+// They already ordered a magazine. Is this something else? [message, new order being discussed, yes or no]
+const APART = [["I also want to order a mystery box", null, 1], ["mare ek photo mug pan joie che", null, 1], ["one more magazine for my sister, different photos", null, 1], ["मुझे एक मिस्ट्री बॉक्स भी चाहिए", null, 1], ["make it 2 instead of 1", null, 0], ["cover photo badal do", null, 0], ["address change karna hai, Surat bhejna", null, 0], ["add 2 more pages", null, 0], ["naam ma Vihaan lakhjo", null, 0], ["2", "mystery box", 1], ["same address", "mystery box", 1], ["haan, 5 jan tak", "mystery box", 1], ["magazine ma naam badli nakhjo", "mystery box", 0], ["pehle wale order mein photo badal do", "mystery box", 0]];
+
+// Different dates or addresses. [message, what each order should have, or null when it's one order]
+const GOODS = ["Acrylic keychain", "Printed mug", "Mystery box"].map((name) => ({ name, needs: null })), NOW = new Date("2026-12-25T10:00:00+05:30");
+const SPLITS = [
+  ["20 mugs by 5 January and 10 keychains by 20 January, both to Rajkot", ["10 0 2027-01-20 rajkot", "20 1 2027-01-05 rajkot"]],
+  ["5 mugs to Pune and 5 mugs to Surat, by 10 January", ["5 1 2027-01-10 pune", "5 1 2027-01-10 surat"]],
+  ["5 mug 3 jan sudhi joie che ane 2 mystery box 15 jan sudhi, Rajkot", ["2 2 2027-01-15 rajkot", "5 1 2027-01-03 rajkot"]],
+  ["10 keychains, 4 Ahmedabad bhejna baaki 6 Mumbai, 8 jan tak", ["4 0 2027-01-08 ahmedabad", "6 0 2027-01-08 mumbai"]],
+  ["20 mugs, 10 keychains and 1 mystery box by 10 January to Rajkot", null], ["20 mugs by 5 January to Rajkot\nCustomer: sorry, 10 January please", null],
+  ["10 mugs to Pune by 8 jan\nCustomer: nahi Surat bhejna", null], ["10 mugs, 5 red and 5 blue, by Monday to Pune", null],
+];
+const QUOTED = ["20 × Printed mug, 5 January, Rajkot", "10 × Acrylic keychain, 20 January, Surat"];
+const WHICH = [["yes", "all"], ["haan sab confirm karo", "all"], ["haa barabar che, banne kari do", "all"], ["ok only the mugs", "order_1"], ["bas Surat valo order confirm karo", "order_2"]];
+
 const started = Date.now();
 for (const [t, want] of SECRETS) mark("card and ID detection", hasSecret(t) === want, t);
 await Promise.all([
@@ -43,6 +59,24 @@ await Promise.all([
     const got = m.picked.map((p) => [p.at + 1, p.quantity]).sort((a, b) => a[0] - b[0]);
     const ok = want ? JSON.stringify(got) === JSON.stringify(want) : got.some(([i, q]) => i === 3 && q === 2) && !got.some(([, q]) => q >= 10);
     mark("matching", !!o && ok && (needs === null || JSON.stringify([...m.needs].sort()) === JSON.stringify([...needs].sort())) && (other ? m.other.length > 0 : true), `${t} -> ${JSON.stringify({ got, needs: m.needs, other: m.other })}`);
+  }),
+  ...APART.map(async ([t, now, want]) => {
+    const v = (await post("/v2/systemone", decisionRequest("How many do you need? On which date?", t, INTENTS, { agreed: "1 × Custom Photo Magazine, 12 pages", now }))).answers?.separate?.noul;
+    mark("new order or old one", want ? v >= 0.9 : v < 0.5, `${t} -> ${v?.toFixed(2)}`);
+  }),
+  ...SPLITS.map(async ([t, want]) => {
+    const body = `[Friday, 25 December 2026] Customer: ${t}`, v = (await post("/v2/systemone", apartRequest(body))).answers?.apart?.noul;
+    // Between 0.25 and 0.7 the pieces decide, so a single order must stay below 0.7.
+    mark("one order or several", want ? v >= 0.25 : v < 0.7, `${t} -> ${v?.toFixed(2)}`);
+    if (!want) return;
+    const whole = (async () => cleanMatch((await chat(matchRequest(body, GOODS))) ?? (await chat(matchRequest(body, GOODS, true))) ?? {}, GOODS).picked)();
+    const pieces = await agreedSplit(async (quick) => ((await chat(splitRequest(body, GOODS, NOW, quick)))?.orders ?? []).map((p) => ({ ...cleanMatch(p, GOODS), details: p.details, due: p.due, address: p.address })), async (p) => adds(p, await whole));
+    const got = pieces?.map((p) => `${p.picked.map((x) => `${x.quantity} ${x.at}`).join("+")} ${p.due} ${p.address?.toLowerCase()}`).sort();
+    mark(pieces ? "split into the right orders" : "split left to the owner", !pieces || JSON.stringify(got) === JSON.stringify(want), `${t} -> ${JSON.stringify(got)}`);
+  }),
+  ...WHICH.map(async ([t, want]) => {
+    const a = (await post("/v2/systemone", decisionRequest("Here are the prices for your 2 orders. Please reply yes to confirm all of them.", t, INTENTS, { agreed: null, now: QUOTED.join("; "), open: QUOTED }))).answers?.which;
+    mark("which order they say yes to", a?.choice === want && a.confidence >= 0.6, `${t} -> ${a?.choice} ${a?.confidence?.toFixed(2)}`);
   }),
   ...SAYS.map(async ([want, t]) => {
     const a = (await post("/v2/systemone", decisionRequest("Total: Rs 4,999. Shall we go ahead?", t, INTENTS))).answers;

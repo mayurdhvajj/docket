@@ -24,7 +24,7 @@ export const demoOn = () => hasAi();
 type Result<T> = ({ ok: true } & T) | { ok: false; status: number; error: string };
 const fail = (status: number, error: string) => ({ ok: false as const, status, error });
 
-const RULES: Rules = { minMargin: 25, maxDiscount: 10, advance: 50, approveAbove: 10_000, prepDays: 3, delivery: 100, overhead: 150, upi: "" };
+const RULES: Rules = { minMargin: 25, maxDiscount: 10, advance: 50, approveAbove: 10_000, prepDays: 3, delivery: 100, overhead: 150, upi: "", voice: true };
 const ABOUT = "We deliver anywhere in India by courier.\nOpen 10 am to 8 pm, closed on Sundays.\nMugs are dishwasher safe. T-shirts are 180 GSM.\nIf a print is wrong, we make it again for free within 7 days.";
 const ITEMS = [
   { name: "Printed mug", price: 240, cost: 120, prep: 2 },

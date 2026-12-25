@@ -77,7 +77,7 @@ export function Features({ page }: { page?: boolean }) {
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
     { g: "Reading the chat", items: [
-      { t: "AI inbox", d: "WhatsApp chats and voice notes in one place. Docket works out what each message is: a new enquiry, a question, a yes, a payment claim or a complaint.", soon: "Instagram, email, website forms and PDFs." },
+      { t: "AI inbox", d: "WhatsApp chats and voice notes in one place. Docket works out what each message is: a new enquiry, a question, a yes, a payment claim or a complaint. A voice note gets a voice note back.", soon: "Instagram, email, website forms and PDFs." },
       { t: "Conversation to live order", d: "The order fills in and updates as the chat changes over days, with a history of what changed.", soon: "Flags when a new request conflicts with an old one." },
       { t: "Smart detail collection", d: "Knows which products need a photo, names or a logo, and asks only for what's missing." },
     ] },

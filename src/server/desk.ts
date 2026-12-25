@@ -25,6 +25,7 @@ export async function setRules(business: string, input: Record<string, unknown>)
     rules[k] = v as number;
   }
   rules.upi = typeof input.upi === "string" ? input.upi.trim() : "";
+  rules.voice = input.voice !== false;
   if (rules.upi && !validUpi(rules.upi)) return "That UPI ID doesn't look right. It should be like name@bank.";
   await (await getDb()).query("UPDATE businesses SET rules = ? WHERE id = ?", [JSON.stringify(rules), business]);
   return null;

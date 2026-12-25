@@ -5,7 +5,7 @@ import "server-only";
 import { MAX_TEXT, WINDOW_MS, type ConversationItem, type MessageItem, type Thread } from "@/lib/inbox";
 import type { Draft } from "@/lib/desk";
 import { getSettings } from "./desk";
-import { openOrder } from "./orders";
+import { openOrders } from "./orders";
 import { historyOf, latestQuote, tasksFor } from "./quotes";
 import { getDb } from "./sql";
 import { fillTemplate, listTemplates, sendTemplate, sendText, WhatsAppError } from "./whatsapp";
@@ -56,13 +56,18 @@ export async function getThread(business: string, id: string): Promise<Thread | 
   );
   const messages = rows.reverse().map(({ wamid, status, status_error, media_id, ...m }): MessageItem => ({
     ...m,
-    media: !!media_id,
+    media: m.direction === "in" && !!media_id,
+    voice: m.direction === "out" && media_id === "voice",
     error: m.error ?? status_error,
     status: m.direction === "in" ? "" : (status ?? (wamid ? "accepted" : m.error ? "failed" : Date.now() - Date.parse(m.at) > 60_000 ? "unknown" : "sending")),
   }));
-  const [closes, order, { mode, rules }, history] = await Promise.all([closesAt(id), openOrder(business, id), getSettings(business), historyOf(business, id)]);
-  const [quote, tasks] = order ? await Promise.all([latestQuote(business, order.id), tasksFor(business, order.id)]) : [null, []];
-  return { id: c.id, name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off", mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, history, advance: order?.total ? Math.ceil((order.total * rules.advance) / 100) : 0 };
+  const [closes, open, { mode, rules }, history] = await Promise.all([closesAt(id), openOrders(business, id), getSettings(business), historyOf(business, id)]);
+  const orders = await Promise.all(open.map(async (order) => {
+    const [quote, tasks] = await Promise.all([latestQuote(business, order.id), tasksFor(business, order.id)]);
+    return { order, quote, tasks, advance: order.total ? Math.ceil((order.total * rules.advance) / 100) : 0 };
+  }));
+  const { order, quote, tasks, advance } = orders[0] ?? { order: null, quote: null, tasks: [], advance: 0 };
+  return { id: c.id, name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off", mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, orders, history, advance };
 }
 
 /** Marks everything up to the newest message the person has actually seen. */

@@ -100,7 +100,7 @@ function Builder({ x, rules, today, onChange, onStart }: { x: QuoteCard; rules: 
             </tbody>
           </table>
         </div>
-        {draft && <div className="mt-5"><h3 className="text-[13.5px] font-semibold">What {order.customer} will get</h3><p className="mt-2 max-w-md whitespace-pre-wrap rounded-2xl rounded-br-md bg-wa px-3.5 py-2.5 text-[14.5px] leading-snug [overflow-wrap:anywhere]">{draft.text}</p></div>}
+        {draft && <div className="mt-5"><h3 className="text-[13.5px] font-semibold">What {order.customer} will get</h3>{!!draft.also?.length && <p className="mt-0.5 text-[13.5px] text-ink-3">One message for all {draft.also.length + 1} of their quotes. Sending it sends them all.</p>}<p className="mt-2 max-w-md whitespace-pre-wrap rounded-2xl rounded-br-md bg-wa px-3.5 py-2.5 text-[14.5px] leading-snug [overflow-wrap:anywhere]">{draft.text}</p></div>}
       </section>
       <div className="space-y-4">
         <section className={cx(panel, "p-4")}>

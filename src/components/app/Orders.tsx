@@ -23,7 +23,7 @@ const filter = "h-9 rounded-lg border border-line bg-surface px-2.5 text-[13.5px
 export function Orders({ business, initial, today }: { business: string; initial: OrderCard[]; /** yyyy-mm-dd in India */ today: string }) {
   const [orders, setOrders] = useState(initial);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState<{ text: string; chat: string } | null>(null);
+  const [error, setError] = useState<{ text: string; chat: string; number: number } | null>(null);
   const [saving, setSaving] = useState<string[]>([]);
   const [held, setHeld] = useState<string | null>(null);
   const [when, setWhen] = useState<"any" | "week" | "late">("any");
@@ -43,7 +43,7 @@ export function Orders({ business, initial, today }: { business: string; initial
     setSaving((x) => [...x, o.id]);
     const put = (s: Stage) => setOrders((all) => all.map((x) => (x.id === o.id ? { ...x, status: s } : x)));
     put(status);
-    try { await api(`/api/orders/${o.id}`, "PATCH", { status }); } catch (e) { put(o.status); setError({ text: `${o.customer}, #${o.number}: ${(e as Error).message}`, chat: o.conversation_id }); }
+    try { await api(`/api/orders/${o.id}`, "PATCH", { status }); } catch (e) { put(o.status); setError({ text: `${o.customer}, #${o.number}: ${(e as Error).message}`, chat: o.conversation_id, number: o.number }); }
     setSaving((x) => x.filter((id) => id !== o.id));
     busy.current--;
     await load();
@@ -66,7 +66,7 @@ export function Orders({ business, initial, today }: { business: string; initial
           <select aria-label="Payment" value={money} onChange={(e) => setMoney(e.target.value as typeof money)} className={filter}><option value="all">All payments</option><option value="due">Money due</option><option value="paid">Fully paid</option></select>
           <p className="ml-auto text-[13.5px] text-ink-3">Pipeline value <b className="font-semibold text-ink">{inr(value)}</b></p>
         </div>
-        {error && <p role="alert" className="mx-4 mt-3 rounded-xl bg-bad-soft px-4 py-2.5 text-[14.5px] text-bad md:mx-6">{error.text} <Link href={`/inbox?c=${error.chat}&order=1`} className="font-medium underline underline-offset-4">Open the order</Link></p>}
+        {error && <p role="alert" className="mx-4 mt-3 rounded-xl bg-bad-soft px-4 py-2.5 text-[14.5px] text-bad md:mx-6">{error.text} <Link href={`/inbox?c=${error.chat}&order=1&o=${error.number}`} className="font-medium underline underline-offset-4">Open the order</Link></p>}
         {!orders.length && <p className="px-4 pt-4 text-[15px] text-ink-2 md:px-6">No orders yet. Press New order to add one from a chat, or choose a mode in Rules &amp; automation and Docket fills them in from new messages.</p>}
         <DndContext
           id="orders" sensors={sensors} collisionDetection={under}
@@ -133,7 +133,7 @@ function Card({ o, today, saving, onMove }: { o: OrderCard; today: string; savin
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: o.id, disabled: saving });
   return (
     <li ref={setNodeRef} {...listeners} data-order={o.number} className={cx("relative cursor-grab touch-manipulation select-none rounded-xl border bg-surface p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-[0_2px_8px_rgb(0_0_0/0.08)]", tagOf(o, today)?.tone === "bad" ? "border-bad/40" : "border-line", isDragging && "opacity-40", saving && "opacity-70")}>
-      <Face o={o} today={today} saving={saving} href={`/inbox?c=${o.conversation_id}`} />
+      <Face o={o} today={today} saving={saving} href={`/inbox?c=${o.conversation_id}&o=${o.number}`} />
       <span className="absolute right-1.5 top-1.5 z-10 flex items-center">
         <ChannelBadge ch="whatsapp" size={17} />
         {/* The same move without dragging, for keyboards and screen readers. Also the way to cancel. */}

@@ -30,10 +30,15 @@ export async function allowAi(business: string) {
 
 /* ---------- orders ---------- */
 
-export async function openOrder(business: string, conversation: string): Promise<Order | null> {
-  const [o] = await (await getDb()).query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? AND o.closed_at IS NULL`, [conversation, business]);
-  return o ?? null;
+/** Still being discussed. Anything later in the list of stages is agreed. */
+export const isEnquiry = (o: { status: Stage }) => o.status === "new" || o.status === "quoted";
+/** This customer's open orders. Those being discussed come first, then the newest. */
+export async function openOrders(business: string, conversation: string): Promise<Order[]> {
+  const all = await (await getDb()).query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? AND o.closed_at IS NULL ORDER BY o.number DESC LIMIT 20`, [conversation, business]);
+  return [...all.filter(isEnquiry).reverse(), ...all.filter((o) => !isEnquiry(o))];
 }
+/** The order this chat is about now. */
+export const openOrder = async (business: string, conversation: string): Promise<Order | null> => (await openOrders(business, conversation))[0] ?? null;
 
 export async function listOrders(business: string): Promise<OrderCard[]> {
   return (await getDb()).query<OrderCard>(
@@ -53,44 +58,54 @@ export async function listQuotes(business: string): Promise<QuoteCard[]> {
   ]);
   return orders.filter((o) => !isClosed(o.status) && (o.status === "new" || quotes.has(o.id))).map((order) => {
     const quote = quotes.get(order.id) ?? null, raw = chats.find((c) => c.id === order.conversation_id)?.draft, draft = raw ? (JSON.parse(raw) as Draft) : null;
-    return { order, quote, draft: draft && quote && draft.action === "quote" && draft.quote === quote.id ? draft : null };
+    return { order, quote, draft: draft && quote && draft.action === "quote" && [draft.quote, ...(draft.also ?? [])].includes(quote.id) ? draft : null };
   });
 }
 
 const values = (f: OrderFields) => [f.product, f.quantity, f.details, f.due, f.budget, f.address];
 
-/** Adds an order with the business's next number. Returns false if this customer already has one open. */
-async function add(business: string, conversation: string, f: OrderFields, extra: { total?: number | null; upto?: string | null; edited: 0 | 1 }) {
+/** The next free place among the orders this customer is discussing. */
+const nextPart = async (business: string, conversation: string) => Number((await (await getDb()).query<{ n: number | string | null }>("SELECT MAX(COALESCE(part, 0)) AS n FROM orders WHERE conversation_id = ? AND business_id = ? AND closed_at IS NULL AND status IN ('new', 'quoted')", [conversation, business]))[0]?.n ?? -1) + 1;
+
+/** Adds an order with the business's next number. Unless it's `another` one, returns null if this customer is already discussing an order. */
+async function add(business: string, conversation: string, f: OrderFields, extra: { total?: number | null; upto?: string | null; since?: string | null; another?: boolean; edited: 0 | 1 }) {
   const db = await getDb();
   // Two orders added at once can pick the same number, so the loser picks again.
   for (let i = 0; i < 10; i++) {
-    if (await openOrder(business, conversation)) return false;
+    const part = await nextPart(business, conversation);
+    if (part && !extra.another) return null;
     const [{ n }] = await db.query<{ n: number | string | null }>("SELECT MAX(number) AS n FROM orders WHERE business_id = ?", [business]);
     const at = now();
     const added = await db.query(
-      `INSERT INTO orders (id, business_id, conversation_id, number, status, product, quantity, details, due, budget, address, total, read_upto, edited, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
-      [randomUUID(), business, conversation, Number(n ?? 1000) + 1, ...values(f), extra.total ?? null, extra.upto ?? null, extra.edited, at, at],
+      `INSERT INTO orders (id, business_id, conversation_id, number, status, product, quantity, details, due, budget, address, total, read_upto, since, part, edited, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+      [randomUUID(), business, conversation, Number(n ?? 1000) + 1, ...values(f), extra.total ?? null, extra.upto ?? null, extra.since ?? null, part, extra.edited, at, at],
     );
-    if (added.length) return true;
+    if (added.length) return Number(n ?? 1000) + 1;
   }
   throw new Error("order was not saved");
 }
 
-/** Saves what the owner entered. From then on AI leaves the order alone. */
-export async function saveOrder(business: string, conversation: string, f: OrderFields, total: number | null) {
-  const db = await getDb(), before = await openOrder(business, conversation);
-  if (!before && (await add(business, conversation, f, { total, edited: 1 }))) return note(business, conversation, "you", "Added the order");
+/** Saves what the owner entered, in the order with this id, or in a new one if it's null. From then on AI leaves it alone. */
+export async function saveOrder(business: string, conversation: string, id: string | null, f: OrderFields, total: number | null): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const db = await getDb(), all = await openOrders(business, conversation), before = all.find((o) => o.id === id);
+  if (!before) {
+    if (id) return { ok: false, status: 409, error: "This order has been delivered or cancelled. Reload the page." };
+    const number = await add(business, conversation, f, { total, another: true, edited: 1 });
+    await note(business, conversation, "you", `Added order #${number}`);
+    return { ok: true };
+  }
   // The customer holds a quote for something else now, so it no longer counts.
-  if (before?.status === "quoted" && (total !== before.total || f.quantity !== before.quantity || f.product !== before.product || f.due !== before.due)) {
+  if (before.status === "quoted" && (total !== before.total || f.quantity !== before.quantity || f.product !== before.product || f.due !== before.due)) {
     await db.query("UPDATE quotes SET status = 'replaced' WHERE order_id = ? AND business_id = ? AND status IN ('sent', 'draft')", [before.id, business]);
     await db.query("UPDATE orders SET status = 'new' WHERE id = ? AND business_id = ? AND status = 'quoted'", [before.id, business]);
   }
-  if (before) await noteChanges(business, conversation, "you", before, f);
+  await noteChanges(business, conversation, "you", before, f);
   await db.query(
-    "UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, total = ?, edited = 1, updated_at = ? WHERE conversation_id = ? AND business_id = ? AND closed_at IS NULL",
-    [...values(f), total, now(), conversation, business],
+    "UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, total = ?, edited = 1, updated_at = ? WHERE id = ? AND business_id = ? AND closed_at IS NULL",
+    [...values(f), total, now(), before.id, business],
   );
+  return { ok: true };
 }
 
 const shown = (v: string | number | null) => (v === null ? "nothing" : String(v).slice(0, 80));
@@ -102,11 +117,20 @@ async function noteChanges(business: string, conversation: string, who: "you" | 
   return said.length > 0 || (b.details !== null && a.details !== b.details);
 }
 
-/** Saves what AI read, unless the owner has edited the order or a newer reading is already there. */
-export async function saveReading(business: string, conversation: string, r: Reading & { upto: string }): Promise<{ order: Order | null; changed: boolean }> {
-  const before = await openOrder(business, conversation);
+/**
+ * Saves what AI read, unless the owner has edited the order or a newer reading is already there.
+ * `since` starts another order for someone who already has an agreed one: the time of the first message about it.
+ */
+export async function saveReading(business: string, conversation: string, found: Reading & { upto: string }, since: string | null = null): Promise<{ order: Order | null; changed: boolean }> {
+  const all = await openOrders(business, conversation), before = all.find(isEnquiry);
+  // A second order goes to the same place unless they say otherwise. The quote shows the address, so they can correct it.
+  const r = { ...found, address: found.address ?? all.find((o) => !isEnquiry(o) && o.address)?.address ?? null };
   let changed = false;
-  if (!before && r.isOrder) changed = (await add(business, conversation, r, { upto: r.upto, edited: 0 })) === true;
+  if (!before && r.isOrder) {
+    const number = await add(business, conversation, r, { upto: r.upto, since, edited: 0 });
+    if (number && since) await note(business, conversation, "customer", `Started another order, #${number}`);
+    changed = !!number;
+  }
   else if (before) {
     const saved = await (await getDb()).query(
       `UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, read_upto = ?, updated_at = ?
@@ -116,6 +140,39 @@ export async function saveReading(business: string, conversation: string, r: Rea
     if (saved.length) changed = await noteChanges(business, conversation, "customer", before, r);
   }
   return { order: await openOrder(business, conversation), changed };
+}
+
+/** Every order made from the same messages as this one, whatever its stage. */
+export async function madeTogether(business: string, conversation: string, o: Order): Promise<Order[]> {
+  const db = await getDb();
+  const all = await db.query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? AND o.since = (SELECT since FROM orders WHERE id = ?) ORDER BY o.number`, [conversation, business, o.id]);
+  return all.length ? all : [o];
+}
+/**
+ * Saves a message that was split into several orders. `order` is the existing order it belongs to, or null for a new one.
+ * Returns null, with nothing changed, if the owner or another message got there first.
+ */
+export async function saveParts(business: string, conversation: string, parts: { fields: OrderFields; order: Order | null }[], since: string, upto: string): Promise<{ order: Order; changed: boolean }[] | null> {
+  const db = await getDb(), ids: { id: string | null; number: number | null; changed: boolean }[] = [];
+  const current = await openOrders(business, conversation);
+  if (parts.some((p) => p.order && !current.some((o) => o.id === p.order!.id && isEnquiry(o) && !o.edited)) || current.filter(isEnquiry).some((o) => !parts.some((p) => p.order?.id === o.id))) return null;
+  for (const { fields, order } of parts) {
+    if (order) {
+      await db.query(
+        `UPDATE orders SET product = ?, quantity = ?, details = ?, due = ?, budget = ?, address = ?, read_upto = ?, since = COALESCE(since, ?), updated_at = ?
+         WHERE id = ? AND business_id = ? AND status IN ('new', 'quoted') AND edited = 0 AND COALESCE(read_upto, '') <= ?`,
+        [...values(fields), upto, since, now(), order.id, business, upto],
+      );
+      ids.push({ id: order.id, number: null, changed: await noteChanges(business, conversation, "customer", order, fields) });
+    } else {
+      const number = await add(business, conversation, fields, { upto, since, another: true, edited: 0 });
+      await note(business, conversation, "customer", `Started order #${number}`);
+      ids.push({ id: null, number, changed: true });
+    }
+  }
+  const after = await openOrders(business, conversation);
+  const found = ids.map((x) => ({ order: after.find((o) => o.id === x.id || o.number === x.number)!, changed: x.changed }));
+  return found.every((x) => x.order) ? found : null;
 }
 
 /** Money the owner has checked and entered. A customer saying "paid" never gets here. */
@@ -132,10 +189,8 @@ export async function moveOrder(business: string, id: string, to: Stage): Promis
   const [o] = await db.query<Order & { closed_at: string | null }>(`SELECT ${COLS}, o.closed_at FROM orders o WHERE o.id = ? AND o.business_id = ?`, [id, business]);
   if (!o) return { ok: false, status: 404, error: "That order wasn't found." };
   if (!NOT_SOLD.includes(to) && !o.total) return { ok: false, status: 409, error: "Set the price in the order first." };
-  if (o.closed_at && !isClosed(to)) {
-    const other = await openOrder(business, o.conversation_id);
-    if (other) return { ok: false, status: 409, error: `This customer already has order #${other.number} open.` };
-  }
+  // Coming back to be discussed again, next to any others.
+  if (isEnquiry({ status: to }) && (o.closed_at || !isEnquiry(o))) await db.query("UPDATE orders SET part = ? WHERE id = ? AND business_id = ?", [await nextPart(business, o.conversation_id), id, business]);
   const at = now();
   // Confirmed the first time it moves past "new". Moving it back, or cancelling, takes it out of the takings.
   await db.query("UPDATE orders SET status = ?, edited = 1, updated_at = ?, confirmed_at = CASE WHEN ? = 1 THEN COALESCE(confirmed_at, ?) ELSE NULL END, closed_at = ? WHERE id = ? AND business_id = ?", [
@@ -154,15 +209,22 @@ export async function moveOrder(business: string, id: string, to: Stage): Promis
 
 export type Line = { id: string; direction: string; type: string; body: string; transcript: string | null; sent_at: string; received_at: string };
 
-/** The part of the chat that belongs to the current order, with voice notes written out. */
-export async function loadChat(business: string, conversation: string) {
+/** The part of the chat that belongs to one order, or to none yet if `id` is null, with voice notes written out. */
+export async function loadChat(business: string, conversation: string, id: string | null) {
   const db = await getDb();
-  const [closed] = await db.query<{ at: string | null }>("SELECT MAX(closed_at) AS at FROM orders WHERE conversation_id = ? AND business_id = ?", [conversation, business]);
+  const all = await db.query<{ id: string; number: number; since: string | null; created_at: string; confirmed_at: string | null; closed_at: string | null }>("SELECT id, number, since, created_at, confirmed_at, closed_at FROM orders WHERE conversation_id = ? AND business_id = ?", [conversation, business]);
+  const own = all.find((o) => o.id === id);
+  // An order's messages start where the one before it was settled, and end where the next one began.
+  const settled = all.filter((o) => o !== own && (!own || o.number < own.number)).flatMap((o) => [o.confirmed_at, o.closed_at]).filter((t): t is string => !!t && (!own || t <= own.created_at));
+  const from = own?.since ?? settled.sort().at(-1) ?? "";
+  // Orders split from the same messages share their start, so they don't end each other.
+  const start = own?.since ?? own?.created_at ?? "";
+  const to = own ? all.filter((o) => o.number > own.number).map((o) => o.since ?? o.created_at).filter((t) => t > start).sort()[0] : undefined;
   const rows = (
     await db.query<Line>(
       `SELECT id, direction, type, body, transcript, sent_at, received_at FROM messages
-       WHERE conversation_id = ? AND business_id = ? AND error IS NULL AND received_at > ? ORDER BY sent_at DESC, received_at DESC LIMIT 60`,
-      [conversation, business, closed?.at ?? ""],
+       WHERE conversation_id = ? AND business_id = ? AND error IS NULL AND received_at ${own?.since ? ">=" : ">"} ? AND received_at < ? ORDER BY sent_at DESC, received_at DESC LIMIT 60`,
+      [conversation, business, from, to ?? "9999"],
     )
   ).reverse();
   if (!rows.some((r) => r.direction === "in")) throw new AiError("There are no new customer messages to read.");
@@ -172,15 +234,16 @@ export async function loadChat(business: string, conversation: string) {
     const m = await findFile(business, conversation, r.id);
     if (m) r.transcript = await writeOut(m).catch(() => null);
   }));
-  const chat = rows.map((r) => `[${spoken(r.sent_at)}] ${r.direction === "in" ? "Customer" : "Shop"}: ${said(r).slice(0, 2000)}`);
   const typed = rows.findLast((r) => r.direction === "in" && (r.type === "text" || r.transcript));
-  return { rows, chat: chat.join("\n").slice(-24_000), roman: !/[\u0900-\u0d7f]/.test(typed?.transcript || typed?.body || ""), upto: rows.reduce((a, r) => (r.received_at > a ? r.received_at : a), "") };
+  return { rows, chat: written(rows), roman: !/[\u0900-\u0d7f]/.test(typed?.transcript || typed?.body || ""), upto: rows.reduce((a, r) => (r.received_at > a ? r.received_at : a), "") };
 }
+/** Messages as AI sees them, one per line. */
+export const written = (rows: Line[]) => rows.map((r) => `[${spoken(r.sent_at)}] ${r.direction === "in" ? "Customer" : "Shop"}: ${said(r).slice(0, 2000)}`).join("\n").slice(-24_000);
 /** One message as AI sees it. Our own links and payment addresses are left out. */
 export const said = (r: Line) => (r.transcript ? `(voice note) ${r.transcript}` : r.body).replace(/https?:\/\/\S+/g, "").replace(/\S+@\S+/g, "").replace(/\s+/g, " ").trim();
 
-export async function readChat(business: string, conversation: string): Promise<Reading & { upto: string }> {
-  const { chat, upto, rows } = await loadChat(business, conversation);
+export async function readChat(business: string, conversation: string, id: string | null): Promise<Reading & { upto: string }> {
+  const { chat, upto, rows } = await loadChat(business, conversation, id);
   if (rows.some((r) => r.direction === "in" && hasSecret(r.transcript || r.body))) throw new AiError("This chat has a card, ID or one-time code in it, so Docket didn't send it to AI.");
   return { ...(await readOrder(chat, new Date())), upto };
 }

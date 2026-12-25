@@ -41,8 +41,8 @@ async function graph<T>(path: string, body?: unknown): Promise<T> {
   try {
     res = await fetch(`${base()}/${VERSION}/${path}`, {
       method: body ? "POST" : "GET",
-      headers: { authorization: `Bearer ${token()}`, ...(body ? { "content-type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: { authorization: `Bearer ${token()}`, ...(body && !(body instanceof FormData) ? { "content-type": "application/json" } : {}) },
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
@@ -74,6 +74,18 @@ async function send(phoneNumberId: string, r: Recipient, content: object) {
 }
 
 export const sendText = (phoneNumberId: string, r: Recipient, body: string) => send(phoneNumberId, r, { type: "text", text: { body, preview_url: true } });
+
+/** Sends a recording that plays like one made in WhatsApp. It must be mono Opus in an Ogg file. */
+export async function sendVoice(phoneNumberId: string, r: Recipient, audio: Buffer) {
+  if (isDemo(phoneNumberId)) return;
+  const f = new FormData();
+  f.append("messaging_product", "whatsapp");
+  f.append("type", "audio/ogg");
+  f.append("file", new Blob([new Uint8Array(audio)], { type: "audio/ogg" }), "reply.ogg");
+  const { id } = await graph<{ id?: string }>(`${phoneNumberId}/media`, f);
+  if (!id) throw new WhatsAppError("WhatsApp didn't take the recording.");
+  await send(phoneNumberId, r, { type: "audio", audio: { id, voice: true } });
+}
 
 export type Template = { name: string; language: string; body: string; fields: string[]; named: boolean };
 

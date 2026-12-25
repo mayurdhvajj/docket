@@ -1,6 +1,7 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
-import { checks, decide, DEFAULT_RULES, INTENTS, lowest, planTasks, sums, weigh } from "../src/lib/desk.ts";
+import { apart, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { adds, agreedSplit, customerSaid, speakable } from "../src/server/order-prompt.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
 const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110, prep: 3 }; // 5040 + 100, costs 3280
@@ -43,6 +44,15 @@ assert.equal(run({ asks: true, intent: "question", changed: true, missing: ["add
 assert(!run({ asks: true, intent: "accept", sent, stage: "quoted" }).auto); // "yes, but can you…?"
 for (const intent of ["complaint", "cancel", "payment", "person"]) { const p = run({ intent, asks: true }); assert(p.sticky && !p.auto && !p.answer); }
 
+// a customer with an agreed order who wants something else, or talks about the old one
+const k = { intent: "details", care: 0.1, gives: true, separate: 0.97 };
+assert(startsNew(k) && startsNew({ ...k, intent: "other" }) && startsNew({ ...k, care: 0.75 }));
+for (const x of [{ separate: 0.89 }, { care: 0.8 }, { intent: "question", gives: false }, { intent: "accept" }, { intent: "chat" }, { intent: "discount" }, ...["complaint", "cancel", "payment", "person"].map((intent) => ({ intent }))]) assert(!startsNew({ ...k, ...x }), JSON.stringify(x));
+const two = { older: "#1001", separate: 0.97 };
+assert.equal(run({ ...two }).action, "quote"); assert(run({ ...two, care: 0.75 }).auto); assert(run({ ...two, care: 0.8 }).sticky); assert(run({ ...two, photo: true }).reason);
+for (const intent of ["details", "change", "discount", "other"]) assert.match(run({ ...two, separate: 0.2, intent }).reason, /#1001/);
+assert.equal(run({ ...two, separate: 0.2, intent: "question" }).action, "answer");
+
 // discounts stay inside the rules
 assert.deepEqual(run({ budget: 5000 }), { action: "quote", auto: true, reason: null, discount: 140, sticky: false });
 assert.deepEqual(run({ intent: "discount", sent, stage: "quoted" }), { action: "quote", auto: true, reason: null, discount: 504, sticky: false });
@@ -57,13 +67,36 @@ assert.equal(run({ sent, stage: "quoted" }).action, "none"); assert.equal(run({ 
 
 // nothing that Docket sends alone can ever break a rule, over many combinations
 let n = 0;
-for (const mode of ["copilot", "semi", "auto"]) for (const intent of Object.keys(INTENTS)) for (const budget of [null, 1, 4374, 4636, 5000, 9999]) for (const cost of [1, 110, 170, 400]) for (const quantity of [1, 28, 100]) for (const stage of [null, "new", "quoted", "confirmed"]) for (const last of [null, sent]) for (const due of [null, "2026-12-25", "2027-02-01"]) for (const asks of [false, true]) {
-  const lines = [{ ...shirt, cost, quantity }], p = run({ mode, intent, budget, lines, stage, sent: last, due, asks }); n++;
+for (const mode of ["copilot", "semi", "auto"]) for (const intent of Object.keys(INTENTS)) for (const budget of [null, 1, 4374, 4636, 5000, 9999]) for (const cost of [1, 110, 170, 400]) for (const quantity of [1, 28, 100]) for (const stage of [null, "new", "quoted", "confirmed"]) for (const last of [null, sent]) for (const due of [null, "2026-12-25", "2027-02-01"]) for (const asks of [false, true]) for (const separate of [undefined, 0.2, 0.97]) {
+  const lines = [{ ...shirt, cost, quantity }], p = run({ mode, intent, budget, lines, stage, sent: last, due, asks, separate, older: separate && stage !== "confirmed" ? "#1001" : null }); n++;
   if (mode === "copilot") assert(!p.auto || p.action === "none");
   if (mode === "semi") assert(!p.auto || !["quote", "accept"].includes(p.action));
   if (p.auto && p.action === "quote") { assert(checks(lines, rules, p.discount, due, base.today).every((c) => c.ok)); assert(sums(lines, rules, p.discount).total <= rules.approveAbove); }
+  if (separate === 0.2 && stage !== "confirmed" && ["details", "change", "discount"].includes(intent)) assert(!p.auto);
   if (p.auto) assert(!["hold", "paid"].includes(p.action));
 }
+// several orders in one message
+const part = (product, due, address) => ({ product, due, address }), A = part("Mug", "2027-01-05", "Pune"), B = part("Mug", "2027-01-05", "Surat"), C = part("Cake", "2027-01-20", "Pune");
+assert(apart([A, B, C])); assert(!apart([A, { ...B, address: " pune" }]));
+assert.deepEqual([pair([A, B], []), pair([B, A], [A, B]), pair([A, C, B], [A, B]), pair([{ ...C, due: "2027-02-01" }, A], [A, C])], [[null, null], [1, 0], [0, null, 1], [1, 0]]);
+const kinds = [run({}), run({ missing: ["address"] }), run({ intent: "complaint" }), run({ intent: "accept", sent, stage: "quoted" }), run({ sent, stage: "quoted" }), run({ unpriced: ["x"] }), run({ sent, stage: "quoted", changed: true }), run({ due: "2026-12-26" })];
+for (const a of kinds) for (const b of kinds) {
+  const p = together([{ name: "#1", plan: a }, { name: "#2", plan: b }]);
+  if (p.auto) assert(a.auto && b.auto && !a.reason && !b.reason); if (a.sticky || b.sticky) assert(p.sticky);
+  if (p.action === "accept") assert(a.action === "accept" && b.action === "accept"); if (p.action === "quote") assert([a, b].every((x) => !["ask", "hold", "accept"].includes(x.action)));
+}
+assert.equal(together([{ name: "#1", plan: run({ missing: ["address"] }) }, { name: "#2", plan: run({}) }]).action, "ask");
+// a split counts only when it matches the count for the whole chat
+{
+  const P = (...q) => q.map((quantity) => ({ picked: [{ at: 0, quantity }], other: [], needs: [], details: null, due: null, address: null })), ten = async (p) => adds(p, [{ at: 0, quantity: 10 }]);
+  const from = (fast, ...slow) => agreedSplit(async (quick) => (quick ? fast : slow.shift() ?? []), ten);
+  assert.deepEqual([await from(P(4, 6), []), await from(P(4, 5), P(4, 6)), await from([], [], P(4, 6))], [P(4, 6), P(4, 6), P(4, 6)]);
+  assert.equal(await from(P(4, 5), P(4, 5), P(4, 5)), null); assert.equal(await from([], []), null);
+  assert(!adds(P(5), [{ at: 1, quantity: 5 }])); assert(!adds(P(5), []));
+  assert(!customerSaid(4900, "send 5 more", "Total: ₹4,900")); assert(customerSaid(4900, "my budget is 4,900", "Total: ₹4,900"));
+}
+// what a voice reply reads out
+assert.equal(speakable("Order #1005\n5 × Printed mug: ₹1,200\nDiscount: −₹50\n\nUPI: a@bank\nhttps://x.example/q/abc"), "Order 1005. 5 Printed mug: ₹1,200. Discount: minus ₹50."); assert.equal(speakable("https://x.example"), null); assert.equal(speakable("x".repeat(901)), null);
 const t = planTasks("2027-01-05", "2026-12-25", 6);
 assert.deepEqual(t.map((x) => x.due), ["2026-12-30", "2027-01-02", "2027-01-04", "2027-01-05"]);
 assert(planTasks("2026-12-26", "2026-12-25", 6).every((x) => x.due >= "2026-12-25"));

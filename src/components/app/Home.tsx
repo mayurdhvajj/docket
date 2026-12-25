@@ -101,7 +101,7 @@ export function Home({ business, initial, now, mode: start, canAi }: { business:
                   const pct = d.status === "ready" ? 100 : d.tasks ? (d.tasks_done / d.tasks) * 100 : 0;
                   return (
                     <li key={d.id}>
-                      <Link href={chat(d.conversation_id)} className="block rounded-xl border border-line-2 bg-bg p-3 transition-colors hover:border-ink/25">
+                      <Link href={`${chat(d.conversation_id)}&o=${d.number}`} className="block rounded-xl border border-line-2 bg-bg p-3 transition-colors hover:border-ink/25">
                         <span className="flex items-center justify-between gap-2 text-[13px] text-ink-3"><span>#{d.number}, <span suppressHydrationWarning>{dueDay(d.due!)}</span></span><Tag tone={d.status === "ready" ? "ok" : d.status === "confirmed" ? "warn" : "neutral"}>{d.status === "confirmed" ? "Not started" : STAGE_LABEL[d.status]}</Tag></span>
                         <b className="mt-1.5 block truncate text-[14.5px] font-semibold">{d.customer}</b>
                         <span className="block truncate text-[13.5px] text-ink-3">{summary(d)}</span>

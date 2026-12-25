@@ -79,8 +79,9 @@ const SCHEMA = [
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, confirmed_at TEXT, closed_at TEXT,
     UNIQUE (business_id, number)
   )`,
-  // A customer has one open order at a time. The next one starts after it is delivered or cancelled.
-  `CREATE UNIQUE INDEX IF NOT EXISTS orders_open ON orders (conversation_id) WHERE closed_at IS NULL`,
+  // An earlier version allowed one open order per customer.
+  `DROP INDEX IF EXISTS orders_open`,
+  `CREATE INDEX IF NOT EXISTS orders_conversation ON orders (conversation_id)`,
   `CREATE TABLE IF NOT EXISTS catalogue (
     id TEXT PRIMARY KEY, business_id TEXT NOT NULL REFERENCES businesses (id), name TEXT NOT NULL,
     price INTEGER NOT NULL, cost INTEGER NOT NULL, prep INTEGER, needs TEXT, available INTEGER NOT NULL, created_at TEXT NOT NULL,
@@ -120,7 +121,11 @@ const ADDED: [table: string, column: string][] = [
   ["conversations", "draft TEXT"],
   ["messages", "by_ai INTEGER"],
   ["orders", "paid INTEGER"],
+  ["orders", "since TEXT"], // when the messages about this order start, if it began while another was still open. Orders split from one message share it
+  ["orders", "part INTEGER"], // tells apart the orders one customer is discussing at the same time, from 0
 ];
+// Needs the columns above. Stops two servers from adding the same enquiry twice.
+const LAST = `CREATE UNIQUE INDEX IF NOT EXISTS orders_part ON orders (conversation_id, COALESCE(part, 0)) WHERE closed_at IS NULL AND status IN ('new', 'quoted')`;
 
 function postgres(url: string): Db {
   const u = new URL(url);
@@ -171,11 +176,12 @@ export function getDb(): Promise<Db> {
     if (db.kind === "postgres") {
       // Sent together, so a new server makes one trip to the database and either everything is created or nothing is.
       // The lock makes servers that start at the same moment take turns.
-      await db.query(["SELECT pg_advisory_xact_lock(7301)", ...SCHEMA, ...ADDED.map(([table, col]) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`)].join(";\n"));
+      await db.query(["SELECT pg_advisory_xact_lock(7301)", ...SCHEMA, ...ADDED.map(([table, col]) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`), LAST].join(";\n"));
       return db;
     }
     for (const s of SCHEMA) await db.query(s);
     for (const [table, col] of ADDED) await db.query(`ALTER TABLE ${table} ADD COLUMN ${col}`).catch(() => {}); // already there
+    await db.query(LAST);
     return db;
   })();
   ready.catch(() => (ready = undefined)); // try again on the next request

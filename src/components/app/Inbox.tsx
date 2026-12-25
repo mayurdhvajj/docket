@@ -11,6 +11,7 @@ import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, t
 import { MODES, type Draft } from "@/lib/desk";
 import { LANGUAGES, missing, type Language } from "@/lib/orders";
 import { act as button, Avatar } from "./bits";
+import { Dictate, joined } from "./Dictate";
 import { OrderPanel } from "./OrderPanel";
 import { Shell } from "./Shell";
 
@@ -123,7 +124,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
   useEffect(() => {
     if (atEnd.current) box.current?.scrollTo(0, box.current.scrollHeight);
   }, [last]);
-  const [adding] = useState(showOrder);
+  const [adding] = useState(showOrder), start = Number(useSearchParams().get("o")) || undefined;
 
   const [pausing, setPausing] = useState(false);
   async function pause() {
@@ -155,7 +156,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
               <Bubble m={m} chat={id} ai={thread.ai} onChange={load} />
             </li>
           ))}
-          {thread?.draft && <li className="mt-2 w-full self-end sm:w-[85%]"><Waiting key={thread.draft.at} id={id} draft={thread.draft} free={free} margin={thread.draft.action === "quote" && thread.quote?.id === thread.draft.quote ? ((thread.quote.total - thread.quote.cost) / thread.quote.total) * 100 : undefined} onDone={sent} /></li>}
+          {thread?.draft && <li className="mt-2 w-full self-end sm:w-[85%]"><Waiting key={thread.draft.at} id={id} draft={thread.draft} free={free} margin={marginOf(thread)} onDone={sent} /></li>}
         </ol>
       </div>
       {error && <p role="alert" className="shrink-0 bg-bad-soft px-4 py-2 text-[14px] text-bad md:px-6">{error}</p>}
@@ -169,7 +170,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
     </div>
     {thread && (
       <aside aria-label="Order" className={cx("h-full w-full shrink-0 border-line bg-surface xl:block xl:w-[320px] xl:border-l", !showOrder && "hidden")}>
-        <OrderPanel chat={id} thread={thread} adding={adding} onClose={() => setShowOrder(false)} onSaved={load} />
+        <OrderPanel key={start} chat={id} thread={thread} adding={adding} start={start} onClose={() => setShowOrder(false)} onSaved={load} />
       </aside>
     )}
     </div>
@@ -184,6 +185,13 @@ function suggestion(t: Thread) {
   if (o.status === "new" && missing(o).length) return `Hello! To send you a price, we still need your ${missing(o).join(" and ")}.`;
   if (o.status === "confirmed" && t.advance > o.paid) return "Hello! A small reminder about the advance, so we can start on your order.";
   return null;
+}
+
+/** What the owner keeps from every quote in the waiting message. */
+function marginOf({ draft, orders }: Thread) {
+  const all = draft?.action === "quote" ? orders.flatMap((f) => (f.quote && [draft.quote, ...(draft.also ?? [])].includes(f.quote.id) ? [f.quote] : [])) : [];
+  const total = all.reduce((a, q) => a + q.total, 0);
+  return total ? (1 - all.reduce((a, q) => a + q.cost, 0) / total) * 100 : undefined;
 }
 
 /** A message Docket wrote but wants the owner to decide on. */
@@ -205,7 +213,7 @@ export function Waiting({ id, draft, free, margin, onDone }: { id: string; draft
     <section aria-label="Waiting for you" className="mb-3 rounded-2xl border-2 border-dashed border-accent/50 bg-surface p-3.5">
       <p className="flex justify-between gap-3 text-[13.5px] font-medium leading-snug text-accent-ink"><span>{draft.reason ?? (draft.action === "quote" ? "Quote ready. Check it, then send" : "Reply ready. Check it, then send")}</span>{margin !== undefined && <span className="shrink-0 font-normal text-ink-3">margin {margin.toFixed(1)}%</span>}</p>
       {draft.text && <textarea ref={box} aria-label="Message to send" value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} className="field-sizing-content mt-2 block max-h-48 min-h-11 w-full resize-none rounded-lg border border-transparent bg-transparent px-1 py-1 text-[15px] leading-snug hover:border-line focus:border-line focus:bg-bg" />}
-      {draft.action === "accept" && <p className="mt-1.5 text-[13.5px] text-ink-2">Sending this also confirms the order.</p>}
+      {draft.action === "accept" && <p className="mt-1.5 text-[13.5px] text-ink-2">Sending this also confirms the {draft.also?.length ? "orders" : "order"}.</p>}
       {error && <p role="alert" className="mt-1.5 text-[14px] text-bad">{error}</p>}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(button.base, button.accent)}>{busy === "send" ? <Working>Sending…</Working> : <><Check size={15} aria-hidden />Approve &amp; send</>}</button>}
@@ -277,6 +285,7 @@ function Bubble({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: b
       {out && !!m.by_ai && <p className="mb-0.5 text-[12.5px] font-medium text-ok">Sent by Docket</p>}
       {m.media && <Media m={m} chat={chat} ai={ai} onChange={onChange} />}
       {caption && <p className="whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]">{caption}</p>}
+      {m.voice && <div className="mt-2 border-t border-ink/10 pt-2"><p className="mb-1 text-[12.5px] text-ink-3">Also sent as a voice note</p><audio controls preload="none" src={`/api/inbox/${chat}/files/${m.id}`} className="h-10 w-64 max-w-full" /></div>}
       <p className="mt-1 flex items-center justify-end gap-1 text-[12.5px] text-ink-3">
         <time dateTime={m.at}>{time(m.at)}</time>
         {out && <span className={cx("flex items-center gap-1", tone)}><Icon size={14} aria-hidden />{label}</span>}
@@ -338,6 +347,7 @@ function Reply({ id, closesAt, ai, suggested, onSent }: { id: string; closesAt: 
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
           className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-bg px-4 py-2.5 text-[16px] leading-snug outline-offset-0"
         />
+        {ai && <Dictate disabled={busy || translating} label="Dictate a reply" onError={setError} onText={(t) => { setBefore(null); setText((x) => joined(x, t, MAX_TEXT)); }} />}
         <button disabled={busy || translating || !text.trim()} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>Sending…</Working> : "Send"}</button>
       </div>
       {ai && text.trim() && (

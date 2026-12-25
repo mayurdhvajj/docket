@@ -46,6 +46,12 @@ export async function makeQuote(business: string, order: string, lines: Line[], 
   return q;
 }
 
+/** Quotes with what a message about them needs, in order of order number. */
+export async function quotesById(business: string, ids: string[]) {
+  const rows = await (await getDb()).query<Raw & { token: string; number: number; address: string | null }>(`SELECT ${COLS}, q.token, o.number, o.address FROM quotes q JOIN orders o ON o.id = q.order_id WHERE q.business_id = ? AND q.id IN (${ids.map(() => "?").join(", ")}) ORDER BY o.number`, [business, ...ids]);
+  return rows.map((r) => ({ ...open(r), token: r.token, number: r.number, address: r.address }));
+}
+
 /** Runs once the customer has been sent the quote. */
 export async function markSent(business: string, id: string) {
   const db = await getDb();

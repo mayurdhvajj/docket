@@ -30,13 +30,15 @@ const templates = [
   { name: "pending", language: "en", status: "PENDING", components: [{ type: "BODY", text: "x" }] },
 ];
 const meta = createServer(async (req, res) => {
-  let raw = "";
-  for await (const c of req) raw += c;
-  const call = { method: req.method, url: req.url, auth: req.headers.authorization, body: raw ? JSON.parse(raw) : null };
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const raw = Buffer.concat(chunks).toString("latin1"), form = /multipart/.test(req.headers["content-type"] ?? "");
+  const call = { method: req.method, url: req.url, auth: req.headers.authorization, form: form && raw, body: raw && !form ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null };
   calls.push(call);
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
   if (req.url.includes("/message_templates")) return out(200, { data: templates });
   if (req.url.endsWith("/subscribed_apps")) return out(200, { success: true });
+  if (req.url.endsWith("/media")) return mode === "no-media" ? out(400, { error: { code: 131053 } }) : out(200, { id: "uploaded1" });
   if (req.url.endsWith("/messages")) {
     if (mode === "expired") return out(401, { error: { code: 190, message: "secret detail" } });
     if (mode === "drop") return req.socket.destroy();
@@ -67,7 +69,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null;
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -75,10 +77,17 @@ const sarvam = createServer(async (req, res) => {
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
   if (!aiWorks) return out(429, { error: { code: "insufficient_quota_error", message: "secret detail" } });
   if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
+  if (req.url === "/text-to-speech") return out(200, { audios: [Buffer.from("OggS spoken reply").toString("base64")] });
+  if (req.url === "/text-lid") return out(200, { language_code: "mr-IN", script_code: "Deva" });
+  if (req.url === "/v2/dictate") return out(200, { text: "Ready by Friday.", transcript: "um ready by, by Friday", degraded: null });
+  if (req.url === "/doc-ai/v1/job/extract") return out(202, { job_id: "job1", status: "pending" });
+  if (req.url === "/doc-ai/v1/job/job1/status") return out(200, { status: heard.filter((h) => h.url === req.url).length % 2 ? "running" : listed ? "completed" : "failed" });
+  if (req.url === "/doc-ai/v1/job/job1/results") return out(200, { result: { items: listed } });
   if (req.url === "/translate") return out(200, { translated_text: "नमस्ते" });
   if (slow) await pause(slow);
-  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, language: { choice: "en-IN" } } });
+  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, separate: { noul: kind.separate ?? 0 }, apart: { noul: kind.apart ?? 0 }, which: { choice: kind.which ?? "unclear", confidence: 0.9 }, language: { choice: "en-IN" } } });
   const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
+  if (asked.includes("Write one order for each date")) return say(JSON.stringify({ orders: pieces }));
   if (asked.includes("You match what a customer wants")) return say(JSON.stringify(match));
   if (asked.includes("You help a small shop answer")) return say(JSON.stringify({ questions: [...(answer ? [{ english: "q", fact: "f", answer }] : []), ...unanswered.map((english) => ({ english, fact: null, answer: null }))] }));
   if (asked.includes("You are Docket")) return JSON.parse(asked).messages.at(-1).role === "tool" ? say("Order #1001 is still to be paid.") : say("", { tool_calls: [{ id: "t1", type: "function", function: toolCall }] });
@@ -330,7 +339,7 @@ const checks = {
     const c = await chat("Quick"), o = await until("a second order", async () => (await thread(c.id)).order);
     assert(readings().at(-1).raw.includes("10 mugs")); assert(!readings().at(-1).raw.includes("line 1"));
     const old = (await call("/api/orders")).data.orders.find((x) => x.product === "Caps");
-    assert.notEqual(o.number, old.number); assert.equal((await call(`/api/orders/${old.id}`, "PATCH", { status: "making" })).status, 409);
+    assert.notEqual(o.number, old.number); for (const [status, want] of [["quoted", 200], ["making", 200], ["delivered", 200]]) assert.equal((await call(`/api/orders/${old.id}`, "PATCH", { status })).status, want, status);
     const numbers = (await call("/api/orders")).data.orders.map((x) => x.number); assert.equal(new Set(numbers).size, numbers.length);
   },
   async "replies translate, and AI failures are explained"() {
@@ -349,7 +358,7 @@ const checks = {
     for (const bad of [[], [{ name: "", price: 5, cost: 1 }], [{ name: "a", price: 0, cost: 1 }], [{ name: "a", price: 5.5, cost: 1 }], [{ name: "a", price: 5, cost: -1 }], [{ name: "a", price: 5, cost: 1 }, { name: "A", price: 5, cost: 1 }]]) assert.equal((await save(bad)).status, 400);
     const r = await save([{ name: "T-shirt", price: 180, cost: 110, prep: 3 }, { name: "Mug", price: 150, cost: 90 }]);
     assert.equal(r.status, 200); assert.equal((await save([{ name: "Mug", price: 160, cost: 90 }])).data.items.length, 2);
-    const rules = { minMargin: 25, maxDiscount: 10, advance: 50, approveAbove: 10000, prepDays: 3, delivery: 100, overhead: 200, upi: "shop@upi" };
+    const rules = { minMargin: 25, maxDiscount: 10, advance: 50, approveAbove: 10000, prepDays: 3, delivery: 100, overhead: 200, upi: "shop@upi", voice: true };
     for (const bad of [{ minMargin: 100 }, { advance: "50" }, { upi: "nope" }]) assert.equal((await call("/api/shop", "PATCH", { rules: { ...rules, ...bad } })).status, 400);
     assert.deepEqual((await call("/api/shop", "PATCH", { rules })).data.settings.rules, rules);
     order = { due: day(20), address: "Pune" }; match = { items: [{ id: 2, quantity: 28 }], other: [], still_needed: [] }; // T-shirt sorts after Mug
@@ -597,6 +606,121 @@ const checks = {
       assert(!html.includes(CONTACT), p + " shows the contact email"); assert(!/mailto:|wa\.me\/|\+?91\d{10}|\b380\d{3}\b/.test(html), p + " shows personal details");
     }
     const go = await call("/email"); assert.equal(go.status, 302); assert(go.location.startsWith(`mailto:${CONTACT}?subject=`));
+  },
+  async "a customer with an agreed order can start another, and the two never mix"() {
+    await setMode("auto"); const was = [order, match, kind, answer];
+    const item = (await call("/api/shop")).data.items.findIndex((i) => i.name === "T-shirt") + 1, yes = async (n) => { kind = { intent: "accept", sure: 0.97, care: 0.1 }; await write(n, "Again", "yes"); };
+    order = { product: "T-shirts", quantity: 28, due: day(20), address: "12 MG Road, Pune" }; match = { items: [{ id: item, quantity: 28 }], other: [], still_needed: [] }; kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null;
+    await write("wamid.g1", "Again", "28 T-shirts to 12 MG Road, Pune"); const c = await until("chat", () => chat("Again"));
+    await until("first quote", async () => (await thread(c.id)).order?.status === "quoted"); await yes("wamid.g2");
+    const one = (await until("first order", async () => { const t = await thread(c.id); return t.order?.status === "confirmed" && t; })).order;
+    // A change to the agreed order is still the owner's.
+    kind = { intent: "change", sure: 0.95, care: 0.1, separate: 0.2 }; await write("wamid.g3", "Again", "make it 30");
+    await until("change held", async () => /agreed order/.test((await thread(c.id)).draft?.reason)); assert.equal((await thread(c.id)).orders.length, 1);
+    assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "ok" })).status, 200);
+    // Something else becomes order two: read from the new message only, at the same address.
+    kind = { intent: "details", sure: 0.9, care: 0.72, separate: 0.97 }; order = { product: "T-shirts", quantity: 5, due: day(25), address: null }; match = { ...match, items: [{ id: item, quantity: 5 }] };
+    await write("wamid.g4", "Again", "I also want 5 plain ones");
+    const t = await until("second quote", async () => { const x = await thread(c.id); return x.orders.length === 2 && x.order.status === "quoted" && x; });
+    assert.equal(t.order.number > one.number, true); assert.equal(t.order.address, one.address); assert.match(t.messages.at(-1).body, /Deliver to: 12 MG Road, Pune/); assert.equal(t.draft, null);
+    const read = JSON.parse(readings().at(-1).raw).messages.at(-1).content; assert(read.includes("5 plain ones") && !read.includes("28 T-shirts") && !read.includes("make it 30"), "the first order leaked into the second");
+    assert.deepEqual([t.orders[1].order.id, t.orders[1].order.quantity, t.orders[1].tasks.length, t.orders[1].quote.status], [one.id, 28, 4, "accepted"]);
+    // Talking about order one leaves order two alone. A photo could be for either.
+    kind = { intent: "change", sure: 0.95, care: 0.1, separate: 0.03 }; order = { product: "wrong", quantity: 99 }; await write("wamid.g5", "Again", "make the first ones blue");
+    await until("older order held", async () => new RegExp("#" + one.number).test((await thread(c.id)).draft?.reason)); assert.equal((await thread(c.id)).order.quantity, 5);
+    assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "ok, blue" })).status, 200);
+    // The owner edits either one by itself.
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { ...one, order: one.id, details: "blue" })).status, 200);
+    let two = await thread(c.id); assert.equal(two.orders[1].order.details, "blue"); assert.notEqual(two.order.details, "blue"); assert.equal(two.order.status, "quoted");
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { order: "o2", product: "x" })).status, 409, "another shop's order");
+    // Delivering the first doesn't lose the second one's messages, and yes confirms only the second.
+    assert.equal((await call(`/api/orders/${one.id}`, "PATCH", { status: "delivered" })).status, 200); await call("/api/orders/" + one.id, "PATCH", { status: "making" });
+    await yes("wamid.g6"); two = await until("second order", async () => { const x = await thread(c.id); return x.orders.every((f) => f.order.status !== "quoted") && x; });
+    assert.deepEqual(two.orders.map((f) => f.order.status), ["confirmed", "making"]); assert.equal(two.orders[0].tasks.length, 4);
+    assert.equal((await call(`/api/inbox/${c.id}/order`, "PUT", { order: null, product: "mug" })).status, 200); assert.equal((await thread(c.id)).orders.length, 3);
+    [order, match, kind, answer] = was;
+  },
+  async "different dates or addresses become separate orders, quoted and confirmed together"() {
+    await setMode("auto"); const was = [order, match, kind, answer], items = (await call("/api/shop")).data.items, item = items.findIndex((i) => i.name === "T-shirt") + 1;
+    const P = (quantity, due, address) => ({ items: [{ id: item, quantity }], other: [], still_needed: [], details: null, due, address }), details = { intent: "details", sure: 0.95, care: 0.1, apart: 0.9 };
+    const total = (n) => { match = { items: [{ id: item, quantity: n }], other: [], still_needed: [] }; order = { product: "T-shirts", quantity: n, due: day(20), address: "Pune", language: "en-IN" }; }; answer = null;
+    const say = (n, body) => write("wamid.split" + n, "Split", body), open = async () => (await thread(c.id)).orders.filter((f) => ["new", "quoted"].includes(f.order.status));
+    // One date is missing: it asks only about that order, and quotes nothing yet.
+    total(15); pieces = [P(5, day(20), "Pune"), P(10, null, "Surat")]; kind = details; await say(1, "5 shirts to Pune by the 20th and 10 to Surat"); const c = await until("chat", () => chat("Split"));
+    let t = await until("question", async () => { const x = await thread(c.id); return x.messages.at(-1).direction === "out" && x; });
+    assert.match(t.messages.at(-1).body, /Surat/); assert.doesNotMatch(t.messages.at(-1).body, /Pune|Total/); assert.match(t.messages.at(-1).body, /which date/); assert.equal(t.orders.length, 2);
+    // Both ready: one message, two quotes. The same two orders, not four.
+    pieces = [P(5, day(20), "Pune"), P(10, day(25), "Surat")]; await say(2, "25th");
+    t = await until("two quotes", async () => { const x = await thread(c.id); return x.orders.every((f) => f.order.status === "quoted") && x; });
+    assert.equal(t.orders.length, 2); assert.deepEqual(t.orders.map((f) => [f.order.quantity, f.order.address, f.order.due]), [[5, "Pune", day(20)], [10, "Surat", day(25)]]);
+    const sum = t.orders.reduce((a, f) => a + f.quote.total, 0), sent = t.messages.at(-1).body; assert.match(sent, /Pune[^]*Surat/); assert(sent.includes(`Total for all: ₹${sum.toLocaleString("en-IN")}`)); assert.equal(sends().filter((s) => s.body?.text?.body === sent).length, 1);
+    // A change re-prices both in one message, however the AI orders the pieces.
+    total(17); pieces = [P(10, day(25), "Surat"), P(7, day(20), "Pune")]; kind = { ...details, intent: "change", which: "order_1" }; await say(3, "make Pune 7");
+    t = await until("new quotes", async () => { const x = await thread(c.id); return x.orders[0].order.quantity === 7 && x.messages.at(-1).direction === "out" && x.orders.every((f) => f.quote?.status === "sent") && x; });
+    assert.deepEqual(t.orders.map((f) => f.order.quantity), [7, 10]); assert.match(t.messages.at(-1).body, /Order #\d+[^]*Order #\d+/);
+    // Unclear or mismatched messages wait and change nothing.
+    for (const [n, body, k, ps, why] of [[4, "yes, that one", { intent: "accept", which: "unclear" }, null, /which order/], [5, "cheaper?", { intent: "discount" }, null, /lower price/], [6, "make it 9", { intent: "change" }, [P(9, day(20), "Pune"), P(1, day(25), "Surat")], /not clear how to divide/], [7, "make Surat 12", { intent: "change" }, [P(7, day(20), "Pune"), P(12, day(25), "Surat")], /not clear how to divide/]]) {
+      const keep = pieces; if (ps) pieces = ps; kind = { ...details, ...k }; const before = sends().length; await say(n, body);
+      await until(body, async () => why.test((await thread(c.id)).draft?.reason)); assert.equal(sends().length, before, body); assert.deepEqual((await open()).map((f) => f.order.quantity), [7, 10], body);
+      pieces = keep; assert.equal((await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "ok" })).status, 200);
+    }
+    // "Only the second" is prepared for the owner. One tap confirms that one alone.
+    total(10); pieces = [P(10, day(25), "Surat")]; kind = { ...details, intent: "change", which: "order_1" }; await say(8, "ok only Surat"); // the quotes decide, not the AI's guess
+    t = await until("one chosen", async () => { const x = await thread(c.id); return /only order/.test(x.draft?.reason) && x; }); assert.equal(t.draft.action, "accept"); assert.match(t.draft.text, new RegExp("#" + t.orders[1].order.number));
+    assert.equal((await call(`/api/inbox/${c.id}/draft`, "POST", { at: t.draft.at, text: t.draft.text })).status, 200);
+    t = await thread(c.id); assert.deepEqual(t.orders.map((f) => [f.order.address, f.order.status]), [["Pune", "quoted"], ["Surat", "confirmed"]]);
+    // The agreed one stays as it is while the other is still changing, although both came from the same messages.
+    total(18); pieces = [P(8, day(20), "Pune"), P(10, day(25), "Surat")]; kind = { ...details, intent: "change", separate: 0.97 }; await say(9, "Pune 8 please");
+    t = await until("other changed", async () => { const x = await thread(c.id); return x.orders[0].order.quantity === 8 && x.messages.at(-1).direction === "out" && x; }); assert.equal(t.orders.length, 2); assert.deepEqual([t.orders[1].order.quantity, t.orders[1].order.status], [10, "confirmed"]);
+    kind = { ...details, intent: "accept", separate: 0.97 }; await say(10, "yes"); await until("both agreed", async () => (await thread(c.id)).orders.every((f) => f.order.status === "confirmed"));
+    assert.equal((await thread(c.id)).orders.every((f) => f.tasks.length === 4), true);
+
+    // Another customer: a plain yes confirms both, and big totals wait even if each part is small.
+    const two = (n, body) => write("wamid.both" + n, "Both", body); total(15); pieces = [P(5, day(20), "Pune"), P(10, day(25), "Surat")]; kind = details; await two(1, "5 to Pune, 10 to Surat");
+    const b = await until("chat", () => chat("Both")); await until("quotes", async () => { const o = (await thread(b.id)).orders; return o.length === 2 && o.every((f) => f.order.status === "quoted"); });
+    kind = { ...details, intent: "accept", which: "all" }; await two(2, "yes"); t = await until("both", async () => { const x = await thread(b.id); return x.orders.every((f) => f.order.status === "confirmed") && x.messages.at(-1).direction === "out" && x; }); assert.match(t.messages.at(-1).body, /orders are confirmed|नमस्ते/); assert.equal((t.messages.at(-1).body.match(/Order #/g) ?? []).length, 2);
+    const three = (n, body) => write("wamid.large" + n, "Large", body), n = Math.ceil(6000 / items[item - 1].price); total(n * 2); pieces = [P(n, day(20), "Pune"), P(n, day(25), "Surat")]; kind = details; await three(1, "lots");
+    const l = await until("chat", () => chat("Large")); t = await until("held", async () => { const x = await thread(l.id); return x.draft?.reason && x; }); assert.match(t.draft.reason, /together/); assert.equal(t.draft.also.length, 1);
+    // The owner changes one quote: the waiting message keeps both, and one tap sends both.
+    assert.equal((await call(`/api/inbox/${l.id}/quote`, "POST", { order: t.orders[1].order.id, lines: [{ item: items[item - 1].id, quantity: 1 }], discount: 0 })).status, 200);
+    t = await thread(l.id); assert.equal(t.draft.also.length, 1); assert.equal((await call(`/api/inbox/${l.id}/draft`, "POST", { at: t.draft.at, text: t.draft.text })).status, 200);
+    assert((await thread(l.id)).orders.every((f) => f.order.status === "quoted"));
+    [order, match, kind, answer] = was; pieces = [];
+  },
+  async "a voice note is answered in writing and then with a voice note"() {
+    await setMode("auto"); const was = [order, match, kind, answer], voices = () => sends().filter((s) => s.body?.type === "audio"), speech = () => heard.filter((h) => h.url === "/text-to-speech");
+    const speak = (n) => hook(text("wamid.voice" + n, "919812312312", "", { user: "IN.speaker", name: "Speaker", type: { type: "audio", text: undefined, audio: { id: "voice", voice: true } } }));
+    order = { product: null, quantity: null, is_order: false }; match = { items: [], other: [], still_needed: [] }; kind = { intent: "chat", sure: 0.95, care: 0.1 }; answer = null;
+    const before = voices().length; await speak(1); const c = await until("chat", () => chat("Speaker"));
+    let t = await until("a voice reply", async () => { const x = await thread(c.id); return x.messages.at(-1).voice && x; });
+    const mine = t.messages.at(-1), all = sends(); assert.equal(mine.direction, "out"); assert.equal(mine.type, "text"); assert.equal(mine.media, false); assert.equal(voices().length, before + 1);
+    assert.deepEqual(voices().at(-1).body.audio, { id: "uploaded1", voice: true }); assert.equal(all.at(-2).body.text.body, mine.body); // writing first
+    const up = calls.findLast((x) => x.url.endsWith("/media")).form; for (const part of ['name="messaging_product"', "audio/ogg", "OggS spoken reply"]) assert(up.includes(part), part);
+    const asked = JSON.parse(speech().at(-1).raw); assert.deepEqual([asked.output_audio_codec, asked.language_code, asked.model], ["opus", "mr-IN", "bulbul:v4-flash"]);
+    const f = await fetch(`${URL_}/api/inbox/${c.id}/files/${mine.id}`, { headers: { cookie } }); assert.equal(f.headers.get("content-type"), "audio/ogg"); assert.equal(await f.text(), "OggS spoken reply");
+    // Writing gets writing. A failed recording doesn't fail the reply, and isn't shown as sent.
+    kind = { intent: "question", sure: 0.95, care: 0.1, asks: 0.95 }; answer = "Yes, we do.";
+    const quiet = async (n, run) => { const v = speech().length, s = sends().length; await run(); await until("a reply " + n, () => sends().length > s); await pause(400); return speech().length - v; };
+    assert.equal(await quiet(2, () => hook(text("wamid.voice2", "919812312312", "hello", { user: "IN.speaker", name: "Speaker" }))), 0);
+    mode = "no-media"; assert.equal(await quiet(3, () => speak(3)), 1); mode = "ok"; t = await thread(c.id); assert.equal(t.messages.at(-1).voice, false); assert.equal(t.messages.at(-1).error, null); assert.equal(voices().length, before + 1);
+    // The owner can turn it off. An approved draft follows the same rule, once per message.
+    const { rules } = (await call("/api/shop")).data.settings; assert.equal(rules.voice, true); assert.equal((await call("/api/shop", "PATCH", { rules: { ...rules, voice: false } })).status, 200);
+    assert.equal(await quiet(4, () => speak(4)), 0); assert.equal((await call("/api/shop", "PATCH", { rules })).status, 200);
+    await setMode("copilot"); await speak(5); t = await until("a draft", async () => { const x = await thread(c.id); return x.draft && x; });
+    const send = () => call(`/api/inbox/${c.id}/draft`, "POST", { at: t.draft.at, text: "ઓર્ડર #1001 તૈયાર છે\nUPI: shop@bank" }); const s = speech().length; await Promise.all([send(), send()]);
+    await until("its recording", () => voices().length === before + 2); await pause(300); assert.equal(speech().length, s + 1); const last = JSON.parse(speech().at(-1).raw); assert.equal(last.text, "ઓર્ડર 1001 તૈયાર છે."); assert.equal(last.language_code, "gu-IN");
+    [order, match, kind, answer] = was;
+  },
+  async "a price list photo becomes items to check, and speech becomes text"() {
+    const put = (path, type, body, headers = {}) => fetch(URL_ + path, { method: "POST", headers: { cookie, origin: URL_, "content-type": type, ...headers }, body }), png = Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG...")]);
+    const count = (await call("/api/shop")).data.items.length; listed = [{ name: " Magic  mug ", price: 399, days: 3 }, { name: "magic mug", price: 1 }, { name: "Album", price: null, days: 400 }, { name: "", price: 5 }, { name: "Odd", price: -2.5 }];
+    let r = await put("/api/shop/read", "image/png", png); assert.equal(r.status, 200);
+    assert.deepEqual((await r.json()).items, [{ name: "Magic mug", price: 399, days: 3 }, { name: "Album", price: null, days: null }, { name: "Odd", price: null, days: null }]); assert.equal((await call("/api/shop")).data.items.length, count);
+    assert.equal((await put("/api/shop/read", "image/png", "<script>")).status, 400); assert.equal((await put("/api/shop/read", "image/png", Buffer.alloc(4_000_001))).status, 400); assert.equal((await put("/api/shop/read", "image/png", png, { origin: "https://evil.example" })).status, 403); assert.equal((await put("/api/shop/read", "image/png", png, { cookie: "" })).status, 401);
+    listed = null; assert.equal((await put("/api/shop/read", "image/png", png)).status, 502); listed = []; assert.equal((await put("/api/shop/read", "image/png", png)).status, 422);
+    r = await put("/api/dictate", "audio/webm;codecs=opus", "clip"); assert.deepEqual(await r.json(), { text: "Ready by Friday." }); assert(heard.at(-1).raw.includes("T-shirt")); // the shop's own names
+    assert.equal((await put("/api/dictate", "text/html", "clip")).status, 400); assert.equal((await put("/api/dictate", "audio/webm", "")).status, 400);
+    await setMode("off"); assert.equal((await put("/api/dictate", "audio/webm", "clip")).status, 409); assert.equal((await put("/api/shop/read", "image/png", png)).status, 409); await setMode("auto");
   },
   async "the new screens' figures match the orders and messages behind them"() {
     const orders = (await call("/api/orders")).data.orders, o = (await call("/api/overview")).data, f = (await call("/api/frame")).data, quotes = (await call("/api/quotes")).data.quotes;

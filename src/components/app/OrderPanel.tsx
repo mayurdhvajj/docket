@@ -1,13 +1,13 @@
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, dueDay } from "@/lib/client";
 import { inr } from "@/lib/format";
-import type { Thread } from "@/lib/inbox";
-import { missing, STAGE_LABEL, type Order, type OrderFields } from "@/lib/orders";
+import type { OrderFile, Thread } from "@/lib/inbox";
+import { missing, STAGE_LABEL, summary, type Order, type OrderFields } from "@/lib/orders";
 import { act, Tag } from "./bits";
 import { QuoteEditor } from "./QuoteEditor";
 
@@ -20,22 +20,30 @@ const number = (v: string) => (v.trim() ? Number(v) : null);
 
 const input = "mt-1 block w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
 
-/** The order beside a chat. AI can fill it in, but only what the owner saves counts. */
-export function OrderPanel({ chat, thread, adding, onClose, onSaved }: { chat: string; thread: Thread; /** Opened to write an order, so start with the form. */ adding?: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
-  const { order, ai } = thread;
+/** The orders beside a chat. AI can fill it in, but only what the owner saves counts. */
+export function OrderPanel({ chat, thread, adding, start, onClose, onSaved }: { chat: string; thread: Thread; /** Opened to write an order, so start with the form. */ adding?: boolean; /** The order number to show first. */ start?: number; onClose: () => void; onSaved: () => Promise<void> }) {
+  const { orders, ai } = thread;
+  // An order's id, "new", or null to follow whichever order the chat is about now.
+  const [pick, setPick] = useState<string | null>(() => orders.find((f) => f.order.number === start)?.order.id ?? (adding ? "new" : null));
+  const file = pick === "new" ? undefined : (orders.find((f) => f.order.id === pick) ?? orders[0]), order = file?.order ?? null;
   // Follows new readings of the chat until the owner starts typing.
   const [draft, setDraft] = useState<Form | null>(null);
   const [busy, setBusy] = useState<"" | "read" | "save">("");
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [editing, setEditing] = useState(!!adding);
   const form = draft ?? toForm(order), writing = !order || editing || !!draft;
-  const set = (k: keyof Form) => (e: { target: { value: string } }) => { setDraft({ ...form, [k]: e.target.value }); setNote(null); };
+  const set = (k: keyof Form) => (e: { target: { value: string } }) => { hold(); setDraft({ ...form, [k]: e.target.value }); setNote(null); };
+
+  /** Stays on this order while it's being edited, even if the customer starts another. */
+  const hold = () => setPick(order?.id ?? "new");
+  const show = (id: string) => { setPick(id); setDraft(null); setEditing(false); setNote(null); };
 
   async function read() {
+    hold();
     setBusy("read");
     setNote(null);
     try {
-      const r = await api<OrderFields & { isOrder: boolean }>(`/api/inbox/${chat}/order`, "POST");
+      const r = await api<OrderFields & { isOrder: boolean }>(`/api/inbox/${chat}/order`, "POST", { order: order?.id ?? null });
       if (!r.isOrder) setNote({ text: "This chat doesn't look like an order yet." });
       else {
         // Keep anything already written that the chat doesn't mention.
@@ -54,8 +62,9 @@ export function OrderPanel({ chat, thread, adding, onClose, onSaved }: { chat: s
     setBusy("save");
     setNote(null);
     try {
-      await api(`/api/inbox/${chat}/order`, "PUT", { ...form, quantity: number(form.quantity), budget: number(form.budget), total: number(form.total) });
+      const saved = await api<{ order: Order | null }>(`/api/inbox/${chat}/order`, "PUT", { order: order?.id ?? null, ...form, quantity: number(form.quantity), budget: number(form.budget), total: number(form.total) });
       await onSaved();
+      setPick(saved.order?.id ?? null);
       setDraft(null);
       setEditing(false);
       setNote({ text: "Saved." });
@@ -72,14 +81,20 @@ export function OrderPanel({ chat, thread, adding, onClose, onSaved }: { chat: s
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
         <div className="min-w-0">
           <h3 className="text-[15.5px] font-semibold leading-tight">{order ? `Order #${order.number}` : "New order"}</h3>
-          <p className="truncate text-[13px] text-ink-3">{!order ? "Not saved yet" : order.status === "new" && !order.edited ? "Filled in by AI, please check" : "Checked by you"}</p>
+          <p className="truncate text-[13px] text-ink-3">{!order ? "Not saved yet" : order.edited ? "Checked by you" : order.status === "new" ? "Filled in by AI, please check" : "Filled in by AI"}</p>
         </div>
         {order && <span className="ml-auto"><Tag tone={order.status === "new" || order.status === "quoted" ? "warn" : order.status === "cancelled" ? "bad" : "ok"}>{STAGE_LABEL[order.status]}</Tag></span>}
         <button type="button" onClick={onClose} aria-label="Close order" className="grid h-11 w-11 place-items-center xl:hidden"><X size={20} aria-hidden /></button>
       </div>
+      {orders.length > 0 && (
+        <div role="group" aria-label="Orders in this chat" className="flex shrink-0 flex-wrap gap-1.5 border-b border-line px-4 py-2">
+          {orders.map(({ order: o }) => <button key={o.id} type="button" aria-pressed={order?.id === o.id} disabled={!!busy} onClick={() => show(o.id)} title={summary(o)} className={cx("h-8 shrink-0 rounded-lg px-2.5 text-[13px]", order?.id === o.id ? "bg-bg-2 font-semibold" : "text-ink-2 hover:bg-bg-2")}>#{o.number} {STAGE_LABEL[o.status]}</button>)}
+          <button type="button" aria-pressed={!order} disabled={!!busy} onClick={() => show("new")} className={cx("flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[13px]", !order ? "bg-bg-2 font-semibold" : "text-ink-2 hover:bg-bg-2")}><Plus size={14} aria-hidden />Another order</button>
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto text-[14px] font-medium">
       {order && !writing && <Details order={order} gaps={gaps} />}
-      {order && !writing && <Progress chat={chat} order={order} thread={thread} onChange={onSaved} />}
+      {file && !writing && <Progress key={file.order.id} chat={chat} file={file} onChange={onSaved} />}
       {writing && <form id="order" onSubmit={save} className="space-y-3.5 px-4 py-4">
         {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(act.base, act.line, "w-full")}>{busy === "read" ? <Working>Reading the chat…</Working> : order ? "Read the chat again" : "Fill in from the chat"}</button>}
         {gaps.length > 0 && !draft && <p className="rounded-xl bg-warn-soft px-3 py-2 font-normal leading-snug text-warn">Still to ask: {gaps.join(", ")}</p>}
@@ -113,7 +128,7 @@ export function OrderPanel({ chat, thread, adding, onClose, onSaved }: { chat: s
           </div>
         ) : (
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setEditing(true); setNote(null); }} className={cx(act.base, act.line, "flex-1")}><Pencil size={14} aria-hidden />Edit details</button>
+            <button type="button" onClick={() => { hold(); setEditing(true); setNote(null); }} className={cx(act.base, act.line, "flex-1")}><Pencil size={14} aria-hidden />Edit details</button>
             {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(act.base, act.line, "flex-1")}>{busy === "read" ? <Working>Reading…</Working> : "Read chat again"}</button>}
           </div>
         )}
@@ -137,12 +152,12 @@ function Details({ order: o, gaps }: { order: Order; gaps: string[] }) {
 }
 
 /** Quote, money and tasks for a saved order. */
-function Progress({ chat, order, thread, onChange }: { chat: string; order: Order; thread: Thread; onChange: () => Promise<void> }) {
+function Progress({ chat, file, onChange }: { chat: string; file: OrderFile; onChange: () => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [paid, setPaid] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(""); // the path being saved
-  const { quote: q, tasks, advance } = thread;
+  const { order, quote: q, tasks, advance } = file;
   const early = order.status === "new" || order.status === "quoted";
   async function run(path: string, body: object) {
     setError("");

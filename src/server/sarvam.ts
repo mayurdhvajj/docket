@@ -1,12 +1,13 @@
 import "server-only";
 
-// Calls to Sarvam AI: Saaras (voice notes to text), Sarvam 105B (chat to order details, answers), Sarvam Prism (what kind of message it is) and Mayura (replies in the customer's language).
+// Calls to Sarvam AI: Saaras (voice notes to text), Sarvam 105B (chat to order details, answers), Sarvam Prism (what kind of message it is) and Mayura (replies in the customer's language),
+// Bulbul (replies read out), Dictate (the owner's speech to text) and Document AI (price lists).
 // Customer names, phone numbers and account ids are never sent: only the words of the chat or the voice note itself.
 
 import type { Language, OrderFields } from "@/lib/orders";
 import { INTENTS, weigh, type Intent } from "@/lib/desk";
 import { splitVoice } from "./ogg";
-import { answerRequest, cleanAnswers, cleanMatch, decisionRequest, languageOf, matchRequest, orderRequest, parseAnswer, type Sellable } from "./order-prompt";
+import { agreedSplit, apartRequest, answerRequest, cleanAnswers, cleanList, cleanMatch, decisionRequest, languageOf, matchRequest, orderRequest, parseAnswer, PRICE_LIST, splitRequest, type Known, type Listed, type Piece, type Sellable } from "./order-prompt";
 
 const key = () => process.env.SARVAM_API_KEY?.trim() || process.env.sarvam_api_key?.trim() || "";
 export const hasAi = () => !!key();
@@ -19,15 +20,15 @@ function base() {
 
 export class AiError extends Error {}
 
-async function call<T>(path: string, body: object | FormData, timeout = 30_000): Promise<T> {
+async function call<T>(path: string, body: object | FormData | null, timeout = 30_000): Promise<T> {
   if (!key()) throw new AiError("The Sarvam API key isn't set on the server.");
   const form = body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(base() + path, {
-      method: "POST",
-      headers: { "api-subscription-key": key(), ...(form ? {} : { "content-type": "application/json" }) },
-      body: form ? body : JSON.stringify(body),
+      method: body ? "POST" : "GET",
+      headers: { "api-subscription-key": key(), ...(form || !body ? {} : { "content-type": "application/json" }) },
+      body: form ? body : body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       signal: AbortSignal.timeout(timeout),
     });
@@ -96,12 +97,26 @@ export async function matchItems(chat: string, items: Sellable[]) {
   return cleanMatch(o, items);
 }
 
+/** 0 to 1: how likely this chat needs more than one order. */
+export async function needsSplit(chat: string): Promise<number> {
+  const v = (await call<{ answers?: { apart?: { noul?: number } } }>("/v2/systemone", apartRequest(chat))).answers?.apart?.noul;
+  if (typeof v !== "number") throw new AiError("Sarvam couldn't read this chat. Please try again.");
+  return v;
+}
+/** One piece for each date and address the customer gave, or null when the readings don't agree. */
+export const splitOrder = (chat: string, items: Sellable[], now: Date, counted: (p: Piece[]) => Promise<boolean>) => agreedSplit(async (quick) => {
+  const o = await chatCompletion(splitRequest(chat, items, now, quick)).then((m) => parseAnswer(m?.content), () => null);
+  return (Array.isArray(o?.orders) ? o.orders : []).filter((p) => p && typeof p === "object").map((p) => ({ ...cleanMatch(p, items), ...(({ details, due, address }) => ({ details, due, address }))(cleanFields(p)) })).filter((p) => p.picked.length || p.other.length);
+}, counted);
+
 /** What the customer is doing, how sure that is, and how much it needs a person. */
-export async function classify(shop: string | null, customer: string): Promise<{ intent: Intent; sure: number; care: number; asks: boolean; gives: boolean; language: Language }> {
-  const { answers: a } = await call<{ answers?: Record<string, { choice?: string; confidence?: number; probabilities?: Partial<Record<Intent, number>>; noul?: number }> }>("/v2/systemone", decisionRequest(shop, customer, INTENTS));
+export async function classify(shop: string | null, customer: string, known?: Known): Promise<{ intent: Intent; sure: number; care: number; asks: boolean; gives: boolean; /** Only with `known`: how likely this is about a new order. */ separate: number; /** Only with `known.open`: the order they say yes to, from 0, or "all". Null when it isn't clear. */ which: number | "all" | null; language: Language }> {
+  const { answers: a } = await call<{ answers?: Record<string, { choice?: string; confidence?: number; probabilities?: Partial<Record<Intent, number>>; noul?: number }> }>("/v2/systemone", decisionRequest(shop, customer, INTENTS, known));
   const intent = a?.intent?.choice, sure = a?.intent?.confidence, care = a?.care?.noul;
   if (!intent || !Object.hasOwn(INTENTS, intent) || typeof sure !== "number" || typeof care !== "number") throw new AiError("Sarvam couldn't tell what this message is about.");
-  return { intent: intent as Intent, ...weigh(intent as Intent, sure, a?.intent?.probabilities, a?.asks?.noul), care, language: languageOf(customer, a?.language?.choice) };
+  const pick = a?.which?.choice, at = Number(/^order_(\d+)$/.exec(pick ?? "")?.[1]) - 1, clear = (a?.which?.confidence ?? 0) >= 0.6;
+  const which = !clear ? null : pick === "all" ? "all" : known?.open?.[at] ? at : null;
+  return { intent: intent as Intent, ...weigh(intent as Intent, sure, a?.intent?.probabilities, a?.asks?.noul), care, separate: a?.separate?.noul ?? 0, which, language: languageOf(customer, a?.language?.choice) };
 }
 
 /** An answer in English, taken only from the shop's facts, and the questions they don't cover. */
@@ -119,4 +134,43 @@ export async function translate(input: string, to: Language, roman = false): Pro
   const d = await call<{ translated_text?: string }>("/translate", { input, source_language_code: "auto", target_language_code: to, model: "mayura:v1", mode: "modern-colloquial", ...(roman && to !== "en-IN" ? { output_script: "roman" } : {}) });
   if (!d.translated_text) throw new AiError("Sarvam couldn't translate this. Please try again.");
   return d.translated_text;
+}
+
+/** Which language these words are in. Used to tell Hindi from Marathi, which share a script. */
+export const spokenLanguage = async (input: string) => (await call<{ language_code?: string | null }>("/text-lid", { input: input.slice(0, 1000) }, 8_000)).language_code ?? null;
+
+/** Reads a reply out, as the kind of recording WhatsApp plays as a voice note: mono Opus in an Ogg file. */
+export async function speakOut(text: string, language: Language): Promise<Buffer> {
+  const d = await call<{ audios?: string[] }>("/text-to-speech", { text, language_code: language, model: "bulbul:v4-flash", output_audio_codec: "opus", speech_sample_rate: "24000", enable_preprocessing: true }, 20_000);
+  const audio = Buffer.from(d.audios?.[0] ?? "", "base64");
+  if (audio.subarray(0, 4).toString("latin1") !== "OggS") throw new AiError("Sarvam couldn't read this out.");
+  return audio;
+}
+
+/** The owner's speech as clean text: no "um", and only the corrected version. Knows the shop's own item names. */
+export async function dictate(clip: Buffer, mime: string, names: string[]): Promise<string> {
+  const f = new FormData(), words = names.filter((n) => n.length <= 64).slice(0, 200).map((word) => ({ word }));
+  f.append("file", new Blob([new Uint8Array(clip)], { type: mime }), "clip");
+  if (words.length) f.append("vocabulary", JSON.stringify(words));
+  return ((await call<{ text?: string }>("/v2/dictate", f)).text ?? "").trim().slice(0, 4000);
+}
+
+/** The items on a photo or PDF of a price list. */
+export async function readPriceList(file: Buffer, mime: string): Promise<Listed[]> {
+  const f = new FormData(), until = Date.now() + 45_000;
+  f.append("file", new Blob([new Uint8Array(file)], { type: mime }), `list.${mime.split("/")[1]}`);
+  f.append("schema", JSON.stringify(PRICE_LIST));
+  f.append("output_format", "json");
+  f.append("mode", "advanced"); // the basic mode sometimes garbles small Gujarati print
+  const { job_id } = await call<{ job_id?: string }>("/doc-ai/v1/job/extract", f);
+  if (!job_id) throw new AiError("Sarvam couldn't read this file. Please try again.");
+  const job = `/doc-ai/v1/job/${encodeURIComponent(job_id)}`;
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const { status } = await call<{ status?: string }>(`${job}/status`, null, 10_000);
+    if (status === "completed" || status === "partially_completed") break;
+    if (status === "failed" || status === "rejected") throw new AiError("Sarvam couldn't read this file. Try a clearer photo.");
+    if (Date.now() > until) throw new AiError("This list is taking too long to read. Try one page at a time.");
+  }
+  return cleanList((await call<{ result?: { items?: unknown } }>(`${job}/results`, null, 10_000)).result?.items);
 }

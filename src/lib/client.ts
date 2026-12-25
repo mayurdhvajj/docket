@@ -5,11 +5,10 @@ import { leaveTo } from "./leave";
 
 const POLL_MS = 4000;
 
-/** Calls our API. Sends people to log in if their session has ended. */
-export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+    res = await fetch(path, init);
   } catch {
     throw new Error("Couldn't reach Docket. Check your connection.");
   }
@@ -18,6 +17,10 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Please try again.");
   return data as T;
 }
+/** Calls our API. Sends people to log in if their session has ended. */
+export const api = <T,>(path: string, method = "GET", body?: unknown) => ask<T>(path, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+/** Sends one photo, PDF or recording. */
+export const upload = <T,>(path: string, file: Blob) => ask<T>(path, { method: "POST", headers: { "content-type": file.type || "application/octet-stream" }, body: file });
 
 /** Runs now and every few seconds, one at a time, and rests while the tab is hidden. */
 export function usePoll(run: () => Promise<void>, every = POLL_MS) {

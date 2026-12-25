@@ -4,6 +4,7 @@ import { Camera, Loader2, Mic, Send, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
 import { api, usePoll } from "@/lib/client";
+import { shrink, useRecorder } from "@/lib/media";
 import { MODES, type Mode } from "@/lib/desk";
 import type { MessageItem, Thread } from "@/lib/inbox";
 import { missing } from "@/lib/orders";
@@ -24,19 +25,6 @@ function ideas(t: Thread | null, due: string): string[] {
   return [need.includes("delivery date") && need.includes("address") ? `By ${due}, to 15 MG Road, Pune 411001` : need.includes("delivery date") ? `By ${due} please` : need.includes("address") ? "Deliver to 15 MG Road, Pune 411001" : "How much will it be?", "Do you deliver to Pune?"];
 }
 
-/** Makes a photo small enough to send, and drops its location data on the way. */
-async function shrink(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file), scale = Math.min(1, 1000 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(img.width * scale));
-  c.height = Math.max(1, Math.round(img.height * scale));
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("no picture"))), "image/jpeg", 0.75));
-}
-
 /** The visitor plays the customer on the left. The shop's side, built from the real app, is on the right. */
 export function DemoPlay({ business, chat, due }: { business: string; chat: string; due: string }) {
   const [thread, setThread] = useState<Thread | null>(null);
@@ -47,15 +35,12 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState<Mode | "">("");
-  const [recording, setRecording] = useState(false);
-  const recorder = useRef<MediaRecorder | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try { setThread(await api<Thread>(`/api/inbox/${chat}`)); setNow(Date.now()); setOffline(""); } catch (e) { setOffline((e as Error).message); }
   }, [chat]);
   usePoll(load, 2000);
-  useEffect(() => () => { recorder.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
 
   const messages = thread?.messages ?? [], last = messages.at(-1);
   const waiting = last?.direction === "in" && !thread!.draft && thread!.ai && !thread!.paused && now - Date.parse(last.received_at) < 60_000;
@@ -85,25 +70,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
     try { small = await shrink(file); } catch { return setError("That file isn't a photo we can open."); }
     await say(small);
   }
-  async function record() {
-    if (recorder.current?.state === "recording") return recorder.current.stop();
-    setError("");
-    let stream: MediaStream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return setError("Docket can't hear you. Allow the microphone, or type instead."); }
-    const type = ["audio/webm;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
-    const r = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32_000 }), parts: Blob[] = [];
-    recorder.current = r;
-    const stop = setTimeout(() => r.state === "recording" && r.stop(), VOICE_SECONDS * 1000);
-    r.ondataavailable = (e) => parts.push(e.data);
-    r.onstop = () => {
-      clearTimeout(stop);
-      stream.getTracks().forEach((t) => t.stop());
-      setRecording(false);
-      void say(new Blob(parts, { type: r.mimeType.split(";")[0] }));
-    };
-    r.start();
-    setRecording(true);
-  }
+  const { recording, toggle: record } = useRecorder(VOICE_SECONDS, (clip) => void say(clip), setError);
   async function setMode(mode: Mode) {
     setSaving(mode);
     try { await api("/api/shop", "PATCH", { mode }); await load(); } catch (e) { setError((e as Error).message); }
@@ -171,6 +138,7 @@ function Message({ m, chat }: { m: MessageItem; chat: string }) {
       {m.media && m.type === "image" ? <img src={src} alt="Photo you sent" className="max-h-56 rounded-lg" />
         : m.media && m.type === "audio" ? <><audio controls src={src} className="h-10 w-56 max-w-full" />{m.transcript && <p className="mt-1.5 text-[14px] leading-snug text-ink-2">{m.transcript}</p>}</>
         : <p className="whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]"><Linked text={m.body} /></p>}
+      {m.voice && <audio controls preload="none" src={src} aria-label="The same reply as a voice note" className="mt-2 h-10 w-56 max-w-full" />}
       <p className="mt-1 text-right text-[12.5px] text-ink-3">{!mine && !!m.by_ai && "Sent by Docket, "}<time dateTime={m.at}>{time(m.at)}</time></p>
     </li>
   );

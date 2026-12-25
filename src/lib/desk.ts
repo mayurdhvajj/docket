@@ -27,9 +27,11 @@ export type Rules = {
   delivery: number;
   overhead: number;
   upi: string;
+  /** Answer voice notes with a voice note too. */
+  voice: boolean;
 };
-export const DEFAULT_RULES: Rules = { minMargin: 25, maxDiscount: 5, advance: 50, approveAbove: 10_000, prepDays: 3, delivery: 0, overhead: 0, upi: "" };
-export const RULE_LIMITS: Record<Exclude<keyof Rules, "upi">, [min: number, max: number]> = {
+export const DEFAULT_RULES: Rules = { minMargin: 25, maxDiscount: 5, advance: 50, approveAbove: 10_000, prepDays: 3, delivery: 0, overhead: 0, upi: "", voice: true };
+export const RULE_LIMITS: Record<Exclude<keyof Rules, "upi" | "voice">, [min: number, max: number]> = {
   minMargin: [0, 90], maxDiscount: [0, 90], advance: [0, 100], approveAbove: [0, 10_000_000], prepDays: [0, 90], delivery: [0, 1_000_000], overhead: [0, 1_000_000],
 };
 export const validUpi = (v: string) => /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,30}$/.test(v);
@@ -112,6 +114,10 @@ export function weigh(intent: Intent, confidence: number, p: Partial<Record<Inte
   return { sure: ordinary ? Math.min(1, Math.max(confidence, all)) : confidence, asks: intent === "question" || asks >= 0.6 || (p.question ?? 0) >= 0.25, gives: intent === "details" || intent === "change" || gives >= 0.25 };
 }
 
+/** They already have an agreed order, and clearly want something else as well. `separate` is 0 to 1, from Sarvam Prism. */
+export const startsNew = (k: { intent: Intent; care: number; gives: boolean; separate: number }) =>
+  k.separate >= 0.9 && k.care < 0.8 && (["details", "change", "other"].includes(k.intent) || (k.intent === "question" && k.gives));
+
 export type Facts = {
   mode: Exclude<Mode, "off">;
   intent: Intent;
@@ -145,6 +151,10 @@ export type Facts = {
   changed?: boolean;
   /** Something doesn't add up, in words for the owner. */
   unclear?: string | null;
+  /** Other orders of theirs that are already agreed, such as "#1001", while a new one is being discussed. */
+  older?: string | null;
+  /** 0 to 1: how likely this is about the new order and not an older one. */
+  separate?: number;
   /** The same question has already gone out twice. */
   askedTwice?: boolean;
 };
@@ -175,12 +185,16 @@ function choose(f: Facts): Plan {
   if (f.intent === "cancel") return serious("Wants to cancel or get money back");
   if (f.intent === "person") return serious("Asked to talk to you");
   if (f.intent === "payment") return serious("Says they've paid. Check your account first", "paid");
-  if (f.care >= 0.7) return serious("This looks sensitive");
+  if (f.care >= ((f.separate ?? 0) >= 0.9 ? 0.8 : 0.7)) return serious("This looks sensitive");
   if (f.sure < 0.6) return owner("Not clear what they mean");
+
+  // With two orders going, never put a change or a photo on the wrong one.
+  if (f.older && f.photo) return owner(`Sent a photo or file. It may be for order ${f.older}`);
+  if (f.older && (f.separate ?? 0) < 0.5 && (["details", "change", "discount", "other"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner(`Wants to change order ${f.older}, which is already agreed`);
 
   const agreed = f.stage === "confirmed" || f.stage === "making" || f.stage === "ready";
   if ((agreed || f.stage === "quoted") && f.photo) return owner("Sent a photo or file. It may be artwork or payment proof");
-  if (agreed && (["details", "change", "discount"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner("Wants to change or add to an agreed order");
+  if (agreed && (["details", "change", "discount"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner(f.unclear ?? "Wants to change or add to an agreed order");
   // A question that also brought new details goes on, so the order moves forward in the same reply.
   if (f.intent === "question" && (agreed || f.yours || !f.changed || f.askedTwice)) return plan("answer", talk);
   if (f.intent === "other") return owner("Not clear what they mean");
@@ -220,10 +234,38 @@ function choose(f: Facts): Plan {
   return plan("quote", money, null, discount);
 }
 
+/* ---------- several orders at once ---------- */
+
+/** One order out of a message that needs several. `product` is written from the catalogue names. */
+export type Part = { product: string; due: string | null; address: string | null };
+const same = (a: string | null, b: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+/** Parts for the same date and place are one order. */
+export const apart = <T extends Part>(parts: T[]) => new Set(parts.map((p) => `${p.due}|${(p.address ?? "").trim().toLowerCase()}`)).size === parts.length;
+
+/** Which existing order each part belongs to: its position in `orders`, or null for a new one. */
+export function pair(parts: Part[], orders: Part[]): (number | null)[] {
+  const scores = parts.flatMap((p, i) => orders.map((o, j) => ({ i, j, score: (same(p.product, o.product) ? 4 : 0) + (p.address && same(p.address, o.address) ? 2 : 0) + (p.due && p.due === o.due ? 2 : 0) + (i === j ? 1 : 0) })));
+  const out: (number | null)[] = parts.map(() => null), used = new Set<number>();
+  for (const { i, j } of scores.sort((a, b) => b.score - a.score)) if (out[i] === null && !used.has(j)) { out[i] = j; used.add(j); }
+  return out;
+}
+
+/** One decision for several orders. Whatever needs the owner in one of them makes the whole reply wait. */
+export function together(all: { name: string; plan: Plan }[]): Plan {
+  const plans = all.map((x) => x.plan), sticky = plans.find((p) => p.sticky);
+  if (sticky || plans.length === 1) return sticky ?? plans[0];
+  const does = (a: Action) => plans.some((p) => p.action === a), every = (a: Action) => plans.every((p) => p.action === a);
+  const reasons = all.filter((x) => x.plan.reason), one = new Set(reasons.map((x) => x.plan.reason)).size === 1;
+  // Something missing is asked first. A quote goes out only once every order can have one.
+  const action: Action = does("ask") ? "ask" : does("hold") ? "hold" : every("accept") ? "accept" : does("accept") ? "hold" : does("quote") ? "quote" : does("answer") ? "answer" : does("note") ? "note" : (plans.find((p) => p.action !== "none")?.action ?? "none");
+  const reason = reasons.length ? (one && reasons.length === plans.length ? reasons[0].plan.reason : reasons.map((x) => `${x.name}: ${x.plan.reason}`).join(". ")) : does("accept") && !every("accept") ? "Said yes, but not every order is ready to confirm" : null;
+  return { action, auto: !reason && plans.every((p) => p.auto), reason, discount: 0, sticky: false, ...(plans.some((p) => p.answer) ? { answer: true } : {}) };
+}
+
 /* ---------- what screens and the API share ---------- */
 
 /** A message waiting for the owner. text is empty when Docket has nothing to suggest. */
-export type Draft = { text: string; action: Action; quote: string | null; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; at: string };
+export type Draft = { text: string; action: Action; quote: string | null; /** Other quotes in the same message, when the customer has several orders. */ also?: string[]; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; at: string };
 export type HistoryItem = { id: string; who: "docket" | "you" | "customer"; what: string; at: string };
 export type Quote = { id: string; order_id: string; revision: number; status: "draft" | "sent" | "accepted" | "replaced"; lines: Line[]; discount: number; delivery: number; total: number; cost: number; due: string | null; sent_at: string | null };
 export type Task = { id: string; title: string; due: string; done: boolean };

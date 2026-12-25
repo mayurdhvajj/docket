@@ -50,7 +50,7 @@ export function QuoteEditor({ chat, order, quote, submit = "Prepare message", ca
     setBusy(true);
     setError("");
     try {
-      await api(`/api/inbox/${chat}/quote`, "POST", { discount: off, lines: lines.map((l) => (l.item ? { item: l.item, quantity: l.quantity } : { name: l.name, quantity: l.quantity, price: l.price, cost: l.cost })) });
+      await api(`/api/inbox/${chat}/quote`, "POST", { order: order.id, discount: off, lines: lines.map((l) => (l.item ? { item: l.item, quantity: l.quantity } : { name: l.name, quantity: l.quantity, price: l.price, cost: l.cost })) });
       await onDone();
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
