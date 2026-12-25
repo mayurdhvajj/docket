@@ -6,7 +6,7 @@ Docket turns WhatsApp chats into orders for small custom-order shops in India: T
 
 **[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [Website](https://www.mydocket.store)
 
-Made for the Sarvam Year End Hackathon, **Stop Procrastinating** track.
+Made for the Sarvam Year End Hackathon, **Open Initiative** track.
 
 [![Watch the Docket demo video](docs/video.jpg)](https://youtu.be/PO5ilZ-Q2yY)
 
