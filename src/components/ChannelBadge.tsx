@@ -1,4 +1,4 @@
-export function ChannelBadge({ ch, size = 16 }: { ch: "whatsapp" | "instagram" | "email"; size?: number }) {
+export function ChannelBadge({ ch, size = 16 }: { ch: "whatsapp" | "instagram" | "email" | "website"; size?: number }) {
   const s = { width: size, height: size };
   if (ch === "whatsapp")
     return (
@@ -10,6 +10,12 @@ export function ChannelBadge({ ch, size = 16 }: { ch: "whatsapp" | "instagram" |
     return (
       <span style={s} className="grid place-items-center rounded-[5px] bg-[linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)] text-white" title="Instagram">
         <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /></svg>
+      </span>
+    );
+  if (ch === "website")
+    return (
+      <span style={s} className="grid place-items-center rounded-full bg-ink text-white" title="Website">
+        <svg viewBox="0 0 24 24" width={size * 0.66} height={size * 0.66} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.4-4 9c-3-2.6-4-5.6-4-9s1-6.4 4-9Z" /></svg>
       </span>
     );
   return (

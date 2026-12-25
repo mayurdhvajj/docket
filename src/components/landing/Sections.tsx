@@ -77,7 +77,7 @@ export function Features({ page }: { page?: boolean }) {
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
     { g: "Reading the chat", items: [
-      { t: "One inbox", d: "All your WhatsApp chats and voice notes in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.", soon: "Instagram, email, website forms and PDFs." },
+      { t: "One inbox", d: "All your WhatsApp chats and voice notes in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.", soon: "Instagram, email and PDFs." },
       { t: "Orders filled in for you", d: "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.", soon: "A warning when a new message doesn't match an old one." },
       { t: "Asks for missing details", d: "Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”." },
       { t: "Answers customer questions", d: "Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you." },
@@ -95,6 +95,7 @@ export function Features({ page }: { page?: boolean }) {
     { g: "Running the shop", items: [
       { t: "Ask Docket", d: "Ask things like “Which payments are still pending?” or “What is due this week?” The answers come from your own orders.", soon: "Asking from WhatsApp." },
       { t: "Your rules", d: "You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK." },
+      { t: "Website orders", soon: "Connect your website to Docket, so the orders placed there show up next to your chat orders." },
       { t: "Reports", soon: "Which products sell best, which earn you the least, and why customers didn't buy." },
     ] },
   ];
@@ -224,6 +225,7 @@ export function Pricing({ page }: { page?: boolean }) {
 export function Faq({ page }: { page?: boolean }) {
   const qs = [
     ["Do my customers need to download anything?", "No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login."],
+    ["Can it manage orders from my website?", "Not yet, but we plan to add it. You'll be able to connect your website to Docket, so its orders show up in the same place as your WhatsApp orders. If you need this, tell us when you join."],
     ["Will the AI send messages without me knowing?", "Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time."],
     ["What happens when it isn't sure?", "It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong."],
     ["Can I keep my existing WhatsApp Business number?", "Docket uses Meta's official WhatsApp Business service. Some accounts can keep using the WhatsApp Business app with the same number. We'll check yours with you when you join. You can also start with a separate test number."],
