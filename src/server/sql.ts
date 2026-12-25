@@ -117,6 +117,10 @@ const ADDED: [table: string, column: string][] = [
   ["businesses", "rules TEXT"],
   ["businesses", "demo_until TEXT"], // set only for a visitor's temporary demo shop
   ["businesses", "about TEXT"],
+  ["businesses", "voice_id TEXT"], // the shop's own voice, saved at Sarvam
+  ["businesses", "voice_name TEXT"],
+  ["businesses", "voice_made INTEGER"], // 1 when Docket made it, so Docket also deletes it
+  ["businesses", "voice_agreed TEXT"], // when the owner said they may use this voice
   ["conversations", "ai_paused INTEGER"],
   ["conversations", "draft TEXT"],
   ["messages", "by_ai INTEGER"],

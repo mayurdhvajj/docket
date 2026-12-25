@@ -7,16 +7,16 @@ import { cx, section, wrap } from "./styles";
 
 const LANGS = [
   {
-    id: "es", label: "Spanish voice note", voice: true,
-    text: "Hola, mándame cincuenta de los rojos y veinticinco de los azules, al mismo precio que la última vez. Los necesito antes del viernes.",
-    order: [["Type", "Repeat order"], ["Items", "50 red, 25 blue"], ["Price", "Same as last order"], ["Deliver by", "Before Friday"], ["Missing", "Which product"]],
-    reply: "¡Claro! 50 rojos y 25 azules al precio de la última vez. ¿De qué producto se trata? ¿Me envías una foto?",
+    id: "gu", label: "Gujarati voice note", voice: true,
+    text: "નમસ્તે, મારે પચાસ લાલ અને પચીસ વાદળી ટી-શર્ટ જોઈએ છે. શુક્રવાર પહેલાં રાજકોટમાં પહોંચાડજો.",
+    order: [["Type", "New order"], ["Product", "T-shirts"], ["Colours", "50 red, 25 blue"], ["Deliver by", "Before Friday"], ["Deliver to", "Rajkot"], ["Missing", "Logo file"]],
+    reply: "ચોક્કસ! 50 લાલ અને 25 વાદળી ટી-શર્ટ, શુક્રવાર પહેલાં રાજકોટમાં. પ્રિન્ટ માટે તમારો લોગો મોકલી શકશો?",
   },
   {
-    id: "mix", label: "Two languages at once", voice: false,
-    text: "Bonjour! Need a 2 kg chocolate cake pour samedi soir, with 'Joyeux 30 ans Lucas' on top. Sans œufs svp, budget 1800.",
-    order: [["Type", "New order"], ["Product", "Chocolate cake, 2 kg"], ["Dietary", "Eggless"], ["Message on top", "Joyeux 30 ans Lucas"], ["Deliver by", "Saturday evening"], ["Budget", "1,800"]],
-    reply: "Avec plaisir ! A 2 kg eggless chocolate cake comes to 1,750. Could you share the delivery address and time?",
+    id: "mix", label: "Hindi and English mixed", voice: false,
+    text: "Bhaiya 2 kg chocolate cake chahiye Saturday shaam ko, upar 'Happy 30th Rohan' likhna. Eggless please, budget 1800",
+    order: [["Type", "New order"], ["Product", "Chocolate cake, 2 kg"], ["Dietary", "Eggless"], ["Message on top", "Happy 30th Rohan"], ["Deliver by", "Saturday evening"], ["Budget", "₹1,800"], ["Missing", "Delivery address"]],
+    reply: "Ji zaroor! 2 kg eggless chocolate cake ₹1,750 mein ho jayega. Delivery ka address bata dijiye?",
   },
   {
     id: "en", label: "Messy English", voice: false,
@@ -34,8 +34,8 @@ export function Languages() {
       <div className={cx(wrap, "grid items-start gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16")}>
         <div>
           <SectionHead
-            title="Understands how your customers actually type."
-            lede="Voice notes, slang, typos, two languages in one message, “same rate as last time”. Docket turns it all into structured orders and replies in the customer's own language."
+            title="It understands the way your customers write."
+            lede="Voice notes, spelling mistakes, Hindi and English in one message. Docket understands them, fills in the order and replies in your customer's language."
           />
           <div className="flex flex-wrap gap-2">
             {LANGS.map((l, j) => (
@@ -44,10 +44,11 @@ export function Languages() {
               </button>
             ))}
           </div>
+          <p className="mt-6 max-w-md text-[14.5px] leading-relaxed text-ink-3">Works in English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia.</p>
         </div>
         <div key={L.id} className="space-y-3">
           <div className="animate-rise rounded-2xl border border-line bg-surface p-4">
-            <p className="mb-1.5 flex items-center gap-1.5 text-[12px] text-ink-3">{L.voice ? <><Mic size={12} className="text-accent" />Voice note, transcribed</> : "Incoming message"}</p>
+            <p className="mb-1.5 flex items-center gap-1.5 text-[12px] text-ink-3">{L.voice ? <><Mic size={12} className="text-accent" />Voice note, written out</> : "Incoming message"}</p>
             <p className="text-[15.5px] leading-relaxed">“{L.text}”</p>
           </div>
           <div className="animate-rise rounded-2xl bg-ink p-5 text-[14px] text-white [animation-delay:60ms]">
@@ -62,7 +63,7 @@ export function Languages() {
             </dl>
           </div>
           <div className="ml-auto max-w-[85%] animate-rise rounded-2xl rounded-tr-sm bg-wa p-4 text-[14.5px] leading-relaxed [animation-delay:120ms]">
-            <p className="mb-1 text-[12px] font-medium text-ok">Reply drafted by Docket</p>
+            <p className="mb-1 text-[12px] font-medium text-ok">Reply written by Docket</p>
             {L.reply}
           </div>
         </div>

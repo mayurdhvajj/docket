@@ -195,24 +195,24 @@ export function RealChats() {
       <div className={wrap}>
         <SectionHead
           center
-          title="They keep chatting. Docket does the rest."
-          lede="No new app for your customers. They message you on WhatsApp like always, in whatever language they prefer. Docket reads every message, prices the order from your costs and drafts the reply. You tap send."
+          title="Your customers chat like they always do."
+          lede="They don't need a new app. They message you on WhatsApp in their own language. Docket works out the price and writes the reply. You tap send."
         />
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
           <div className="relative">
-            <Callout className="-left-52 top-36">Voice note transcribed: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
-            <Callout className="-left-52 top-[330px]">Quote built from your catalogue at <b className="text-ok">36% margin</b>. You approved the reply.</Callout>
+            <Callout className="-left-52 top-36">Voice note, written out: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
+            <Callout className="-left-52 top-[330px]">Price from your own list. <b className="text-ok">Your profit: 36%</b>. You tapped send.</Callout>
             <WhatsAppChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> WhatsApp Business</p>
           </div>
           <div className="relative md:mt-16">
-            <Callout className="-right-52 top-40">Reel recognised as your <b className="text-ink">pink tote</b>, priced for 25 pieces</Callout>
-            <Callout className="-right-52 top-[340px]">Counter-offer kept above your <b className="text-ink">25% margin floor</b>: ₹320, not ₹300</Callout>
+            <Callout className="-right-52 top-40">Docket saw the <b className="text-ink">pink tote</b> in the reel and gave a price for 25</Callout>
+            <Callout className="-right-52 top-[340px]">Docket offered ₹320 because ₹300 is <b className="text-ink">below your minimum profit</b></Callout>
             <InstagramChat />
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs<Soon /></p>
           </div>
         </div>
-        <p className="mt-10 text-center text-[12.5px] text-ink-3">Illustrative conversations based on real enquiries. Names and details changed.</p>
+        <p className="mt-10 text-center text-[12.5px] text-ink-3">Example chats based on real enquiries. Names and details are changed.</p>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
 
 Docket turns WhatsApp chats into orders for small custom-order shops in India: T-shirts, cakes, mugs, gifts.
 
-Customers send long voice notes, photos and half-finished sentences in many languages. Docket reads them, asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
+Customers send long voice notes, photos and half-finished sentences. Docket understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. It reads them, asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
 
 **Try it without a login:** open `/demo` and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it.
 
@@ -21,6 +21,7 @@ Customers send long voice notes, photos and half-finished sentences in many lang
   | Complaints, refunds, payment claims, cards or IDs, unclear messages | You | You | You |
 
 - **Voice notes both ways**: a customer who sends a voice note gets the reply in writing and as a voice note. The owner can turn this off.
+- **Your own voice**: record 15 seconds, say you may use the voice, and voice replies are spoken in it, in any of the 11 languages. Removing a voice recorded in Docket also deletes it at Sarvam. The shop that runs the server can also pick a voice already saved in its Sarvam account.
 - **Catalogue from a price list**: take a photo of a printed list or upload a PDF, check the items, and add what each one costs you.
 - **Dictation** for the owner's replies and shop notes.
 - **Quotes from the shop's catalogue** with costs, margin floor, discount limit, preparation time and an approval limit. The customer can approve in the chat or on a private link that never shows costs.
@@ -37,12 +38,13 @@ Customers send long voice notes, photos and half-finished sentences in many lang
 | --- | --- | --- |
 | **Saaras** (`saaras:v4`) | Writes out voice notes in the language they were spoken in. Longer notes are split without re-encoding, because the instant API takes 30 seconds at a time | `src/server/sarvam.ts`, `src/server/ogg.ts` |
 | **Sarvam 105B** (`sarvam-105b`) | Reads the chat and fills in the order, matches it to the catalogue, answers questions from the shop's notes, and picks look-ups for Ask Docket | `src/server/order-prompt.ts`, `src/server/ask.ts` |
-| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is, how much it needs a person, and whether the customer has given each thing an item needs | `src/server/order-prompt.ts` |
+| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is, how much it needs a person, whether the customer has given each thing an item needs, and whether the shop's notes support an answer | `src/server/order-prompt.ts` |
 | **Mayura** (`mayura:v1`) | Translates replies, in the customer's script or in English letters | `src/server/sarvam.ts` |
 | **Bulbul** (`bulbul:v4-flash`) | Answers a voice note with a voice note in the customer's language, after the written reply | `src/server/voice.ts` |
+| **Voice cloning** (Content Studio, `/voices/create` and `/voices/clone`) | Speaks voice replies in the shop owner's own voice. If it can't, Bulbul does | `src/server/shop-voice.ts`, `src/server/voice.ts`, `src/components/app/OwnVoice.tsx` |
 | **Document AI** (Extract) | Reads a photo or PDF of a price list into catalogue items for the owner to check | `src/server/sarvam.ts`, `src/components/app/PriceList.tsx` |
 | **Dictate** (`/v2/dictate`) | The owner speaks a reply or shop notes instead of typing. It knows the shop's item names | `src/app/api/dictate/route.ts` |
-| **Token Factory** | Serves every Sarvam 105B request, through its Chat Completions API (`/v2/chat/completions`), including strict JSON output and tool calls | `src/server/sarvam.ts`, `src/server/ask.ts` |
+| **Token Factory** (`deepseekv4.1-flash-1214`) | An open model as a second reader. It takes over when Sarvam 105B is slow, busy or returns nothing, gives a second opinion when Prism isn't sure what a message means, and looks for an answer in the shop's notes before the owner is asked | `src/server/sarvam.ts`, `src/server/order-prompt.ts` |
 
 Docket also uses Sarvam's language identification, to tell Hindi from Marathi before reading a reply out.
 
@@ -55,6 +57,14 @@ The owner stays in charge:
 - Messages with card numbers, Aadhaar, PAN or one-time codes are not sent to AI.
 - Just before sending, Docket checks again that nobody has replied and nothing has changed.
 - Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket, dictated clips and price lists.
+
+### Why two readers
+
+Sarvam 105B reads carefully, but now and then it spends all its room on thinking and returns nothing. Chats then waited for the owner. We put the same made-up chats through both models, and the open model answered every one, usually in under a second when it filled in an order. So Docket starts with 105B and brings in the second model after 6 seconds, or at once if 105B fails. An unclear second opinion never counts, and it can't confirm an order by itself.
+
+### Checking answers before they're sent
+
+A model once told a test customer "we don't offer COD" when the shop had never said so. Now Prism compares every answer with the shop's own notes, and one they don't support goes to the owner instead. In our examples, made-up answers scored 0.66 or less and supported ones 0.94 or more. The limit is 0.8. If the check itself fails, the owner is asked.
 
 ## Run it
 
@@ -77,7 +87,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 53 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 56 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

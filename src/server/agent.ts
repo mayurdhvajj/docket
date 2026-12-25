@@ -161,8 +161,8 @@ async function active(business: string, conversation: string): Promise<Settings 
 async function hold(a: Arrived, plan: Plan, text = "", quotes: string[] = []) {
   const old = await getDraft(a.business, a.conversation);
   // A complaint or refund stays on top until the owner has dealt with it.
-  const keep = old?.sticky && !plan.sticky;
-  await setDraft(a.business, a.conversation, { text, action: plan.action, quote: quotes[0] ?? null, ...(quotes.length > 1 ? { also: quotes.slice(1) } : {}), reason: keep ? old.reason : plan.reason, sticky: plan.sticky || !!keep, at: new Date().toISOString() });
+  const keep = (old?.sticky && !plan.sticky) || (old?.keep && !plan.reason);
+  await setDraft(a.business, a.conversation, { text, action: plan.action, quote: quotes[0] ?? null, ...(quotes.length > 1 ? { also: quotes.slice(1) } : {}), reason: keep ? old.reason : plan.reason, sticky: plan.sticky || !!old?.sticky, ...(plan.rest || old?.keep ? { keep: true } : {}), at: new Date().toISOString() });
   if (plan.reason && plan.reason !== old?.reason) await note(a.business, a.conversation, "docket", `Asked you: ${plan.reason}`);
 }
 
@@ -247,7 +247,7 @@ async function handle(a: Arrived) {
   const moved = !!before && order?.id === before.id && (["quantity", "due", "address"] as const).some((f) => before[f] !== null && order[f] !== null && order[f] !== before[f]);
   kind = answered(kind, history[0]?.what, gaps, moved);
   const plan = decide({
-    mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, gives: kind.gives, secret: false,
+    mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, price: kind.price, gives: kind.gives, secret: false,
     photo, first: !lastOut,
     stage: order?.status ?? null, missing: gaps, lines,
     unpriced: [...(match?.other ?? []), ...picked.filter((p) => !p.item.available).map((p) => `${p.item.name} (not available now)`)],
@@ -262,7 +262,7 @@ async function handle(a: Arrived) {
 type Around = { /** Nobody has answered them yet. */ first: boolean; order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[]; /** All their open orders. */ mine: Order[]; /** They had an agreed order before this one. */ again: boolean };
 async function carryOut(a: Arrived, plan: Plan, x: Around) {
   const { business, conversation } = a;
-  if (plan.action === "none") { if (!(await getDraft(business, conversation))?.sticky) await clearDraft(business, conversation); return; }
+  if (plan.action === "none") { const d = await getDraft(business, conversation); if (!d?.sticky && !d?.keep) await clearDraft(business, conversation); return; }
 
   let text = "", quotes: string[] = [], did = "";
   if (plan.action === "greet") [text, did] = [await speak("Hello! Thank you for your message. What would you like to order, and when do you need it?", x.voice), "Said hello"];
@@ -279,17 +279,21 @@ async function carryOut(a: Arrived, plan: Plan, x: Around) {
 }
 
 /** Puts the answer to their question in front of the rest of the reply. */
-async function withAnswer(text: string, did: string, plan: Plan, x: Pick<Around, "about" | "items" | "rules" | "mine" | "chat" | "latest" | "voice">): Promise<[string, string, Plan]> {
+async function withAnswer(text: string, did: string, plan: Plan, x: Partial<Pick<Around, "order">> & Pick<Around, "about" | "items" | "rules" | "mine" | "chat" | "latest" | "voice">): Promise<[string, string, Plan]> {
+    // The owner has to look at the order, but the question needn't wait for that.
+    if (plan.action === "hold") plan = { action: "answer", auto: true, reason: null, discount: 0, sticky: false, answer: true, later: plan.reason ?? undefined };
     // Selling prices, days and what to send are public. Costs and margins stay here.
     const line = (i: Item) => `${i.name}: ${i.price} rupees each, takes ${i.prep ?? x.rules.prepDays} days to make before delivery${i.needs ? `, the customer must send: ${i.needs}` : ""}`;
-    const facts = [x.about, ...x.items.filter((i) => i.available).map(line), x.rules.delivery > 0 && `Delivery charge: ${x.rules.delivery} rupees per order`, ...x.mine.map((o) => `The customer's order #${o.number}, ${summary(o)}, is at this stage: ${STAGE_LABEL[o.status]}.`)].filter(Boolean).join("\n");
-    const { answer, open } = await answerFrom(x.chat, x.latest, facts);
+    // The rules have already checked this date, and the quote states it.
+    const by = plan.action === "quote" && plan.auto && x.order?.due && `We can deliver this order by ${date(x.order.due)}, the date the customer asked for.`;
+    const facts = [x.about, by, ...x.items.filter((i) => i.available).map(line), x.rules.delivery > 0 && `Delivery charge: ${x.rules.delivery} rupees per order`, ...x.mine.map((o) => `The customer's order #${o.number}, ${summary(o)}, is at this stage: ${STAGE_LABEL[o.status]}.`)].filter(Boolean).join("\n");
+    const { answer, open, none } = await answerFrom(x.chat, x.latest, facts, plan.action === "quote" || plan.action === "ask", plan.action === "quote" && plan.discount > 0);
     const own = answer && (await speak(answer, x.voice));
     // Figures must come through the translation unchanged. If not, English is safer.
     text = [own && answer && (sameNumbers(answer, own) ? own : answer), text].filter(Boolean).join("\n\n");
-    did = did ? `Answered a question. ${did}` : "Answered a question";
+    if (answer) did = did ? `Answered a question. ${did}` : "Answered a question";
     // The owner sees exactly what is left to answer, with the rest of the reply ready.
-    if (open.length || !answer) plan = { ...plan, auto: false, reason: plan.reason ?? (open.length ? `Your shop notes don't cover: ${open.join(", ")}` : "Asked something your shop notes don't cover") };
+    if (open.length || (!answer && !(none && text))) plan = { ...plan, auto: false, reason: plan.reason ?? (open.length ? `Your shop notes don't cover: ${open.join(", ")}` : "Asked something your shop notes don't cover") };
   return [text, did, plan];
 }
 
@@ -304,7 +308,7 @@ async function finish(a: Arrived, plan: Plan, { text, quotes, did, rules }: { te
   const unchanged = JSON.stringify(s.rules) === JSON.stringify(rules);
   const allowed = s.mode === "auto" || (s.mode === "semi" && !["quote", "accept"].includes(plan.action));
   // The last limit stops two automatic systems from answering each other for ever.
-  if (!plan.auto || !text || old?.sticky || !allowed || !unchanged || !(await allowAttempt(`auto:${conversation}`, 12))) return hold(a, plan, text, quotes);
+  if (!plan.auto || !text || old?.sticky || !allowed || !unchanged || !(await allowAttempt(`auto:${conversation}`, 12))) return hold(a, plan.later ? { ...plan, reason: [plan.later, plan.reason].filter(Boolean).join(". "), rest: true } : plan, text, quotes);
 
   // Confirm before saying so. If the quote was replaced a moment ago, the owner should look.
   if (plan.action === "accept") {
@@ -316,7 +320,8 @@ async function finish(a: Arrived, plan: Plan, { text, quotes, did, rules }: { te
   if (!r.ok) return hold(a, { ...plan, auto: false, reason: "WhatsApp didn't take Docket's reply. Check the chat before sending again" }, text, quotes);
   await afterSending(business, plan.action, quotes, "docket", rules);
   if (did) await note(business, conversation, "docket", did);
-  await clearDraft(business, conversation);
+  if (plan.later) await hold(a, { action: "hold", auto: false, reason: plan.later, discount: 0, sticky: false, rest: true });
+  else if (!old?.keep) await clearDraft(business, conversation);
   await voiceReply(business, conversation, id, text);
 }
 
@@ -338,9 +343,9 @@ const fieldsOf = (p: Piece, items: Item[]) => ({ product: [...p.picked.map((x) =
 async function several(a: Arrived, x: Several) {
   const { business, conversation } = a, { kind, enquiries, rules, items } = x, today = indiaDay(new Date());
   const fail = (reason: string) => hold(a, { action: "hold", auto: false, reason, discount: 0, sticky: false });
-  const facts = { mode: x.mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, gives: kind.gives, secret: false, photo: false, first: x.first, missing: [], lines: [], unpriced: [], budget: null, due: null, today, sent: null, rules, stage: "new" as const, older: x.older.length && !x.since ? names(x.older) : null, separate: x.older.length ? kind.separate : undefined };
+  const facts = { mode: x.mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, price: kind.price, gives: kind.gives, secret: false, photo: false, first: x.first, missing: [], lines: [], unpriced: [], budget: null, due: null, today, sent: null, rules, stage: "new" as const, older: x.older.length && !x.since ? names(x.older) : null, separate: x.older.length ? kind.separate : undefined };
   const send = async (plan: Plan, text = "", quotes: string[] = [], did = "") => {
-    if (plan.action === "none") { if (!(await getDraft(business, conversation))?.sticky) await clearDraft(business, conversation); return; }
+    if (plan.action === "none") { const d = await getDraft(business, conversation); if (!d?.sticky && !d?.keep) await clearDraft(business, conversation); return; }
     if (plan.answer) [text, did, plan] = await withAnswer(text, did, plan, x);
     return finish(a, plan, { text, quotes, did, rules });
   };

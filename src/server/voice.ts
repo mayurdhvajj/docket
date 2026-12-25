@@ -1,13 +1,14 @@
 import "server-only";
 
-// A customer who sends a voice note gets one back: the reply Docket just sent in writing, read out by Bulbul.
+// A customer who sends a voice note gets one back: the reply Docket just sent in writing, read out in the shop's own voice, or by Bulbul.
 // The written reply always goes first, so prices, dates and payment details never depend on the recording.
 
 import { getSettings } from "./desk";
 import { find } from "./inbox";
 import { hasSecret, languageOf, speakable } from "./order-prompt";
 import { allowAi } from "./orders";
-import { speakOut, spokenLanguage } from "./sarvam";
+import { speakAs, speakOut, spokenLanguage } from "./sarvam";
+import { shopVoice } from "./shop-voice";
 import { getDb } from "./sql";
 import { sendVoice } from "./whatsapp";
 
@@ -27,7 +28,9 @@ export async function voiceReply(business: string, conversation: string, message
     if (!c || !mine) return;
     // Only Hindi and Marathi share a script. Every other language is known from its letters.
     const language = languageOf(words, /[\u0900-\u097f]/.test(words) ? await spokenLanguage(last.transcript || words) : "en-IN");
-    const audio = await speakOut(words, language);
+    const own = await shopVoice(business);
+    // If their own voice can't be used right now, Bulbul's is better than none.
+    const audio = await (own ? speakAs(own.id, words, language).catch(() => speakOut(words, language)) : speakOut(words, language));
     if (audio.length > ICON) return;
     await sendVoice(c.phone_number_id, c, audio);
     await db.query("INSERT INTO files (message_id, mime, data) VALUES (?, 'audio/ogg', ?) ON CONFLICT DO NOTHING", [message, audio.toString("base64")]);

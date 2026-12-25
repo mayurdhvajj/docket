@@ -62,6 +62,10 @@ const NEEDED = [
   ["Customer: I want a magazine\nShop: Could you tell us the name for the cover?\nCustomer: Aarohi", ["12 photos", "name for the cover"], ["12 photos"]],
 ];
 
+// Price questions. [message, asks a price, also orders or changes something]
+const PRICES = [["What are prices for mystery box", 1, 0], ["mystery box no bhav su che?", 1, 0], ["kitne ka hai?", 1, 0], ["मग की कीमत क्या है", 1, 0], ["rate card bhejo na", 1, 0], ["Ek magazine haji add krvi che custom\nHi\nWhat are prices for mystery box", 1, 1], ["mug price? also send to 22 Ring Road instead", 1, 1],
+  ["2 mugs chahiye 10 jan tak, kitna lagega?", 1, 1], ["Ek magazine haji add krvi che custom", 0, 1], ["too costly, give me discount", 0, 0], ["I need 30 t-shirts", 0, 1], ["delivery kab tak hogi?", 0, 0], ["I paid 500", 0, 0], ["thanks", 0, 0]];
+
 const started = Date.now();
 for (const [t, want] of SECRETS) mark("card and ID detection", hasSecret(t) === want, t);
 await Promise.all([
@@ -75,6 +79,10 @@ await Promise.all([
   ...APART.map(async ([t, now, want]) => {
     const v = (await post("/v2/systemone", decisionRequest("How many do you need? On which date?", t, INTENTS, { agreed: "1 × Custom Photo Magazine, 12 pages", now }))).answers?.separate?.noul;
     mark("new order or old one", want ? v >= 0.9 : v < 0.5, `${t} -> ${v?.toFixed(2)}`);
+  }),
+  ...PRICES.map(async ([t, price, adds]) => {
+    const a = (await post("/v2/systemone", decisionRequest("Thank you, we have noted your order.", t, INTENTS))).answers, p = a?.price?.noul, d = a?.adds?.noul;
+    mark("price questions", (p >= 0.6) === !!price && (!price || (d >= 0.5) === !!adds), `${t} -> ${p} ${d}`);
   }),
   ...NEEDED.map(async ([t, asks, want]) => {
     const body = t.split("\n").map((l) => `[Friday, 25 December 2026] ${l}`).join("\n"), files = filesGiven(body, asks), open = asks.filter((a) => !files.has(a));

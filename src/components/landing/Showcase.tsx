@@ -12,10 +12,10 @@ import { cx, section, wrap } from "./styles";
 const Preview = dynamic(() => import("./DashboardPreview"));
 
 const tabs: { id: View; label: string; blurb: string }[] = [
-  { id: "overview", label: "Home", blurb: "A daily briefing, live numbers and the few things that actually need you." },
-  { id: "inbox", label: "Inbox", blurb: "Each chat, with the order building itself on the right." },
-  { id: "orders", label: "Orders", blurb: "Every enquiry and order, from first message to delivered." },
-  { id: "quote", label: "Quotes", blurb: "Priced from your catalogue and checked against your rules." },
+  { id: "overview", label: "Home", blurb: "How your shop is doing today, and what needs your attention." },
+  { id: "inbox", label: "Inbox", blurb: "Your chats, with the order filled in next to each one." },
+  { id: "orders", label: "Orders", blurb: "Every order, from the first message to delivery." },
+  { id: "quote", label: "Quotes", blurb: "Prices from your own list, checked against your rules." },
 ];
 
 export function Showcase({ page }: { page?: boolean }) {
@@ -27,8 +27,8 @@ export function Showcase({ page }: { page?: boolean }) {
         <SectionHead
           center
           page={page}
-          title="Your whole business, finally in one place."
-          lede="Customers keep chatting on WhatsApp. Enquiries, quotes, payments and production stay in sync, without you copying anything."
+          title="All your orders in one place."
+          lede="Your customers keep chatting on WhatsApp. You see every chat, price, payment and order here, with nothing to copy by hand."
         />
         <div ref={ref} className="overflow-hidden rounded-2xl border border-line bg-surface">
           <div className="grid grid-cols-4 border-b border-line bg-bg-2" role="tablist" aria-label="Dashboard views">

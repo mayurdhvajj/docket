@@ -8,23 +8,23 @@ import { Waitlist } from "./Waitlist";
 /* ---------- before / after ---------- */
 export function Problem() {
   const before = [
-    "Scroll 200 messages to find the latest budget",
-    "Price 28 items in your head, then hope the margin survives",
-    "Chase photos, sizes and PIN codes across chats",
-    "Discover the logo wasn't printed the night before dispatch",
+    "Scrolling through 200 messages to find the budget",
+    "Adding up 28 items in your head and hoping you still make a profit",
+    "Asking again and again for photos, sizes and PIN codes",
+    "Finding out the night before that the logo wasn't printed",
   ];
   const after = [
-    "One live order that updates with every change, with history",
-    "Priced from real costs; quotes below your floor never go out",
-    "A list of what's missing, with follow-ups already drafted",
-    "Tasks planned back from the delivery date, so nothing is left to the last night",
+    "One order that updates when the customer changes something",
+    "A price based on your costs, and never below your minimum profit",
+    "A list of what's missing, with a message ready to send",
+    "A to-do list with dates, so nothing is left to the last night",
   ];
   return (
     <section className={section}>
       <div className={wrap}>
         <SectionHead
-          title="Shopify works when every product has a price. Yours doesn't."
-          lede="Custom orders arrive as long chats and voice notes spread over days. Owners piece them together by hand and price them in their heads."
+          title="Custom orders are hard to manage in chats."
+          lede="The details come in bits, over many messages and voice notes. It's easy to miss something or give the wrong price."
         />
         {/* Each row is one task: by hand on the left, the same task in Docket on the right. */}
         <div className="grid overflow-hidden rounded-2xl border border-ink md:grid-flow-col md:grid-cols-2 md:grid-rows-[repeat(5,auto)]">
@@ -46,15 +46,15 @@ export function Problem() {
 export function HowItWorks({ page }: { page?: boolean }) {
   // `eg` follows one order all the way through: the same 28 T-shirts as the demo in the hero.
   const steps = [
-    { t: "Understand", d: "Reads messages and voice notes in the customer's own language, and follows the chat over days.", eg: ["28 team T-shirts", "Logo front, names back", "Up to ₹5,000"] },
-    { t: "Structure", d: "Builds a live order with budget, date and personalisation, and asks for anything missing.", eg: ["Before 25 Dec", "Club address", "10 M, 12 L, 6 XL"] },
-    { t: "Price", d: "Matches the request to your catalogue, then checks every rupee against your margin rules.", eg: ["Cost ₹3,930", "Price ₹4,999", "Margin 21.4%, floor 20%"] },
-    { t: "Deliver", d: "Once the order is confirmed, creates a checklist that works back from the delivery date.", eg: ["You confirm the payment", "Packed per player", "At the club before 25 Dec"] },
+    { t: "Read", d: "Docket reads your customer's messages and listens to their voice notes, in their language.", eg: ["28 team T-shirts", "Logo front, names back", "Up to ₹5,000"] },
+    { t: "Ask", d: "It fills in the order and asks for anything missing, like the date, size or address.", eg: ["Before 25 Dec", "Club address", "10 M, 12 L, 6 XL"] },
+    { t: "Price", d: "It works out the price from your price list and makes sure you still earn enough.", eg: ["Cost ₹3,930", "Price ₹4,999", "Profit 21.4%, minimum 20%"] },
+    { t: "Deliver", d: "When the customer says yes, you get a to-do list so the order is ready on time.", eg: ["You confirm the payment", "Packed per player", "At the club before 25 Dec"] },
   ];
   return (
     <section id="how" className={section}>
       <div className={wrap}>
-        <SectionHead page={page} title="From “how much for 28 of these?” to a paid order." more={["/how-it-works", "How it works"]} />
+        <SectionHead page={page} title="How an order moves through Docket." more={["/how-it-works", "How it works"]} />
         <ol className="grid border-l border-ink sm:grid-cols-2 sm:gap-y-10 sm:border-l-0 lg:grid-cols-4 lg:grid-rows-[auto_auto_auto] lg:gap-y-0">
           {steps.map((s) => (
             <li key={s.t} className="pb-10 pl-5 last:pb-0 sm:border-t sm:border-ink sm:pb-0 sm:pl-0 sm:pr-8 sm:pt-5 lg:row-span-3 lg:grid lg:grid-rows-subgrid">
@@ -66,7 +66,7 @@ export function HowItWorks({ page }: { page?: boolean }) {
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-[13px] text-ink-3">Illustrative example: one order for 28 cricket team T-shirts, followed from chat to delivery.</p>
+        <p className="mt-6 text-[13px] text-ink-3">Example: one order for 28 cricket team T-shirts, from chat to delivery.</p>
       </div>
     </section>
   );
@@ -77,30 +77,31 @@ export function Features({ page }: { page?: boolean }) {
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
     { g: "Reading the chat", items: [
-      { t: "AI inbox", d: "WhatsApp chats and voice notes in one place. Docket works out what each message is: a new enquiry, a question, a yes, a payment claim or a complaint. A voice note gets a voice note back.", soon: "Instagram, email, website forms and PDFs." },
-      { t: "Conversation to live order", d: "The order fills in and updates as the chat changes over days, with a history of what changed.", soon: "Flags when a new request conflicts with an old one." },
-      { t: "Smart detail collection", d: "Knows which products need a photo, names or a logo, and asks only for what's missing." },
+      { t: "One inbox", d: "All your WhatsApp chats and voice notes in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.", soon: "Instagram, email, website forms and PDFs." },
+      { t: "Orders filled in for you", d: "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.", soon: "A warning when a new message doesn't match an old one." },
+      { t: "Asks for missing details", d: "Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”." },
+      { t: "Answers customer questions", d: "Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you." },
     ] },
-    { g: "Quoting", items: [
-      { t: "Quote & profit calculator", d: "Delivery and packing costs are included automatically, and every quote is checked against your minimum margin.", soon: "Budget, recommended and premium options side by side." },
-      { t: "Negotiation assistant", d: "When a customer asks for less, it offers a discount only while you stay above your margin floor and inside your discount limit.", soon: "Suggesting a swap to fit the budget." },
-      { t: "Quote link", d: "Customers open their quote in any browser and approve it, with no login. Your costs stay hidden.", soon: "Removing items, uploading photos and choosing packaging on the link." },
+    { g: "Giving a price", items: [
+      { t: "Price and profit", d: "Delivery and packing costs are added for you. Every price is checked so you earn at least the minimum you set.", soon: "Three price options for the customer to choose from." },
+      { t: "Discounts", d: "When a customer asks for a lower price, Docket stays within the discount limit and minimum profit you set.", soon: "Suggesting a swap to fit the budget." },
+      { t: "A link to the price", d: "Customers open the price on their phone and say yes, with no login. They never see your costs.", soon: "Removing items, uploading photos and choosing packaging on the link." },
     ] },
     { g: "After the yes", items: [
-      { t: "Payment checks", d: "“Payment done ✅” is never taken at face value. Docket asks you to check your account before an order is marked paid.", soon: "Payment links that confirm themselves." },
-      { t: "Production planner", d: "A checklist planned backwards from the delivery date, with what's due tomorrow on your home screen.", soon: "Alerts for slow suppliers and overloaded days." },
-      { t: "Follow-ups", d: "Quiet quotes, missing details and unpaid advances come with a message ready for you to send.", soon: "Sending them on a schedule." },
+      { t: "Payment checks", d: "When a customer says “payment done”, Docket asks you to check your account first. Only you can mark an order as paid.", soon: "Payment links that mark the order as paid for you." },
+      { t: "To-do list", d: "Each order gets a list of tasks with dates, and your home screen shows what's due soon.", soon: "Alerts for late suppliers and days with too many orders." },
+      { t: "Reminders", d: "If a customer goes quiet, forgets a detail or hasn't paid the advance, a message is ready for you to send.", soon: "Sending them on a schedule." },
     ] },
     { g: "Running the shop", items: [
-      { t: "Ask your business", d: "“Which payments are still pending?” “What should I charge for a 35% margin?” Answers come from your own data.", soon: "Asking from WhatsApp." },
-      { t: "Your rules, your autonomy", d: "Copilot, Semi-auto or Autopilot. Set minimum margin, discount limit, advance, prep time and the amount above which you approve." },
-      { t: "Analytics that teach", soon: "Which budgets convert, why enquiries were lost, which products drain margin." },
+      { t: "Ask Docket", d: "Ask things like “Which payments are still pending?” or “What is due this week?” The answers come from your own orders.", soon: "Asking from WhatsApp." },
+      { t: "Your rules", d: "You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK." },
+      { t: "Reports", soon: "Which products sell best, which earn you the least, and why customers didn't buy." },
     ] },
   ];
   return (
     <section id="features" className={section}>
       <div className={wrap}>
-        <SectionHead page={page} title="The busywork, handled." lede="Built for any business that takes custom orders on chat: bakeries, print shops, merchandise, decor, personalised products and more." />
+        <SectionHead page={page} title="What Docket does for you." lede="For any shop that takes custom orders on chat: bakers, printers, gift shops, decorators and more." />
         <div className="divide-y divide-line border-y border-line">
           {groups.map(({ g, items }) => (
             <div key={g} className="grid gap-x-10 gap-y-5 py-8 sm:py-10 lg:grid-cols-[240px_1fr]">
@@ -124,24 +125,24 @@ export function Features({ page }: { page?: boolean }) {
 /* ---------- who decides what ---------- */
 const MODES = [
   { name: "Copilot", desc: "You tap to send" },
-  { name: "Semi-auto", desc: "Money waits for you" },
-  { name: "Autopilot", desc: "Runs within your rules" },
+  { name: "Semi-auto", desc: "You approve prices" },
+  { name: "Autopilot", desc: "Follows your rules" },
 ];
 const CAPS: [string, ...("auto" | "rules" | "you")[]][] = [
-  ["Read and extract requirements", "auto", "auto", "auto"],
+  ["Read the chat and fill in the order", "auto", "auto", "auto"],
   ["Ask for missing details", "you", "auto", "auto"],
-  ["Reply to enquiries", "you", "auto", "auto"],
-  ["Send quotations", "you", "you", "rules"],
+  ["Reply to customers", "you", "auto", "auto"],
+  ["Send prices", "you", "you", "rules"],
   ["Confirm orders and ask for the advance", "you", "you", "rules"],
-  ["Discounts beyond your limit", "you", "you", "you"],
+  ["Give a discount above your limit", "you", "you", "you"],
 ];
-const WHO = { auto: ["Automatic", "text-ok"], rules: ["Within rules", "text-warn"], you: ["You approve", "font-medium text-ink"] } as const;
+const WHO = { auto: ["Automatic", "text-ok"], rules: ["Within your rules", "text-warn"], you: ["You approve", "font-medium text-ink"] } as const;
 
 export function Modes() {
   return (
     <section id="control" className={section}>
       <div className={wrap}>
-        <SectionHead title="Start as a copilot. Graduate to autopilot." lede="Choose how much Docket does on its own. Pause it or take over any conversation, any time." />
+        <SectionHead title="You choose how much Docket does." lede="Start with approving every message. Let it do more when you're ready. You can stop it or reply yourself at any time." />
         <table className="w-full table-fixed border-collapse text-left text-[13px] sm:text-[16px]">
           <caption className="sr-only">What Docket does on its own in each mode</caption>
           <thead>
@@ -165,8 +166,8 @@ export function Modes() {
           </tbody>
         </table>
         <div className="mt-10 grid gap-x-12 gap-y-6 text-[16px] leading-relaxed text-ink-2 md:grid-cols-2">
-          <p><b className="font-medium text-ink">AI decides</b> what the customer means, what&apos;s missing, which products fit and how to say it.</p>
-          <p><b className="font-medium text-ink">Code decides</b> prices, margins, discounts and dates. “Payment done” never marks an order paid.</p>
+          <p><b className="font-medium text-ink">AI does the reading.</b> It understands the message, finds what&apos;s missing and writes the reply.</p>
+          <p><b className="font-medium text-ink">Your rules set the price.</b> AI never makes up prices, discounts or dates, and it can&apos;t mark an order as paid.</p>
         </div>
       </div>
     </section>
@@ -190,15 +191,15 @@ export function Founder() {
 /* ---------- pricing ---------- */
 export function Pricing({ page }: { page?: boolean }) {
   const plans = [
-    { n: "Starter", p: "999", for: "Solo sellers getting started", f: ["WhatsApp inbox", "Order extraction", "Product catalogue", "Basic order tracking"] },
-    { n: "Growth", p: "2,499", for: "Busy shops with daily enquiries", f: ["Everything in Starter", "AI replies & voice notes", "Quotes with margin checks", "Instagram DMs*"], hl: true },
-    { n: "Pro", p: "4,999", for: "Teams ready to automate", f: ["Everything in Growth", "Autopilot mode", "Payment links & verification*", "Multiple users & analytics*"] },
-    { n: "Business", p: "9,999+", for: "High volume & custom workflows", f: ["Everything in Pro", "Custom workflows*", "Integrations*", "Higher usage limits"] },
+    { n: "Starter", p: "999", for: "For people selling on their own", f: ["WhatsApp inbox", "Orders filled in from chats", "Price list", "Basic order tracking"] },
+    { n: "Growth", p: "2,499", for: "For busy shops", f: ["Everything in Starter", "AI replies & voice notes", "Prices with a profit check", "Instagram DMs*"], hl: true },
+    { n: "Pro", p: "4,999", for: "For growing teams", f: ["Everything in Growth", "Autopilot mode", "Payment links*", "More users and reports*"] },
+    { n: "Business", p: "9,999+", for: "For large shops", f: ["Everything in Pro", "Steps made for your shop*", "Links to your other apps*", "Higher usage limits"] },
   ];
   return (
     <section id="pricing" className={section}>
       <div className={wrap}>
-        <SectionHead center page={page} title="Costs less than one lost order a month." lede="Pilot businesses get early access free while we build it together." />
+        <SectionHead center page={page} title="Simple monthly prices." lede="It's free for shops that join our pilot." />
         <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (
             <div key={p.n} className={cx("flex flex-col p-6 lg:p-7", p.hl ? "bg-ink text-white" : "bg-surface")}>
@@ -213,7 +214,7 @@ export function Pricing({ page }: { page?: boolean }) {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center text-[13px] text-ink-3">Indicative pricing, subject to change. WhatsApp messaging charges and unusually high AI usage may be billed separately.</p>
+        <p className="mt-8 text-center text-[13px] text-ink-3">These prices may change. WhatsApp message charges and very high AI use may cost extra.</p>
       </div>
     </section>
   );
@@ -222,18 +223,19 @@ export function Pricing({ page }: { page?: boolean }) {
 /* ---------- FAQ ---------- */
 export function Faq({ page }: { page?: boolean }) {
   const qs = [
-    ["Do my customers need to download anything?", "No. They keep chatting on WhatsApp exactly as they do today. Instagram and email are coming soon. Quotes can carry a link that opens in any browser, with no login."],
-    ["Will the AI send messages without me knowing?", "Only if you let it. Docket starts in Copilot mode, where every reply waits for your tap. You decide what it handles on its own, and you can pause it or take over any chat at any time."],
-    ["Can I keep my existing WhatsApp Business number?", "Docket connects through Meta's official WhatsApp Business Platform. Depending on your account you may be able to keep using the WhatsApp Business app alongside it; we'll check eligibility with you during onboarding. During the pilot we can also start on a separate test number."],
-    ["Which languages does it understand?", "English and most major Indian languages, including messages that mix two languages or use English letters, plus voice notes. Replies go out in the language the customer wrote in."],
-    ["How does it know my prices?", "You upload your catalogue with purchase costs, selling prices and delivery costs, by spreadsheet or by hand. AI only matches the request to your items; every total and margin is calculated by regular code from your numbers."],
-    ["Is my customer data safe?", "Each business's data is kept separate, and your costs and margins are never shown to customers. Chats are read by Sarvam AI, without your customers' names or phone numbers, and only if you turn AI on. We never sell your data."],
+    ["Do my customers need to download anything?", "No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login."],
+    ["Will the AI send messages without me knowing?", "Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time."],
+    ["What happens when it isn't sure?", "It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong."],
+    ["Can I keep my existing WhatsApp Business number?", "Docket uses Meta's official WhatsApp Business service. Some accounts can keep using the WhatsApp Business app with the same number. We'll check yours with you when you join. You can also start with a separate test number."],
+    ["Which languages does it understand?", "English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. It also understands voice notes, mixed languages and Indian languages typed in English letters. It replies in the language your customer used."],
+    ["How does it know my prices?", "You add your price list once. Take a photo of it, upload a spreadsheet or type it in. Docket finds the right items and adds up the total from your prices. AI never makes up a price."],
+    ["Is my customer data safe?", "Yes. Each shop's data is kept separate, and customers never see your costs or profit. If you turn AI on, Sarvam AI reads the chats, but we don't send it your customers' names or phone numbers from their contact details. We never sell your data."],
   ];
   return (
     <section id="faq" className={section}>
       <div className={cx(wrap, "grid gap-x-12 lg:grid-cols-[1fr_1.7fr]")}>
         <div>
-          <SectionHead page={page} title="Questions, answered." lede={<>Something else? <Link href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">Write to us</Link> and we&apos;ll reply by email.</>} />
+          <SectionHead page={page} title="Common questions" lede={<>Something else? <Link href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">Write to us</Link> and we&apos;ll reply by email.</>} />
         </div>
         <div className="divide-y divide-line border-y border-line">
           {qs.map(([q, a]) => (
@@ -259,9 +261,9 @@ export function FinalCta({ page }: { page?: boolean }) {
       <div className={wrap}>
         <div className="relative rounded-[28px] bg-accent px-5 py-14 text-center sm:px-12 sm:py-20">
           <H className="mx-auto max-w-2xl font-display text-[clamp(32px,4.6vw,52px)] font-medium leading-[1.05] tracking-[-0.035em] text-balance">
-            Spend your time making orders, not chasing them.
+            Try Docket with your shop.
           </H>
-          <p className="mx-auto mt-5 max-w-xl text-[18px] text-pretty">We&apos;re onboarding a small group of businesses that take custom orders on chat. Tell us where to reach you.</p>
+          <p className="mx-auto mt-5 max-w-xl text-[18px] text-pretty">We&apos;re starting with a small group of shops that take custom orders on chat. Leave your details and we&apos;ll get in touch.</p>
           <Waitlist />
         </div>
       </div>
@@ -280,7 +282,7 @@ export function Footer() {
       <div className={cx(wrap, "grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]")}>
         <div className="col-span-2 lg:col-span-1">
           <Logo size={24} />
-          <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-3">The AI order desk for businesses that sell custom products on WhatsApp, Instagram and email.</p>
+          <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-3">From chat to checkout. The smarter way to manage orders.</p>
         </div>
         {cols.map((c) => (
           <nav key={c.title} aria-label={c.title}>

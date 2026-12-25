@@ -1,7 +1,7 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
-import { answered, apart, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
-import { adds, agreedSplit, customerSaid, filesGiven, isGiven, speakable, stillOpen } from "../src/server/order-prompt.ts";
+import { answered, apart, asksPrice, isSure, settled, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { adds, agreedSplit, careOf, customerSaid, filesGiven, isGiven, reallyAsked, speakable, stillOpen, supported } from "../src/server/order-prompt.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
 const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110, prep: 3 }; // 5040 + 100, costs 3280
@@ -32,6 +32,28 @@ for (const x of [{ intent: "complaint" }, { intent: "cancel" }, { intent: "payme
   const p = run(x); assert(!p.auto && p.reason, JSON.stringify(x));
 }
 assert.equal(run({ intent: "payment" }).action, "paid");
+
+// asking a price: a quote answers it. Without one, the shop details do, even when the order waits for the owner
+{
+  const d = { intent: "details", sure: 0.9, gives: true };
+  assert.deepEqual(asksPrice(d, 0.95, 0.2), { intent: "question", sure: 0.95, gives: false, price: true }); assert.deepEqual(asksPrice(d, 0.95, 0.9), { ...d, price: true }); assert.equal(asksPrice(d, 0.2, 0.1).price, false); assert.equal(asksPrice(d).price, false);
+  for (const intent of ["complaint", "cancel", "payment", "person", "accept", "discount", "chat"]) assert.deepEqual(asksPrice({ ...d, intent }, 0.99, 0), { ...d, intent, price: false });
+  const f = (x) => { const p = run({ price: true, ...x }); return [p.action, p.auto, !!p.answer, !!p.reason]; };
+  assert.deepEqual(f({ intent: "question", yours: true }), ["answer", true, true, false]); assert.deepEqual(f({ yours: true }), ["hold", false, true, true]); assert.deepEqual(f({ stage: "confirmed" }), ["hold", false, true, true]);
+  assert.deepEqual(f({}), ["quote", true, false, false]); assert.deepEqual(f({ missing: ["quantity"] }), ["ask", true, true, false]); assert.deepEqual(f({ intent: "complaint", yours: true }), ["hold", false, false, true]); assert.deepEqual(f({ sure: 0.4 }), ["hold", false, false, true]);
+}
+
+// a second opinion counts only when it's clear, and can't confirm anything by itself
+{
+  const q = { intent: "other", sure: 0.4, gives: false, asks: false };
+  assert(!isSure(q) && !isSure({ ...q, intent: "details" }) && isSure({ ...q, intent: "details", sure: 0.6 }));
+  assert.deepEqual(settled(q, { type: "details", clear: true }), { intent: "details", sure: 0.75, gives: true, asks: false });
+  for (const o of [null, {}, { type: "details", clear: false }, { type: "other", clear: true }, { type: "constructor", clear: true }, { type: "details", clear: "true" }]) assert.equal(settled(q, o), q);
+  const yes = run({ ...settled(q, { type: "accept", clear: true }), sent, stage: "quoted" }); assert(!yes.auto && yes.reason);
+  for (const type of ["complaint", "cancel", "payment", "person"]) assert(run(settled(q, { type, clear: true })).sticky);
+}
+// a date far away is probably a misread year
+assert.match(run({ due: "2028-01-20" }).reason, /over a year away: 20\/01\/2028/); assert.equal(run({ due: "2028-01-20" }).auto, false); assert(run({ due: "2027-12-01" }).auto);
 
 // a detail and a question in the same breath
 assert.deepEqual(weigh("details", 0.57, { details: 0.61, question: 0.33 }, 0.2), { sure: 0.61 + 0.33, asks: true, gives: true });
@@ -89,7 +111,7 @@ assert.equal(together([{ name: "#1", plan: run({ missing: ["address"] }) }, { na
 // a split counts only when it matches the count for the whole chat
 {
   const P = (...q) => q.map((quantity) => ({ picked: [{ at: 0, quantity }], other: [], needs: [], details: null, due: null, address: null })), ten = async (p) => adds(p, [{ at: 0, quantity: 10 }]);
-  const from = (fast, ...slow) => agreedSplit(async (quick) => (quick ? fast : slow.shift() ?? []), ten);
+  const from = (fast, ...slow) => agreedSplit(async (quick, second) => (quick && !second ? fast : slow.shift() ?? []), ten);
   assert.deepEqual([await from(P(4, 6), []), await from(P(4, 5), P(4, 6)), await from([], [], P(4, 6))], [P(4, 6), P(4, 6), P(4, 6)]);
   assert.equal(await from(P(4, 5), P(4, 5), P(4, 5)), null); assert.equal(await from([], []), null);
   assert(!adds(P(5), [{ at: 1, quantity: 5 }])); assert(!adds(P(5), []));
@@ -101,6 +123,12 @@ assert.equal(together([{ name: "#1", plan: run({ missing: ["address"] }) }, { na
   assert.deepEqual(got(c("Customer: 2 photo mugs", "Customer: ok sending photo"), "photo"), []); assert.deepEqual(got(c("Customer: Photo"), "photo", "occasion"), ["photo"]);
   assert.deepEqual(got(c("Shop: Photo", "Customer: Photos soon"), "photo"), []); assert.deepEqual(got(c("Customer: Document: logo.pdf"), "logo file", "photo"), ["logo file"]);
   assert.deepEqual(got(c(...Array(11).fill("Customer: Photo")), "12 photos"), []); assert.deepEqual(got(c(...Array(12).fill("Customer: Photo")), "12 photos", "name for the photo"), ["12 photos"]);
+  const qs = [["date", null], ["price", null], ["wrap", null], ["bill", null], ["each", "240"], ["echo", "You want 10"]].map(([ask, answer]) => ({ ask, answer })), goods = (p) => ({ probabilities: { goods: p } }), said = { ask_0: { noul: 0.38 }, ask_1: { noul: 0.91 }, about_1: goods(0.95), ask_2: { noul: 0.91 }, about_2: goods(0.1), ask_4: { noul: 0.9 }, about_4: goods(0.95), ask_5: { noul: 0.04 } };
+  assert.deepEqual(reallyAsked(qs, said, true).map((q) => q.ask), ["wrap", "bill", "each"]); assert.deepEqual(reallyAsked(qs, said, false).map((q) => q.ask), ["price", "wrap", "bill", "each"]); assert.equal(reallyAsked(qs, undefined, true).length, 6);
+  const less = { about_0: { probabilities: { less: 0.9 } } }, off = [{ ask: "Will I get a discount", answer: null }]; assert.equal(reallyAsked(off, less, true, true).length, 0); assert.equal(reallyAsked(off, less, true).length, 1); assert.equal(reallyAsked([{ ask: "Is COD available", answer: null }], less, true, true).length, 1);
+  assert(careOf("discount", 0.9, 0.72, 0.11) < 0.7); assert(careOf("discount", 0.9, 0.5, 0.92) >= 0.8); assert(careOf("discount", 0.9, 0.72, 0.5) >= 0.7); assert(careOf("details", 0.9, 0.75, 0.03) >= 0.7); assert(careOf("question", 0.9, 0.2, 0.95) >= 0.8);
+  const told = [{ answer: null }, { answer: "yes" }, { answer: "no COD" }]; assert.deepEqual(supported(told, { true_0: { noul: 0.94 }, true_1: { noul: 0.66 } }).map((d) => d.answer), [null, "yes", null]); assert(supported(told, undefined).every((d) => !d.answer));
+  for (const [ask, stays] of [["How much advance do I pay", 1], ["What are your bulk rates", 1], ["How much GST is added", 1], ["What is the total", 0], ["How much will 10 mugs cost", 0]]) assert.equal(reallyAsked([{ ask, answer: null }], { about_0: goods(0.95) }, true).length, stays, ask);
   assert.deepEqual(stillOpen(["occasion", "photo"], { any: { noul: 0.98 }, need_0: { noul: 0.02 }, need_1: { noul: 0.02 } }, []), ["photo"]);
   const k = { intent: "other", sure: 0.3, care: 0.1, gives: false }, last = "Answered a question. Asked for occasion, photo";
   assert.deepEqual(answered(k, last, ["photo"]), { intent: "details", sure: 0.9, care: 0.1, gives: true }); assert.equal(answered(k, last, ["occasion", "photo"]), k); assert.equal(answered(k, "Said hello", []), k);

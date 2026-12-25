@@ -47,3 +47,6 @@ next-env.d.ts
 .vercel
 
 !.env.example
+
+# demo video, too big for the repository
+/docket-demo*.mp4

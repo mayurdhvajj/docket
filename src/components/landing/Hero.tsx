@@ -53,14 +53,14 @@ function Demo() {
             <div className="flex justify-between py-1"><dt className="text-ink-3">Your cost</dt><dd>₹3,930</dd></div>
             <div className="flex justify-between py-1"><dt className="text-ink-3">Price</dt><dd>₹4,999</dd></div>
             <div className="mt-1 flex items-baseline justify-between">
-              <dt className="font-medium">Margin</dt>
+              <dt className="font-medium">Your profit</dt>
               <dd className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ok">21.4%</dd>
             </div>
-            <div className="text-right text-[13px] text-ink-3">Above your 20% floor</div>
+            <div className="text-right text-[13px] text-ink-3">More than your 20% minimum</div>
           </dl>
         </div>
       </div>
-      <figcaption className="mt-4 text-center text-[13.5px] text-ink-3">Illustrative example. Prices and margins are calculated by code, never guessed by AI.</figcaption>
+      <figcaption className="mt-4 text-center text-[13.5px] text-ink-3">An example order. Prices are worked out from your own price list, never guessed by AI.</figcaption>
     </figure>
   );
 }
@@ -69,13 +69,13 @@ export function Hero() {
   return (
     <section className="pb-10 pt-14 sm:pt-20">
       <div className={wrap}>
-        <div className="mx-auto max-w-4xl text-center">
-          <h1 className="font-display text-[clamp(38px,6.4vw,72px)] font-medium leading-[1.02] tracking-[-0.04em] text-balance">
-            <span className="sm:block">Every order is different.</span>{" "}
-            <span className="sm:block">Your margin shouldn&apos;t be.</span>
+        <div className="mx-auto max-w-5xl text-center">
+          <h1 className="font-display text-[clamp(36px,5.6vw,64px)] font-medium leading-[1.02] tracking-[-0.04em] text-balance">
+            <span className="block text-balance">From chat to checkout.</span>{" "}
+            <span className="block text-balance">The smarter way to manage orders.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-[18px] leading-relaxed text-ink-2 text-pretty sm:text-[19px]">
-            Docket is the AI back office for businesses that sell custom products on WhatsApp and Instagram. It reads the chat, quotes from your real costs and runs the order to delivery.
+            Docket helps small shops that take custom orders on WhatsApp and Instagram. It reads your customer&apos;s messages, works out the price and keeps track of the order until it&apos;s delivered.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/demo" className={cx(btn.base, btn.primary, btn.lg)}>Try the live demo</Link>

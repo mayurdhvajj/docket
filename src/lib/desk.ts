@@ -114,6 +114,21 @@ export function weigh(intent: Intent, confidence: number, p: Partial<Record<Inte
   return { sure: ordinary ? Math.min(1, Math.max(confidence, all)) : confidence, asks: intent === "question" || asks >= 0.6 || (p.question ?? 0) >= 0.25, gives: intent === "details" || intent === "change" || gives >= 0.25 };
 }
 
+/** Asking what an item costs counts as a detail for an order, because a quote answers it. When they ask only that, it's a question. */
+export function asksPrice<K extends { intent: Intent; sure: number; gives: boolean }>(k: K, price = 0, adds = 1): K & { price: boolean } {
+  if (price < 0.6 || !["details", "change", "question", "other"].includes(k.intent)) return { ...k, price: false };
+  return adds < 0.5 ? { ...k, intent: "question", sure: Math.max(k.sure, price), gives: false, price: true } : { ...k, price: true };
+}
+
+/** Prism wasn't sure, so another model was asked. A clear answer counts. It can't say yes to a quote or confirm a payment by itself, because those need `sure` above 0.8. */
+export function settled<K extends { intent: Intent; sure: number; gives: boolean; asks: boolean }>(k: K, o: Record<string, unknown> | null): K {
+  if (!o || o.clear !== true || typeof o.type !== "string" || !Object.hasOwn(INTENTS, o.type) || o.type === "other") return k;
+  const intent = o.type as Intent;
+  return { ...k, intent, sure: Math.max(k.sure, 0.75), gives: k.gives || intent === "details" || intent === "change", asks: k.asks || intent === "question" };
+}
+/** Prism's own answer is good enough. */
+export const isSure = (k: { intent: Intent; sure: number }) => k.sure >= 0.6 && k.intent !== "other";
+
 /** They already have an agreed order, and clearly want something else as well. `separate` is 0 to 1, from Sarvam Prism. */
 export const startsNew = (k: { intent: Intent; care: number; gives: boolean; separate: number }) =>
   k.separate >= 0.9 && k.care < 0.8 && (["details", "change", "other"].includes(k.intent) || (k.intent === "question" && k.gives));
@@ -158,6 +173,8 @@ export type Facts = {
   rules: Rules;
   /** The owner edited this order by hand, so AI leaves it alone. */
   yours?: boolean;
+  /** Asks what something costs. */
+  price?: boolean;
   /** This message changed something in the order. */
   changed?: boolean;
   /** Something doesn't add up, in words for the owner. */
@@ -170,14 +187,16 @@ export type Facts = {
   askedTwice?: boolean;
 };
 export type Action = "ask" | "greet" | "answer" | "quote" | "accept" | "hold" | "paid" | "note" | "none";
-export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean; /** Answer their question in the same reply. */ answer?: boolean };
+export type Plan = { action: Action; /** Docket may send this by itself. */ auto: boolean; /** Why the owner is needed. */ reason: string | null; discount: number; /** Docket stays quiet in this chat until the owner replies. */ sticky: boolean; /** Answer their question in the same reply. */ answer?: boolean; /** The owner has to deal with this order, but Docket may still answer questions. It stays waiting until they do. */ rest?: boolean; /** What still waits for the owner after this answer goes out. */ later?: string };
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const key = (lines: Line[]) => lines.map((l) => `${l.item}x${l.quantity}`).sort().join();
 
 export function decide(f: Facts): Plan {
   const p = choose(f);
-  if (!f.asks || p.action === "hold" || p.action === "paid") return p;
+  // A quote already gives the price.
+  const asks = f.asks || (f.price && p.action !== "quote");
+  if (!asks || (p.action === "hold" && !p.rest) || p.action === "paid") return p;
   // "Yes, but can you…?" may not be a yes.
   if (p.action === "accept") return { ...p, auto: false, reason: p.reason ?? "Said yes, but also asked something" };
   if (p.action === "none" || p.action === "greet") return { ...p, action: "answer", auto: f.mode !== "copilot", answer: true };
@@ -189,6 +208,7 @@ function choose(f: Facts): Plan {
   const money = f.mode === "auto"; // may also send quotes and confirm orders
   const plan = (action: Action, auto: boolean, reason: string | null = null, discount = 0): Plan => ({ action, auto: auto && !reason, reason, discount, sticky: false });
   const owner = (reason: string, action: Action = "hold", discount = 0) => plan(action, false, reason, discount);
+  const rest = (reason: string): Plan => ({ ...owner(reason), rest: true });
   const serious = (reason: string, action: Action = "hold"): Plan => ({ ...owner(reason, action), sticky: true });
 
   if (f.secret) return serious("Shared a card, ID or one-time code. Handle this yourself");
@@ -201,11 +221,11 @@ function choose(f: Facts): Plan {
 
   // With two orders going, never put a change or a photo on the wrong one.
   if (f.older && f.photo) return owner(`Sent a photo or file. It may be for order ${f.older}`);
-  if (f.older && (f.separate ?? 0) < 0.5 && (["details", "change", "discount", "other"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner(`Wants to change order ${f.older}, which is already agreed`);
+  if (f.older && (f.separate ?? 0) < 0.5 && (["details", "change", "discount", "other"].includes(f.intent) || (f.intent === "question" && f.gives))) return rest(`Wants to change order ${f.older}, which is already agreed`);
 
   const agreed = f.stage === "confirmed" || f.stage === "making" || f.stage === "ready";
   if ((agreed || f.stage === "quoted") && f.photo) return owner("Sent a photo or file. It may be artwork or payment proof");
-  if (agreed && (["details", "change", "discount"].includes(f.intent) || (f.intent === "question" && f.gives))) return owner(f.unclear ?? "Wants to change or add to an agreed order");
+  if (agreed && (["details", "change", "discount"].includes(f.intent) || (f.intent === "question" && f.gives))) return f.unclear ? owner(f.unclear) : rest("Wants to change or add to an agreed order");
   // A question that also brought new details goes on, so the order moves forward in the same reply.
   if (f.intent === "question" && (agreed || f.yours || !f.changed || f.askedTwice)) return plan("answer", talk);
   if (f.intent === "other") return owner("Not clear what they mean");
@@ -220,7 +240,7 @@ function choose(f: Facts): Plan {
     return plan("accept", money);
   }
 
-  if (f.yours) return owner("You edited this order yourself, so check their new message");
+  if (f.yours) return rest("You edited this order yourself, so check their new message");
   if (f.missing.length) return f.askedTwice ? owner(`Asked twice and still missing: ${f.missing.join(", ")}`, "ask") : plan("ask", talk);
   if (f.unclear) return owner(f.unclear);
   if (f.unpriced.length) return owner(`Not in your catalogue: ${f.unpriced.join(", ")}`);
@@ -239,6 +259,8 @@ function choose(f: Facts): Plan {
   const discount = full.total - total;
   // Same quote again: they've already got it.
   if (f.sent && !f.sent.expired && f.sent.total === total && f.sent.due === f.due && key(f.sent.lines) === key(f.lines)) return f.intent === "discount" ? owner("Wants a lower price than your last quote") : f.changed ? plan("note", talk) : plan("none", true);
+  // AI sometimes gets the year wrong, and few people order this far ahead.
+  if (f.due && f.due > addDays(f.today, 365)) return owner(`The delivery date is over a year away: ${f.due.split("-").reverse().join("/")}. Check it first`, "quote", discount);
   const failed = checks(f.lines, f.rules, discount, f.due, f.today).find((c) => !c.ok);
   if (failed) return owner(failed.why!, "quote", discount);
   if (total > f.rules.approveAbove) return owner(`This quote is ${rupees(total)}, above your ${rupees(f.rules.approveAbove)} limit`, "quote", discount);
@@ -276,7 +298,7 @@ export function together(all: { name: string; plan: Plan }[]): Plan {
 /* ---------- what screens and the API share ---------- */
 
 /** A message waiting for the owner. text is empty when Docket has nothing to suggest. */
-export type Draft = { text: string; action: Action; quote: string | null; /** Other quotes in the same message, when the customer has several orders. */ also?: string[]; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; at: string };
+export type Draft = { /** Waits for the owner even while Docket goes on answering questions. */ keep?: boolean; text: string; action: Action; quote: string | null; /** Other quotes in the same message, when the customer has several orders. */ also?: string[]; /** Null when it only waits because of the mode. */ reason: string | null; sticky: boolean; at: string };
 export type HistoryItem = { id: string; who: "docket" | "you" | "customer"; what: string; at: string };
 export type Quote = { id: string; order_id: string; revision: number; status: "draft" | "sent" | "accepted" | "replaced"; lines: Line[]; discount: number; delivery: number; total: number; cost: number; due: string | null; sent_at: string | null };
 export type Task = { id: string; title: string; due: string; done: boolean };

@@ -69,7 +69,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [];
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [];
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -77,6 +77,10 @@ const sarvam = createServer(async (req, res) => {
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
   if (!aiWorks) return out(429, { error: { code: "insufficient_quota_error", message: "secret detail" } });
   if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
+  if (req.url === "/voices") return out(200, { status: "success", data: { items: [{ id: "svc-studio", name: "nandita", status: "active" }, { id: "svc-other", name: "docket-someone-else", status: "active" }], total: 2 } });
+  if (req.url === "/voices/create") return muffled ? out(422, { error: { code: "VALIDATION_FAILED", message: "secret detail", failed_checks: ["snr"] } }) : out(200, { status: "success", data: { voice_id: "svc-made", status: "saved" } });
+  if (req.url === "/voices/clone") return mute ? out(500, { error: { code: "internal" } }) : out(200, { audio_b64: Buffer.from("OggS own voice").toString("base64") });
+  if (req.url.startsWith("/voices/delete/")) return out(200, { status: "success" });
   if (req.url === "/text-to-speech") return out(200, { audios: [Buffer.from("OggS spoken reply").toString("base64")] });
   if (req.url === "/text-lid") return out(200, { language_code: "mr-IN", script_code: "Deva" });
   if (req.url === "/v2/dictate") return out(200, { text: "Ready by Friday.", transcript: "um ready by, by Friday", degraded: null });
@@ -86,8 +90,12 @@ const sarvam = createServer(async (req, res) => {
   if (req.url === "/translate") return out(200, { translated_text: "नमस्ते" });
   if (slow) await pause(slow);
   if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"need_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, { noul: k === "any" || lacks.some((n) => q.instructions.includes(n)) ? 0.03 : 0.97 }])) });
-  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, separate: { noul: kind.separate ?? 0 }, apart: { noul: kind.apart ?? 0 }, which: { choice: kind.which ?? "unclear", confidence: 0.9 }, language: { choice: "en-IN" } } });
+  if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"true_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, { noul: q.instructions.includes("COD") ? 0.12 : 0.97 }])) });
+  if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"ask_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, k.startsWith("about") ? { probabilities: { goods: q.instructions.includes("How much will it cost") ? 0.96 : 0.02 } } : { noul: told.some((n) => q.instructions.includes(n)) ? 0.04 : 0.96 }])) });
+  if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, price: { noul: kind.price ?? 0.05 }, adds: { noul: kind.adds ?? 0.9 }, separate: { noul: kind.separate ?? 0 }, apart: { noul: kind.apart ?? 0 }, which: { choice: kind.which ?? "unclear", confidence: 0.9 }, language: { choice: "en-IN" } } });
   const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
+  if (busy && asked.includes('"sarvam-105b"')) { busy--; return out(429, { error: { code: "rate_limit_exceeded_error" } }); }
+  if (asked.includes("You sort messages")) return say(JSON.stringify(opinion ?? { type: "other", clear: false }));
   if (asked.includes("Write one order for each date")) return say(JSON.stringify({ orders: pieces }));
   if (asked.includes("You match what a customer wants")) return say(JSON.stringify(match));
   if (asked.includes("You help a small shop answer")) return say(JSON.stringify({ questions: [...(answer ? [{ english: "q", fact: "f", answer }] : []), ...unanswered.map((english) => ({ english, fact: null, answer: null }))] }));
@@ -446,6 +454,16 @@ const checks = {
     before = sends().length; unanswered = ["Can I get it gift wrapped?"];
     await write("wamid.m3", "Mixed", "how long, and gift wrap?");
     const d = await until("a hold", async () => (await thread(c.id)).draft); assert.match(d.reason, /don't cover: Can I get it gift wrapped$/); assert.match(d.text, /It takes 3 days/); assert.equal(sends().length, before);
+    // What the customer told the shop isn't a question to the shop, even if the reader lists it as one. A real one still waits.
+    answer = null; told = ["By when do you need it"]; unanswered = [...told, "How much will it cost", "Do you ship abroad"]; before = sends().length;
+    await write("wamid.m4", "Teller", "28 tshirts by the 30th, how much? do you ship abroad"); const e = await until("chat", () => chat("Teller"));
+    assert.match((await until("a hold", async () => (await thread(e.id)).draft)).reason, /don't cover: Do you ship abroad$/); assert.equal(sends().length, before);
+    unanswered = [...told, "How much will it cost"]; await write("wamid.m5", "Told", "28 tshirts by the 30th, how much?"); const f = await until("chat", () => chat("Told"));
+    const g = await until("a reply", async () => { const x = await thread(f.id); return x.messages.at(-1).by_ai && x; }); assert.equal(g.draft, null); assert.equal(sends().length, before + 1);
+    if (g.order.status === "quoted" && g.order.due) assert.match(heard.findLast((h) => h.raw.includes("You help a small shop answer")).raw, /We can deliver this order by/);
+    // An answer the shop's facts don't support never reaches the customer.
+    told = []; unanswered = []; answer = "We don't offer COD."; before = sends().length; await write("wamid.m6", "Guess", "is cod there? 28 tshirts by the 30th"); const h = await until("chat", () => chat("Guess"));
+    const held = await until("a hold", async () => (await thread(h.id)).draft); assert.match(held.reason, /don't cover/); assert(!held.text.includes("COD")); assert.equal(sends().length, before);
     kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null; unanswered = []; order = o;
   },
   async "Docket stays quiet when paused, or when the owner answers first"() {
@@ -739,6 +757,61 @@ const checks = {
     await write("wamid.move3", "Mover", "leave it, cancel please"); x = await until("the owner", async () => { const t = await look(); return /cancel/.test(t.draft?.reason ?? "") && t; });
     assert.equal(x.order.quantity, 3); assert.equal(x.order.product, "Aab box"); assert.equal(x.order.details, "for wife's birthday");
     lacks = []; const item = (await call("/api/shop")).data.items.find((i) => i.name === "Aab box"); assert.equal((await call("/api/shop/items", "DELETE", { id: item.id })).status, 200); [order, match, kind, answer] = was;
+  },
+  async "a price is answered from the shop details, even when the order waits for the owner"() {
+    await setMode("auto"); const was = [order, match, kind, answer];
+    order = { product: "T-shirts", quantity: 2, due: null, address: "Rajkot", language: "en-IN" }; match = { items: [], other: [], still_needed: [] }; kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null;
+    const look = async () => thread((await until("chat", () => chat("Pricer"))).id), said = async (n) => { const x = await look(); return x.messages.filter((m) => m.direction === "out").length === n && x; };
+    await write("wamid.price1", "Pricer", "2 t-shirts"); let x = await until("the first question", () => said(1));
+    assert.equal((await call(`/api/inbox/${x.id}/order`, "PUT", { product: "T-shirts", quantity: 3, details: null, due: null, budget: null, address: "Rajkot" })).status, 200);
+    // One more item and a price in the same breath: the price goes out now, the change stays for the owner.
+    kind = { intent: "details", sure: 0.9, care: 0.3, price: 0.94, adds: 0.92 }; answer = `It costs ${(await call("/api/shop")).data.items[0].price} rupees.`;
+    await write("wamid.price2", "Pricer", "add one more item. what does it cost?"); x = await until("the price and the reminder", async () => { const t = await said(2); return t?.draft && t; });
+    assert.equal(x.messages.findLast((m) => m.direction === "out").body, answer); assert.match(x.draft.reason, /^You edited this order/);
+    // Only a price: answered, and the reminder is still there.
+    kind = { intent: "details", sure: 0.9, care: 0.4, price: 0.95, adds: 0.2 }; await write("wamid.price3", "Pricer", "what are the prices?"); x = await until("the second price", () => said(3)); await pause(600); x = await look(); assert.match(x.draft?.reason ?? "", /^You edited this order/);
+    // Until the owner has dealt with it.
+    assert.equal((await call(`/api/inbox/${x.id}/draft`, "DELETE")).status, 200); await write("wamid.price4", "Pricer", "and the prices again?"); await until("the third price", () => said(4)); await pause(600); assert.equal((await look()).draft, null);
+    [order, match, kind, answer] = was;
+  },
+  async "a second model helps when the first is unsure or busy, and a strange date waits for the owner"() {
+    await setMode("auto"); const was = [order, match, kind, answer], item = (await call("/api/shop")).data.items[0];
+    const look = async () => thread((await until("chat", () => chat("Second"))).id), said = async (n) => { const x = await look(); return x.messages.filter((m) => m.direction === "out").length === n && x; };
+    const due = (async (reason) => until(`the owner: ${reason}`, async () => { const t = await look(); return reason.test(t.draft?.reason ?? "") && t; }));
+    order = { product: item.name, quantity: 2, due: null, address: "Rajkot", language: "en-IN" }; match = { items: [{ id: 1, quantity: 2 }], other: [], still_needed: [] }; answer = null;
+    // Unsure, and the second opinion doesn't know either: the owner is asked.
+    kind = { intent: "other", sure: 0.4, care: 0.1 }; opinion = { type: "details", clear: false }; await write("wamid.second1", "Second", "asdf"); await due(/^Not clear/);
+    // It knows: Docket goes on by itself. Sarvam 105B is busy all along, so the second model also reads the order.
+    opinion = { type: "details", clear: true }; busy = 50; const from = heard.length; await write("wamid.second2", "Second", "2 nang"); await until("the question", () => said(1));
+    assert(heard.slice(from).some((h) => h.raw.includes("deepseek") && h.raw.includes("You match what a customer wants"))); busy = 0;
+    // 2 years from now is more likely a mistake.
+    order = { ...order, due: day(700) }; kind = { intent: "details", sure: 0.95, care: 0.1 }; await write("wamid.second3", "Second", "by 20 January"); const x = await due(/over a year away/); assert.equal(x.messages.filter((m) => m.direction === "out").length, 1);
+    opinion = null; [order, match, kind, answer] = was;
+  },
+  async "a shop can answer in its own voice, only with permission, and only its own"() {
+    const wav = (s) => { const b = Buffer.alloc(44 + 48000 * s); b.write("RIFF", 0); b.write("WAVEfmt ", 8); b.writeUInt16LE(1, 22); b.writeUInt32LE(24000, 24); b.writeUInt16LE(16, 34); return b; };
+    const add = async (s, more = {}, as = cookie) => { const f = new FormData(); f.append("clip", new Blob([wav(s)], { type: "audio/wav" }), "v.wav"); for (const [k, v] of Object.entries({ name: "Asha", language: "gu-IN", agreed: "yes", ...more })) f.append(k, v); const r = await fetch(URL_ + "/api/shop/voice", { method: "POST", headers: { cookie: as, origin: URL_ }, body: f }); return { status: r.status, data: await r.json() }; };
+    const sent = (url) => heard.filter((h) => h.url === url);
+    await setMode("auto");
+    // The shop that runs the server sees voices from its own Sarvam account, but none made for other shops.
+    assert.deepEqual((await call("/api/shop/voice")).data, { demo: false, voice: null, saved: [{ id: "svc-studio", name: "nandita" }] });
+    assert.equal((await call("/api/shop/voice", "PUT", { id: "svc-studio" })).status, 400); assert.equal((await call("/api/shop/voice", "PUT", { id: "svc-other", agreed: true })).status, 502);
+    assert.equal((await call("/api/shop/voice", "PUT", { id: "svc-studio", agreed: true })).data.voice, "nandita");
+    for (const [s, more] of [[4, {}], [20, {}], [12, { agreed: "" }], [12, { name: " " }], [12, { language: "fr-FR" }]]) assert.equal((await add(s, more)).status, 400);
+    assert.equal(sent("/voices/create").length, 0);
+    muffled = true; const bad = await add(12); muffled = false; assert.equal(bad.status, 502); assert.match(bad.data.error, /quiet room/); assert.equal((await call("/api/shop/voice")).data.voice, "nandita");
+    assert.equal((await add(12)).data.voice, "Asha"); assert.equal(heard.filter((h) => h.url.startsWith("/voices/delete/")).length, 0); // the one saved at Sarvam stays there
+    // A voice note is answered in that voice. If it fails, in the standard one.
+    const was = [order, match, kind, answer]; order = {}; match = { items: [], other: [], still_needed: [] }; kind = { intent: "question", sure: 0.95, care: 0.1, asks: 0.95 }; answer = "Yes, we do.";
+    const note = (n) => hook(text("wamid.own" + n, "919812121212", "", { user: "IN.voicer", name: "Voicer", type: { type: "audio", text: undefined, audio: { id: "voice", voice: true } } })), plain = sent("/text-to-speech").length;
+    await note(1); const c = await until("chat", () => chat("Voicer")); await until("the voice reply", async () => (await thread(c.id)).messages.at(-1).voice);
+    assert(sent("/voices/clone").at(-1).raw.includes("svc-made")); assert.equal(sent("/text-to-speech").length, plain);
+    mute = true; await note(2); await until("the standard voice", () => sent("/text-to-speech").length > plain); mute = false;
+    // Removing deletes the copy at Sarvam. A demo can't copy voices.
+    assert.equal((await call("/api/shop/voice", "DELETE")).data.voice, null); assert.deepEqual(heard.filter((h) => h.url.startsWith("/voices/delete/")).map((h) => h.url), ["/voices/delete/svc-made"]);
+    assert.equal((await call("/api/shop/voice/hear", "POST", { language: "gu-IN" })).status, 400);
+    const demo = (await fetch(URL_ + "/api/demo", { method: "POST", headers: { origin: URL_, "x-forwarded-for": "10.9.9.9" } })).headers.getSetCookie()[0].split(";")[0]; assert.equal((await add(12, {}, demo)).status, 403);
+    [order, match, kind, answer] = was;
   },
   async "a price list photo becomes items to check, and speech becomes text"() {
     const put = (path, type, body, headers = {}) => fetch(URL_ + path, { method: "POST", headers: { cookie, origin: URL_, "content-type": type, ...headers }, body }), png = Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG...")]);

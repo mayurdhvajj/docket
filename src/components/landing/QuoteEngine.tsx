@@ -67,8 +67,8 @@ export function QuoteEngine({ page }: { page?: boolean }) {
     <section id="quote-engine" className={cx(section, "bg-bg-2")}>
       <div className={wrap}>
         <SectionHead
-          title="Move the sliders. Watch the margin hold."
-          lede="AI picks products that match the request. Plain code does the maths, so a quote can't quietly drop below your floor."
+          title="See your profit before you send a price."
+          lede="Change the budget, the number of items or your minimum profit. Docket won't send a price that earns you less than the minimum you set."
           page={page}
         />
         <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
@@ -79,19 +79,19 @@ export function QuoteEngine({ page }: { page?: boolean }) {
             </div>
             <Slider label="Customer budget" value={budget} min={1500} max={10000} step={100} onChange={setBudget} fmt={inr} />
             <Slider label="Number of items" value={count} min={5} max={40} step={1} onChange={setCount} fmt={(n) => String(n)} />
-            <Slider label="Your minimum margin" value={floor} min={10} max={45} step={1} onChange={setFloor} fmt={(n) => n + "%"} />
-            <p className="text-[12px] text-ink-3">Sample catalogue. Docket uses your products, supplier costs and packaging prices.</p>
+            <Slider label="Your minimum profit" value={floor} min={10} max={45} step={1} onChange={setFloor} fmt={(n) => n + "%"} />
+            <p className="text-[12px] text-ink-3">These are sample items. Docket uses your own products and costs.</p>
           </div>
 
           <div className="flex flex-col rounded-2xl bg-surface p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[12.5px] text-ink-3">Draft quotation</p>
+                <p className="text-[12.5px] text-ink-3">Price for the customer</p>
                 <p className="font-display text-[26px] font-medium tracking-[-0.03em]">{count}-item order, {inr(budget)}</p>
               </div>
               <span className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold", q.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
                 {q.ok ? <Check size={14} strokeWidth={3} /> : <TriangleAlert size={14} />}
-                {q.ok ? "Passes your rules" : "Below your margin floor"}
+                {q.ok ? "Passes your rules" : "Below your minimum profit"}
               </span>
             </div>
 
@@ -103,28 +103,28 @@ export function QuoteEngine({ page }: { page?: boolean }) {
                 {q.fillers > 0 && (
                   <li className="flex justify-between py-2"><span>{q.fillers} smaller items <span className="text-ink-3">@ {inr(q.per)}</span></span><span className="tabular-nums text-ink-2">{inr(q.fillerCost)}</span></li>
                 )}
-                <li className="flex justify-between py-2 text-ink-3"><span>Packing, shipping &amp; labour</span><span className="tabular-nums">{inr(q.overhead)}</span></li>
+                <li className="flex justify-between py-2 text-ink-3"><span>Packing, delivery &amp; work</span><span className="tabular-nums">{inr(q.overhead)}</span></li>
               </ul>
 
               <div className="flex flex-col rounded-xl bg-ink p-5 text-white">
                 <div className="space-y-1.5 text-[13px]">
                   <div className="flex justify-between text-white/60"><span>Total cost</span><span className="tabular-nums">{inr(q.cost)}</span></div>
                   <div className="flex justify-between text-white/60"><span>Customer pays</span><span className="tabular-nums">{inr(budget)}</span></div>
-                  <div className="flex justify-between"><span>Gross profit</span><span className="font-semibold tabular-nums">{inr(q.profit)}</span></div>
+                  <div className="flex justify-between"><span>You earn</span><span className="font-semibold tabular-nums">{inr(q.profit)}</span></div>
                 </div>
                 <p className={cx("mt-4 font-display text-[44px] font-semibold leading-none tracking-[-0.04em]", q.ok ? "text-[#7fe0ad]" : "text-[#ff8f80]")}>{q.margin.toFixed(1)}%</p>
-                <p className="text-[12px] text-white/60">gross margin</p>
+                <p className="text-[12px] text-white/60">your profit</p>
                 <div className="relative mt-4 h-2 rounded-full bg-white/10">
                   <div className={cx("h-full rounded-full transition-[width,background-color] duration-200", q.ok ? "bg-[#7fe0ad]" : "bg-[#ff8f80]")} style={{ width: Math.max(0, Math.min(100, q.margin * 1.6)) + "%" }} />
-                  <div className="absolute -top-1 bottom-[-4px] w-0.5 bg-white" style={{ left: Math.min(100, floor * 1.6) + "%" }} title={`Floor ${floor}%`} />
+                  <div className="absolute -top-1 bottom-[-4px] w-0.5 bg-white" style={{ left: Math.min(100, floor * 1.6) + "%" }} title={`Minimum ${floor}%`} />
                 </div>
-                <p className="mt-1.5 text-[11px] text-white/60">White line = your {floor}% floor</p>
+                <p className="mt-1.5 text-[11px] text-white/60">White line = your {floor}% minimum</p>
               </div>
             </div>
 
             {!q.ok && (
               <div className="mt-5 animate-rise rounded-2xl border border-bad/25 bg-bad-soft/60 p-4 text-[13.5px]">
-                <p className="text-ink-2"><b className="text-ink">Docket won&apos;t send this.</b> It would suggest raising the budget to <b className="text-ink">{inr(q.minBudget)}</b>, or fewer items, and ask you before replying.</p>
+                <p className="text-ink-2"><b className="text-ink">Docket won&apos;t send this.</b> It would suggest a budget of <b className="text-ink">{inr(q.minBudget)}</b>, or fewer items, and check with you first.</p>
               </div>
             )}
           </div>

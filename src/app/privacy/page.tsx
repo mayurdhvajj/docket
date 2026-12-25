@@ -24,6 +24,7 @@ export default function Page() {
         <ul>
           <li>Account details: name, business name, email, phone / WhatsApp number, city, and your login.</li>
           <li>Business data you add: product catalogue, costs, prices, suppliers, pricing rules, orders, payments you record and expenses.</li>
+          <li>Your voice, only if you add it: a recording of 8 to 15 seconds goes to Sarvam AI, which keeps the voice so Docket can speak your replies. We keep its name and id, not the recording. When you remove it in Docket, we also ask Sarvam AI to delete it.</li>
           <li>Connection details for WhatsApp and Instagram: account ids and access tokens issued by Meta. Tokens are stored on our servers only and never shown in the browser.</li>
         </ul>
         <h3>From people who message a business that uses Docket</h3>
@@ -34,7 +35,7 @@ export default function Page() {
         </ul>
         <h3>From website visitors</h3>
         <ul>
-          <li>If you try the live demo: the messages, photos and voice notes you send in it. They are read by Sarvam AI and are not sent to WhatsApp. The demo closes after 24 hours, and its contents are deleted when we next clear old demos. Please don&apos;t enter real personal details.</li>
+          <li>If you try the live demo: the messages, photos and voice notes you send in it. They are read by AI models through Sarvam AI and are not sent to WhatsApp. The demo closes after 24 hours, and its contents are deleted when we next clear old demos. Please don&apos;t enter real personal details.</li>
           <li>What you enter in our waitlist or sign-up forms: name, business name, email, WhatsApp number, city, business type and any message.</li>
           <li>If you choose <strong>Continue with Google</strong>: your name, email address, profile picture and Google account ID, shared by Google with your permission. We use them only to fill in the form and confirm your email is real. We don&apos;t get your password or access to your Gmail, contacts or files.</li>
           <li>A login cookie if you log in to Docket. We do not use advertising or third-party tracking cookies.</li>

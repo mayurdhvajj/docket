@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SectionPage } from "@/components/landing/SectionPage";
 import { HowItWorks, Modes } from "@/components/landing/Sections";
 
-export const metadata: Metadata = { title: "How it works · Docket", description: "From a customer's first message to delivery: how Docket handles custom orders, with you in control." };
+export const metadata: Metadata = { title: "How it works · Docket", description: "How Docket handles an order, from the first message to delivery." };
 
 export default function Page() {
   return (

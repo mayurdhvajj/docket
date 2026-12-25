@@ -12,6 +12,7 @@ import { inr, plural } from "@/lib/format";
 import { shrink } from "@/lib/media";
 import { Dictate } from "./Dictate";
 import { ModePicker } from "./ModePicker";
+import { OwnVoice } from "./OwnVoice";
 import { panel } from "./bits";
 import { PriceList, type Listed } from "./PriceList";
 import { Shell } from "./Shell";
@@ -38,6 +39,7 @@ export function Shop({ view, business, initial, start }: { view: "items" | "rule
                 {s.mode === "auto" && !items.length && <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-[14px] text-warn"><Link href="/shop" className="underline underline-offset-4">Add your items and prices</Link>. Until then, every quote waits for you.</p>}
               </section>
               <RulesForm rules={s.rules} onSaved={(rules) => setS({ ...s, rules })} />
+              <OwnVoice ai={s.mode !== "off"} />
               <About about={s.about} ai={s.mode !== "off"} />
             </>
           )}

@@ -19,6 +19,8 @@ async function ask<T>(path: string, init: RequestInit): Promise<T> {
 }
 /** Calls our API. Sends people to log in if their session has ended. */
 export const api = <T,>(path: string, method = "GET", body?: unknown) => ask<T>(path, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+/** Sends a form with a file in it. */
+export const sendForm = <T,>(path: string, form: FormData) => ask<T>(path, { method: "POST", body: form });
 /** Sends one photo, PDF or recording. */
 export const upload = <T,>(path: string, file: Blob) => ask<T>(path, { method: "POST", headers: { "content-type": file.type || "application/octet-stream" }, body: file });
 
