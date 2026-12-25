@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
@@ -45,14 +45,26 @@ export function Ask({ business, on }: { business: string; on: boolean }) {
     setBusy(false);
   }
 
+  // A question typed in the bar at the top of any screen.
+  const handed = useEffectEvent(() => {
+    const q = sessionStorage.getItem("docket-ask");
+    sessionStorage.removeItem("docket-ask");
+    if (q && on) void ask(q); else if (q) setText(q);
+  });
+  useEffect(() => {
+    const go = () => handed();
+    const t = setTimeout(go);
+    window.addEventListener("docket-ask", go);
+    return () => { clearTimeout(t); window.removeEventListener("docket-ask", go); };
+  }, []);
+
   return (
-    <Shell business={business}>
+    <Shell business={business} title="Ask Docket" sub="Your orders, payments, margins and workload, in any language">
       <main className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 md:py-6">
           <div className="mx-auto max-w-3xl">
-            <h1 className="font-display text-[26px] font-medium tracking-[-0.02em]">Ask Docket</h1>
-            <p className="mt-1 text-[15.5px] text-ink-2">Ask about your orders, payments, margins or workload, in any language. Docket looks it up and counts it. It can&apos;t change anything from here.</p>
-            {!on && <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-[15px] text-warn">AI help is off. <Link href="/shop" className="underline underline-offset-4">Turn it on in Shop</Link> to ask questions.</p>}
+            <p className="text-[15.5px] text-ink-2">Ask about your orders, payments, margins or workload, in any language. Docket looks it up and counts it. It can&apos;t change anything from here.</p>
+            {!on && <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-[15px] text-warn">AI help is off. <Link href="/rules" className="underline underline-offset-4">Turn it on in Rules &amp; automation</Link> to ask questions.</p>}
             {on && !turns.length && <ul className="mt-5 grid gap-2 sm:grid-cols-2">{TRY.map((q) => <li key={q}><button onClick={() => ask(q)} className="h-full w-full rounded-xl border border-line bg-surface px-4 py-3 text-left text-[15px] leading-snug hover:border-ink/30">{q}</button></li>)}</ul>}
             <ol aria-live="polite" className="mt-6 space-y-5">
               {turns.map((t, i) => <li key={i} className={t.role === "user" ? "flex justify-end" : ""}>{t.role === "user" ? <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-bg-2 px-4 py-2.5 text-[16px] leading-snug">{t.content}</p> : <Answer t={t} />}</li>)}

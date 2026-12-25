@@ -496,7 +496,7 @@ const checks = {
     assert.equal((await sql("SELECT draft FROM conversations WHERE id = ?", [id]))[0].draft !== null, true); assert.equal((await sql("SELECT id FROM catalogue WHERE id = 'i2'", [])).length, 1);
     for (const [p, method, b] of [[`/api/inbox/${id}/files/${m}`, "GET"], [`/api/inbox/${id}/files/${m}`, "POST"], [`/api/inbox/${id}/order`, "POST"], [`/api/inbox/${id}/order`, "PUT", { product: "x" }], ["/api/orders/o2", "PATCH", { status: "confirmed" }], ["/api/orders/o2", "PATCH", { paid: 5 }], [`/api/inbox/${id}`, "PATCH", { paused: true }], [`/api/inbox/${id}/quote`, "POST", { lines: [] }], ["/api/tasks/t2", "PATCH", { done: true }]])
       assert.equal((await call(p, method, b)).status, 404, method + p);
-    assert(!JSON.stringify([(await call("/api/orders")).data, (await call("/api/overview")).data, (await call("/api/shop")).data]).includes("Rival"));
+    assert(!JSON.stringify([(await call("/api/orders")).data, (await call("/api/overview")).data, (await call("/api/shop")).data, (await call("/api/quotes")).data]).includes("Rival"));
     assert.equal(await chat("Rival customer"), undefined);
     assert.equal((await call(`/api/inbox/${id}`)).status, 404);
     assert.equal((await call(`/api/inbox/${id}/templates`)).status, 404);
@@ -538,7 +538,7 @@ const checks = {
       const b = await call("/api/demo", "POST"); assert.equal(b.status, 200);
       cookie = b.cookie; const others = (await chats()).map((c) => c.id);
       cookie = a.cookie; const mine = await chats();
-      assert.equal(mine.length, 3); assert.equal(others.length, 3); // the visitor's own chat appears once they write
+      assert.equal(mine.length, 5); assert.equal(others.length, 5); // the visitor's own chat appears once they write
       const [me] = await sql("SELECT c.id FROM conversations c JOIN conversations d ON d.business_id = c.business_id WHERE d.id = ? AND c.wa_user_id = 'visitor'", [mine[0].id]);
       for (const id of [...own, ...others]) {
         assert.equal((await call(`/api/inbox/${id}`)).status, 404, "a demo can see another shop");
@@ -597,6 +597,17 @@ const checks = {
       assert(!html.includes(CONTACT), p + " shows the contact email"); assert(!/mailto:|wa\.me\/|\+?91\d{10}|\b380\d{3}\b/.test(html), p + " shows personal details");
     }
     const go = await call("/email"); assert.equal(go.status, 302); assert(go.location.startsWith(`mailto:${CONTACT}?subject=`));
+  },
+  async "the new screens' figures match the orders and messages behind them"() {
+    const orders = (await call("/api/orders")).data.orders, o = (await call("/api/overview")).data, f = (await call("/api/frame")).data, quotes = (await call("/api/quotes")).data.quotes;
+    const sold = orders.filter((x) => !["new", "quoted", "cancelled"].includes(x.status));
+    assert.equal(o.owed.amount, sold.reduce((a, x) => a + Math.max(0, (x.total ?? 0) - x.paid), 0)); assert.equal(o.open.count, orders.filter((x) => x.status === "quoted").length);
+    assert(o.replies.docket > 0 && o.replies.docket <= o.replies.all && o.enquiries.length === 7 && o.enquiries.reduce((a, n) => a + n) > 0);
+    assert(o.profit.total > 0 && o.profit.margin > 0); assert(sold.some((x) => x.tasks === 4 && x.tasks_done >= 1), "task counts");
+    assert(quotes.length && quotes.every((q) => !["delivered", "cancelled"].includes(q.order.status))); assert(!JSON.stringify(quotes).includes("token"));
+    const chats = (await call("/api/inbox")).data.conversations; assert.equal(f.needs, chats.filter((x) => x.needs).length); assert(f.byDocket <= f.replies && f.byDocket > 0);
+    for (const p of ["/quotes", "/rules", "/orders", "/shop"]) assert.equal((await call(p)).status, 200, p);
+    for (const p of ["/api/quotes", "/api/frame"]) assert.equal((await fetch(URL_ + p)).status, 401, p);
   },
   async "password guessing is slowed down"() {
     let last;

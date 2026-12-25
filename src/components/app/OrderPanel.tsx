@@ -1,13 +1,14 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { btn, cx } from "@/components/landing/styles";
+import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, dueDay } from "@/lib/client";
 import { inr } from "@/lib/format";
 import type { Thread } from "@/lib/inbox";
 import { missing, STAGE_LABEL, type Order, type OrderFields } from "@/lib/orders";
+import { act, Tag } from "./bits";
 import { QuoteEditor } from "./QuoteEditor";
 
 type Form = Record<keyof OrderFields | "total", string>;
@@ -20,13 +21,14 @@ const number = (v: string) => (v.trim() ? Number(v) : null);
 const input = "mt-1 block w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
 
 /** The order beside a chat. AI can fill it in, but only what the owner saves counts. */
-export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; thread: Thread; onClose: () => void; onSaved: () => Promise<void> }) {
+export function OrderPanel({ chat, thread, adding, onClose, onSaved }: { chat: string; thread: Thread; /** Opened to write an order, so start with the form. */ adding?: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
   const { order, ai } = thread;
   // Follows new readings of the chat until the owner starts typing.
   const [draft, setDraft] = useState<Form | null>(null);
   const [busy, setBusy] = useState<"" | "read" | "save">("");
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
-  const form = draft ?? toForm(order);
+  const [editing, setEditing] = useState(!!adding);
+  const form = draft ?? toForm(order), writing = !order || editing || !!draft;
   const set = (k: keyof Form) => (e: { target: { value: string } }) => { setDraft({ ...form, [k]: e.target.value }); setNote(null); };
 
   async function read() {
@@ -55,6 +57,7 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
       await api(`/api/inbox/${chat}/order`, "PUT", { ...form, quantity: number(form.quantity), budget: number(form.budget), total: number(form.total) });
       await onSaved();
       setDraft(null);
+      setEditing(false);
       setNote({ text: "Saved." });
     } catch (x) {
       setNote({ text: (x as Error).message, bad: true });
@@ -66,17 +69,19 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
   const money = { type: "number", min: 1, max: 100_000_000, step: 1, inputMode: "numeric" } as const;
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-        <div>
-          <h3 className="text-[17px] font-medium leading-tight">{order ? `Order #${order.number}` : "New order"}</h3>
-          <p className="text-[13.5px] text-ink-3">{!order ? "Not saved yet" : order.status === "new" && !order.edited ? "Filled in by AI, please check" : STAGE_LABEL[order.status]}</p>
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+        <div className="min-w-0">
+          <h3 className="text-[15.5px] font-semibold leading-tight">{order ? `Order #${order.number}` : "New order"}</h3>
+          <p className="truncate text-[13px] text-ink-3">{!order ? "Not saved yet" : order.status === "new" && !order.edited ? "Filled in by AI, please check" : "Checked by you"}</p>
         </div>
+        {order && <span className="ml-auto"><Tag tone={order.status === "new" || order.status === "quoted" ? "warn" : order.status === "cancelled" ? "bad" : "ok"}>{STAGE_LABEL[order.status]}</Tag></span>}
         <button type="button" onClick={onClose} aria-label="Close order" className="grid h-11 w-11 place-items-center xl:hidden"><X size={20} aria-hidden /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto text-[14px] font-medium">
-      {order && <Progress chat={chat} order={order} thread={thread} onChange={onSaved} />}
-      <form id="order" onSubmit={save} className="space-y-3.5 px-4 py-4">
-        {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(btn.base, btn.ghost, btn.md, "w-full disabled:opacity-50")}>{busy === "read" ? <Working>Reading the chat…</Working> : order ? "Read the chat again" : "Fill in from the chat"}</button>}
+      {order && !writing && <Details order={order} gaps={gaps} />}
+      {order && !writing && <Progress chat={chat} order={order} thread={thread} onChange={onSaved} />}
+      {writing && <form id="order" onSubmit={save} className="space-y-3.5 px-4 py-4">
+        {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(act.base, act.line, "w-full")}>{busy === "read" ? <Working>Reading the chat…</Working> : order ? "Read the chat again" : "Fill in from the chat"}</button>}
         {gaps.length > 0 && !draft && <p className="rounded-xl bg-warn-soft px-3 py-2 font-normal leading-snug text-warn">Still to ask: {gaps.join(", ")}</p>}
         <label className="block">What they want<input value={form.product} onChange={set("product")} maxLength={200} required className={cx(input, "h-11")} /></label>
         <div className="grid grid-cols-[2fr_3fr] gap-3">
@@ -89,7 +94,7 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
           <label className="block">Their budget, ₹<input {...money} value={form.budget} onChange={set("budget")} className={cx(input, "h-11")} /></label>
           <label className="block">Your price, ₹<input {...money} value={form.total} onChange={set("total")} className={cx(input, "h-11")} /></label>
         </div>
-      </form>
+      </form>}
       {thread.history.length > 0 && (
         <details className="border-t border-line px-4 py-3">
           <summary className="cursor-pointer text-ink-2">What has happened</summary>
@@ -101,9 +106,33 @@ export function OrderPanel({ chat, thread, onClose, onSaved }: { chat: string; t
       </div>
       <div className="shrink-0 border-t border-line p-4">
         {note && <p role={note.bad ? "alert" : "status"} className={cx("mb-2.5 text-[14px] leading-snug", note.bad ? "text-bad" : "text-ink-2")}>{note.text}</p>}
-        <button form="order" disabled={!!busy || (!draft && !!order?.edited)} className={cx(btn.base, btn.primary, btn.md, "w-full disabled:opacity-50")}>{busy === "save" ? <Working>Saving…</Working> : "Save order"}</button>
+        {writing ? (
+          <div className="flex gap-2">
+            <button form="order" disabled={!!busy || (!draft && !!order?.edited)} className={cx(act.base, act.dark, "flex-1")}>{busy === "save" ? <Working>Saving…</Working> : "Save order"}</button>
+            {order && <button type="button" onClick={() => { setDraft(null); setEditing(false); setNote(null); }} disabled={!!busy} className={cx(act.base, act.line)}>Cancel</button>}
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setEditing(true); setNote(null); }} className={cx(act.base, act.line, "flex-1")}><Pencil size={14} aria-hidden />Edit details</button>
+            {ai && <button type="button" onClick={read} disabled={!!busy} className={cx(act.base, act.line, "flex-1")}>{busy === "read" ? <Working>Reading…</Working> : "Read chat again"}</button>}
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function Details({ order: o, gaps }: { order: Order; gaps: string[] }) {
+  const rows: [string, string | null][] = [["Product", o.product], ["Quantity", o.quantity ? `${o.quantity.toLocaleString("en-IN")} ${o.quantity === 1 ? "piece" : "pieces"}` : null], ["Budget", o.budget ? `Up to ${inr(o.budget)}` : null], ["Deliver by", o.due && dueDay(o.due)], ["Price", o.total ? inr(o.total) : null]];
+  const long: [string, string | null][] = [["Details", o.details], ["Deliver to", o.address]];
+  return (
+    <section aria-label="Order details" className="border-b border-line px-4 pb-4 pt-2">
+      <dl className="divide-y divide-line-2 text-[13.5px]">
+        {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="shrink-0 font-normal text-ink-3">{k}</dt><dd className="text-right [overflow-wrap:anywhere]">{v}</dd></div>)}
+        {long.filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2"><dt className="font-normal text-ink-3">{k}</dt><dd className="mt-0.5 whitespace-pre-wrap leading-snug [overflow-wrap:anywhere]">{v}</dd></div>)}
+      </dl>
+      {gaps.length > 0 && <div className="mt-2 rounded-xl bg-bg-2 p-3 text-[13.5px]"><p className="font-semibold">Still missing</p><p className="mt-2 flex flex-wrap gap-1.5">{gaps.map((g) => <Tag key={g} tone="bad">{g[0].toUpperCase() + g.slice(1)}</Tag>)}</p></div>}
+    </section>
   );
 }
 
@@ -131,17 +160,24 @@ function Progress({ chat, order, thread, onChange }: { chat: string; order: Orde
             {q.discount > 0 && <div className="flex justify-between text-ink-3"><dt>Discount</dt><dd>{inr(-q.discount)}</dd></div>}
             {q.delivery > 0 && <div className="flex justify-between text-ink-3"><dt>Delivery</dt><dd>{inr(q.delivery)}</dd></div>}
             <div className="flex justify-between border-t border-line-2 pt-1.5 text-[16px] font-medium"><dt>{q.status === "accepted" ? "Agreed price" : q.status === "sent" ? "Quote sent" : "Quote, not sent"}</dt><dd>{inr(q.total)}</dd></div>
-            <div className="flex justify-between text-ink-3"><dt>Your profit</dt><dd>{inr(q.total - q.cost)} ({(((q.total - q.cost) / q.total) * 100).toFixed(1)}%)</dd></div>
+          </dl>
+        )}
+        {q && !editing && (
+          <dl className="mb-3 space-y-1 rounded-xl bg-ink p-3.5 text-[13.5px] font-normal text-white/70">
+            <div className="flex justify-between"><dt>Your cost</dt><dd>{inr(q.cost)}</dd></div>
+            <div className="flex justify-between"><dt>Price</dt><dd>{inr(q.total)}</dd></div>
+            <div className="!mt-2 flex justify-between border-t border-white/15 pt-2 text-[15px] font-semibold text-white"><dt>Margin</dt><dd className={q.total > q.cost ? "text-[#7fe0ad]" : "text-[#ffb3a8]"}>{(((q.total - q.cost) / q.total) * 100).toFixed(1)}%</dd></div>
+            <div className="flex justify-between"><dt>Your profit</dt><dd>{inr(q.total - q.cost)}</dd></div>
           </dl>
         )}
         {early && (editing
           ? <QuoteEditor chat={chat} order={order} quote={q} onCancel={() => setEditing(false)} onDone={async () => { await onChange(); setEditing(false); }} />
-          : <button type="button" onClick={() => setEditing(true)} className={cx(btn.base, q ? btn.ghost : btn.primary, "h-10 w-full px-4 text-[14.5px]")}>{q ? "Change the quote" : "Make a quote"}</button>)}
+          : <button type="button" onClick={() => setEditing(true)} className={cx(act.base, q ? act.line : act.dark, "w-full")}>{q ? "Change the quote" : "Make a quote"}</button>)}
       </section>
       {!early && !!order.total && (
         <form onSubmit={(e) => { e.preventDefault(); void run(`/api/orders/${order.id}`, { paid: Number(paid ?? order.paid) }); }}>
           <label className="block">Money received, ₹
-            <span className="mt-1 flex gap-2"><input type="number" min={0} max={100_000_000} step={1} inputMode="numeric" value={paid ?? order.paid} onChange={(e) => setPaid(e.target.value)} className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-[16px] font-normal" /><button disabled={paid === null || !!saving} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px] disabled:opacity-50")}>{saving.startsWith("/api/orders") ? <Working>Saving…</Working> : "Save"}</button></span>
+            <span className="mt-1 flex gap-2"><input type="number" min={0} max={100_000_000} step={1} inputMode="numeric" value={paid ?? order.paid} onChange={(e) => setPaid(e.target.value)} className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-[16px] font-normal" /><button disabled={paid === null || !!saving} className={cx(act.base, act.line)}>{saving.startsWith("/api/orders") ? <Working>Saving…</Working> : "Save"}</button></span>
           </label>
           <p className="mt-1.5 font-normal leading-snug text-ink-3">{order.paid >= order.total ? "Fully paid." : order.paid >= advance ? `${inr(order.total - order.paid)} still to come.` : `Advance needed: ${inr(advance)}.`} Enter it only after you see it in your account.</p>
         </form>

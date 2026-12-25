@@ -111,8 +111,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   }
 
   return (
-    <Shell business={business} notice={offline}>
-      <h1 className="sr-only">Live demo</h1>
+    <Shell business={business} notice={offline} mode={thread?.mode} title="Live demo" sub="You are the customer. Docket runs the shop.">
       <div role="group" aria-label="Show" className="grid shrink-0 grid-cols-2 border-b border-line xl:hidden">
         {([["customer", "You, the customer"], ["shop", thread?.draft ? "The shop (needs you)" : "The shop"]] as const).map(([k, label]) => (
           <button key={k} onClick={() => setSide(k)} aria-pressed={side === k} className={cx("h-12 text-[15px] focus-visible:-outline-offset-2", side === k ? "border-b-2 border-accent font-medium" : "text-ink-3")}>{label}</button>

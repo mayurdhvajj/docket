@@ -4,12 +4,15 @@ import "server-only";
 // the same AI, rules, quotes and screens. The only difference is that nothing goes to WhatsApp.
 
 import { randomUUID } from "node:crypto";
-import type { Rules } from "@/lib/desk";
+import type { Line, Rules } from "@/lib/desk";
 import { addDays } from "@/lib/desk";
+import { inr } from "@/lib/format";
+import { quoteText } from "./agent";
 import type { Arrived } from "./incoming";
 import { allowAttempt, NOBODY } from "./auth";
 import { indiaDay } from "./day";
 import { saveItems } from "./desk";
+import { makeQuote, planOrder } from "./quotes";
 import { hasAi } from "./sarvam";
 import { getDb } from "./sql";
 
@@ -69,15 +72,15 @@ export async function createDemo(ip: string): Promise<Result<{ user: string }>> 
     return id;
   };
   await chat("You, as a customer", 0, true);
-  // Two made-up past orders and one unhappy customer, so the other screens have something to show.
+  // A few made-up orders, a quote to approve and one unhappy customer, so the other screens have something to show.
   const says = (c: string, out: boolean, body: string, hoursAgo: number, ai = false) =>
     db.query("INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, by_ai, sent_at, received_at) VALUES (?, ?, ?, ?, ?, ?, 'text', ?, ?, ?, ?)", [randomUUID(), business, channel, c, `demo.${randomUUID()}`, out ? "out" : "in", body, ai ? 1 : 0, at(hoursAgo), at(hoursAgo)]);
   const today = indiaDay(new Date(now));
-  const order = async (c: string, number: number, status: string, product: string, quantity: number, total: number, paid: number, due: string, hoursAgo: number) => {
+  const order = async (c: string, number: number, status: string, product: string, quantity: number, total: number | null, paid: number, due: string | null, hoursAgo: number) => {
     const id = randomUUID();
     await db.query(
       `INSERT INTO orders (id, business_id, conversation_id, number, status, product, quantity, due, address, total, paid, edited, created_at, updated_at, confirmed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pune', ?, ?, 1, ?, ?, ?)`,
-      [id, business, c, number, status, product, quantity, due, total, paid, at(hoursAgo), at(hoursAgo), at(hoursAgo)],
+      [id, business, c, number, status, product, quantity, due, total, paid, at(hoursAgo), at(hoursAgo), status === "new" ? null : at(hoursAgo)],
     );
     return id;
   };
@@ -89,6 +92,17 @@ export async function createDemo(ip: string): Promise<Result<{ user: string }>> 
   const o = await order(a, 1001, "making", "acrylic keychains", 40, 3700, 1850, addDays(today, 2), 49);
   await order(b, 1002, "confirmed", "printed mugs", 12, 2980, 0, addDays(today, 6), 27);
   await db.query("INSERT INTO tasks (id, business_id, order_id, title, due) VALUES (?, ?, ?, 'Check quality and pack', ?)", [randomUUID(), business, o, addDays(today, 1)]);
+  // One new enquiry with a detail missing, and one quote above the shop's limit, so it waits for the owner.
+  const d = await chat("Sample: Priya", 5), e = await chat("Sample: Karan", 2);
+  await says(d, false, "Hi, do you make photo cakes? I need 2 for my daughter's birthday, in Pune", 5); await says(d, true, "Thank you for your message! On which date do you need it?", 4.9, true);
+  await order(d, 1003, "new", "photo cakes", 2, null, 0, null, 5);
+  await says(e, false, "We need 60 dry-fit team T-shirts, printed on both sides, delivered to Pune in 9 days. Logo and names are attached.", 2);
+  const big = await order(e, 1004, "new", "dry-fit T-shirts", 60, null, 0, addDays(today, 9), 2);
+  const shirt = await db.query<{ id: string }>("SELECT id FROM catalogue WHERE business_id = ? AND name = ?", [business, ITEMS[2].name]);
+  const line: Line = { item: shirt[0].id, name: ITEMS[2].name, quantity: 60, price: ITEMS[2].price, cost: ITEMS[2].cost, prep: ITEMS[2].prep };
+  const q = await makeQuote(business, big, [line], 0, addDays(today, 9), RULES);
+  await db.query("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: await quoteText(q, { language: "en-IN", roman: true }), action: "quote", quote: q.id, reason: `This quote is ${inr(q.total)}, above your ${inr(RULES.approveAbove)} limit`, sticky: false, at: at(2) }), e]);
+  await planOrder(business, o, addDays(today, 2), 4);
   return { ok: true, user };
 }
 

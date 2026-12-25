@@ -23,6 +23,11 @@ export async function latestQuote(business: string, order: string): Promise<Quot
   const [q] = await (await getDb()).query<Raw>(`SELECT ${COLS} FROM quotes q WHERE q.order_id = ? AND q.business_id = ? AND q.status <> 'replaced' ORDER BY q.revision DESC LIMIT 1`, [order, business]);
   return q ? open(q) : null;
 }
+/** The newest quote of every order, by order id. */
+export async function latestQuotes(business: string) {
+  const rows = await (await getDb()).query<Raw>(`SELECT ${COLS} FROM quotes q JOIN orders o ON o.id = q.order_id WHERE q.business_id = ? AND q.status <> 'replaced' AND o.closed_at IS NULL ORDER BY q.revision`, [business]);
+  return new Map(rows.map((r) => [r.order_id, open(r)]));
+}
 /** The quote the customer has now, if any. */
 export async function sentQuote(business: string, order: string): Promise<Quote | null> {
   const [q] = await (await getDb()).query<Raw>(`SELECT ${COLS} FROM quotes q WHERE q.order_id = ? AND q.business_id = ? AND q.status = 'sent' ORDER BY q.revision DESC LIMIT 1`, [order, business]);

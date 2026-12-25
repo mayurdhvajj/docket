@@ -5,14 +5,14 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { prepDays, type Draft } from "@/lib/desk";
-import { isClosed, missing, STAGE_LABEL, type Attention, type Order, type OrderCard, type OrderFields, type Overview, type Stage } from "@/lib/orders";
+import { isClosed, missing, STAGE_LABEL, type Attention, type Order, type OrderCard, type OrderFields, type Overview, type QuoteCard, type Stage } from "@/lib/orders";
 import { WINDOW_MS } from "@/lib/inbox";
 import { allowAttempt } from "./auth";
 import { indiaDay } from "./day";
 import { findFile, writeOut } from "./files";
 import { getSettings } from "./desk";
 import { hasSecret, spoken } from "./order-prompt";
-import { finishTask, latestQuote, note, planOrder } from "./quotes";
+import { finishTask, latestQuote, latestQuotes, note, planOrder } from "./quotes";
 import { AiError, readOrder, type Reading } from "./sarvam";
 import { getDb } from "./sql";
 
@@ -37,10 +37,24 @@ export async function openOrder(business: string, conversation: string): Promise
 
 export async function listOrders(business: string): Promise<OrderCard[]> {
   return (await getDb()).query<OrderCard>(
-    `SELECT ${COLS}, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS customer FROM orders o JOIN conversations c ON c.id = o.conversation_id
+    `SELECT ${COLS}, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS customer,
+       (SELECT CAST(COUNT(*) AS INTEGER) FROM tasks t WHERE t.order_id = o.id) AS tasks, (SELECT CAST(COUNT(*) AS INTEGER) FROM tasks t WHERE t.order_id = o.id AND t.done_at IS NOT NULL) AS tasks_done
+     FROM orders o JOIN conversations c ON c.id = o.conversation_id
      WHERE o.business_id = ? ORDER BY o.closed_at IS NOT NULL, COALESCE(o.due, '9999'), o.number LIMIT 500`,
     [business],
   );
+}
+
+/** Orders that need a price, have one with the customer, or were agreed from a quote. */
+export async function listQuotes(business: string): Promise<QuoteCard[]> {
+  const [orders, quotes, chats] = await Promise.all([
+    listOrders(business), latestQuotes(business),
+    (await getDb()).query<{ id: string; draft: string }>("SELECT id, draft FROM conversations WHERE business_id = ? AND draft IS NOT NULL", [business]),
+  ]);
+  return orders.filter((o) => !isClosed(o.status) && (o.status === "new" || quotes.has(o.id))).map((order) => {
+    const quote = quotes.get(order.id) ?? null, raw = chats.find((c) => c.id === order.conversation_id)?.draft, draft = raw ? (JSON.parse(raw) as Draft) : null;
+    return { order, quote, draft: draft && quote && draft.action === "quote" && draft.quote === quote.id ? draft : null };
+  });
 }
 
 const values = (f: OrderFields) => [f.product, f.quantity, f.details, f.due, f.budget, f.address];
@@ -177,7 +191,7 @@ export async function overview(business: string): Promise<Overview> {
   const db = await getDb();
   const time = Date.now(), DAY = 86_400_000;
   const ago = (days: number) => new Date(time - days * DAY).toISOString();
-  const [orders, people, chats, failed, confirmed, quoted, tasks] = await Promise.all([
+  const [orders, people, chats, failed, confirmed, quoted, tasks, out, won] = await Promise.all([
     listOrders(business),
     db.query<{ created_at: string }>("SELECT created_at FROM conversations WHERE business_id = ? AND created_at > ?", [business, ago(14)]),
     // The latest message in each chat, and when the customer last wrote.
@@ -203,6 +217,8 @@ export async function overview(business: string): Promise<Overview> {
        WHERE t.business_id = ? AND t.done_at IS NULL AND o.closed_at IS NULL AND o.status IN ('confirmed', 'making', 'ready') AND t.due <= ? ORDER BY t.due, o.number LIMIT 12`,
       [business, indiaDay(new Date(time + DAY))],
     ),
+    db.query<{ day: string; ai: number; n: number }>("SELECT SUBSTR(sent_at, 1, 10) AS day, COALESCE(by_ai, 0) AS ai, CAST(COUNT(*) AS INTEGER) AS n FROM messages WHERE business_id = ? AND direction = 'out' AND error IS NULL AND sent_at > ? GROUP BY SUBSTR(sent_at, 1, 10), COALESCE(by_ai, 0)", [business, ago(7)]),
+    db.query<{ total: number; cost: number; accepted_at: string }>("SELECT q.total, q.cost, q.accepted_at FROM quotes q JOIN orders o ON o.id = q.order_id WHERE q.business_id = ? AND q.status = 'accepted' AND q.accepted_at > ? AND o.status NOT IN ('new', 'quoted', 'cancelled')", [business, ago(7)]),
   ]);
 
   const today = indiaDay(new Date(time)), soon = indiaDay(new Date(time + 2 * DAY));
@@ -242,6 +258,10 @@ export async function overview(business: string): Promise<Overview> {
     const d = days.find((x) => x.day === day);
     if (d) d.total += c.total ?? 0;
   }
+  const week = Array.from({ length: 7 }, (_, i) => indiaDay(new Date(time - (6 - i) * DAY)));
+  const add = (rows: number[]) => rows.reduce((a, n) => a + n, 0);
+  const owing = orders.filter((o) => !NOT_SOLD.includes(o.status) && (o.total ?? 0) > o.paid), asked = open.filter((o) => o.status === "quoted");
+  const profit = add(won.map((q) => q.total - q.cost)), sold = add(won.map((q) => q.total));
   const newCustomers = people.filter((p) => p.created_at > ago(7)).length;
   return {
     newCustomers, newCustomersBefore: people.length - newCustomers, waiting: waiting.length, active: made.length, monthTotal, days,
@@ -249,5 +269,12 @@ export async function overview(business: string): Promise<Overview> {
     quotes: { sent: new Set(quoted.map((q) => q.order_id)).size, accepted: quoted.filter((q) => q.status === "accepted").length, margin: quoted.length ? (1 - quoted.reduce((a, q) => a + q.cost, 0) / Math.max(1, quoted.reduce((a, q) => a + q.total, 0))) * 100 : null },
     tasks,
     due: made.filter((o) => o.due && o.due <= soon).slice(0, 6),
+    enquiries: week.map((d) => people.filter((p) => indiaDay(p.created_at) === d).length),
+    replies: { all: add(out.map((r) => r.n)), docket: add(out.filter((r) => r.ai).map((r) => r.n)), days: week.map((d) => add(out.filter((r) => r.ai && r.day === d).map((r) => r.n))) },
+    owed: { amount: add(owing.map((o) => (o.total ?? 0) - o.paid)), customers: new Set(owing.map((o) => o.conversation_id)).size },
+    profit: { total: profit, margin: sold ? (profit / sold) * 100 : null, days: week.map((d) => add(won.filter((q) => indiaDay(q.accepted_at) === d).map((q) => q.total - q.cost))) },
+    open: { count: asked.length, worth: add(asked.map((o) => o.total ?? 0)) },
+    risk: made.filter((o) => o.due && o.due <= soon && o.status !== "ready").map((o) => ({ number: o.number, customer: o.customer })),
+    drafts: chats.filter((c) => c.draft && (JSON.parse(c.draft) as Draft).text).length,
   };
 }

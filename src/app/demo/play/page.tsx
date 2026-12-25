@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { DemoMode } from "@/components/app/DemoMode";
+import { Frame } from "@/components/app/Frame";
 import { DemoPlay } from "@/components/app/DemoPlay";
 import { addDays } from "@/lib/desk";
 import { currentUser } from "@/server/auth";
+import { getFrame } from "@/server/frame";
 import { indiaDay } from "@/server/day";
 import { visitorChat } from "@/server/demo";
 
@@ -16,7 +17,7 @@ async function Screen() {
   if (!user || !chat) redirect("/demo");
   // Example messages need a date that is always a little ahead.
   const due = new Date(addDays(indiaDay(new Date()), 9) + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" });
-  return <DemoMode on><DemoPlay business={user.business} chat={chat.id} due={due} /></DemoMode>;
+  return <Frame info={await getFrame(user)}><DemoPlay business={user.business} chat={chat.id} due={due} /></Frame>;
 }
 
 export default function Page() {

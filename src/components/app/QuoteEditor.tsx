@@ -2,12 +2,13 @@
 
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { btn, cx } from "@/components/landing/styles";
+import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
 import { checks, lowest, sums, type Item, type Line, type Quote, type Settings } from "@/lib/desk";
 import { inr } from "@/lib/format";
 import type { Order } from "@/lib/orders";
+import { act } from "./bits";
 
 type Row = { key: number; item: string; name: string; quantity: string; price: string; cost: string };
 const OWN = "own";
@@ -16,7 +17,7 @@ const rowOf = (l: Line, items: Item[]): Row => ({ key: next++, item: l.item && i
 const field = "h-10 w-full min-w-0 rounded-lg border border-line bg-bg px-2.5 text-[15px] font-normal";
 
 /** Builds a quote from the catalogue and shows the margin while it changes. */
-export function QuoteEditor({ chat, order, quote, onDone, onCancel }: { chat: string; order: Order; quote: Quote | null; onDone: () => Promise<void>; onCancel: () => void }) {
+export function QuoteEditor({ chat, order, quote, submit = "Prepare message", canCancel = true, onDone, onCancel }: { submit?: string; canCancel?: boolean; chat: string; order: Order; quote: Quote | null; onDone: () => Promise<void>; onCancel: () => void }) {
   const [shop, setShop] = useState<{ settings: Settings; items: Item[] } | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [discount, setDiscount] = useState(quote?.discount ? String(quote.discount) : "");
@@ -86,7 +87,7 @@ export function QuoteEditor({ chat, order, quote, onDone, onCancel }: { chat: st
       <ul className="space-y-1 text-[13.5px] font-normal">{list.map((c) => <li key={c.label} className={c.ok ? "text-ok" : "text-warn"}>{c.ok ? c.label : c.why}</li>)}</ul>
       {s.total < floor && <p className="text-[13.5px] font-normal text-ink-2">Your rules allow {inr(floor)} at the lowest.</p>}
       {error && <p role="alert" className="text-[14px] font-normal text-bad">{error}</p>}
-      <div className="flex gap-2"><button type="button" onClick={prepare} disabled={busy} className={cx(btn.base, btn.primary, "h-10 flex-1 px-4 text-[14.5px] disabled:opacity-50")}>{busy ? <Working>Preparing…</Working> : "Prepare message"}</button><button type="button" onClick={onCancel} className={cx(btn.base, btn.ghost, "h-10 px-4 text-[14.5px]")}>Cancel</button></div>
+      <div className="flex gap-2"><button type="button" onClick={prepare} disabled={busy} className={cx(act.base, act.dark, "flex-1")}>{busy ? <Working>Preparing…</Working> : submit}</button>{canCancel && <button type="button" onClick={onCancel} className={cx(act.base, act.line)}>Cancel</button>}</div>
     </div>
   );
 }

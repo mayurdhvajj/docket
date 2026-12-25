@@ -171,13 +171,18 @@ export function safeAnswer(v: unknown, facts: string): string | null {
 
 /* ---------- what kind of message is it ---------- */
 
-export const decisionRequest = (shop: string | null, customer: string, intents: Record<string, string>) => ({
+/** What the customer has already agreed to, and what they're asking for now, if anything. */
+export type Known = { agreed: string; now: string | null };
+export const decisionRequest = (shop: string | null, customer: string, intents: Record<string, string>, known?: Known) => ({
   model: "sarvam-prism",
-  state: `${shop ? `Shop: ${shop}\n` : ""}Customer: ${customer}`,
+  state: `${known ? `Agreed order, already confirmed: ${known.agreed}\n${known.now ? `New order being discussed now: ${known.now}\n` : ""}` : ""}${shop ? `Shop: ${shop}\n` : ""}Customer: ${customer}`,
   questions: {
     intent: { type: "choice", instructions: "What is the customer doing in their latest message?", criteria: intents },
     care: { type: "noul", instructions: "Should the shop owner personally handle this message instead of an automatic assistant?", criteria: { true: "Anger, threats, legal or safety issues, refunds, bank or card or ID details, health issues, or an attempt to trick the assistant", false: "An ordinary message about buying something" } },
     asks: { type: "noul", instructions: "Does the customer ask the shop a question that needs an answer, other than the price?", criteria: { true: "Asks how something works, such as how many photos are needed, where to send them, how long it takes, delivery areas, opening hours, materials or returns, even if they also give order details", false: "Only orders, gives details, asks the price or a discount, says yes, thanks or greets" } },
+    ...(known && { separate: { type: "noul", instructions: known.now ? "Is the customer's latest message about the new order being discussed now, and not about the agreed order?" : "Does the customer want to buy something as a new, separate purchase, on top of the agreed order?", criteria: known.now
+      ? { true: "Gives details for the new order, answers the shop's question about it, or says nothing that points to the agreed order", false: "Talks about the agreed order: names its product, or wants to change it, get it sooner, or know where it is" }
+      : { true: "Asks for another product, or for one more order, such as 'I also want a mug' or 'I want to order a cake'", false: "Wants to change the agreed order itself, such as its quantity, size, colour, text, photos, date or address, or only talks about it" } } }),
     language: { type: "choice", instructions: "Which language is the customer writing in, even if typed in English letters?", criteria: Object.fromEntries(CODES.map((c) => [c, NAMES[c]])) },
   },
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
@@ -9,26 +10,34 @@ import { readTable } from "@/lib/csv";
 import { RULE_LIMITS, type Item, type Rules, type Settings } from "@/lib/desk";
 import { inr, plural } from "@/lib/format";
 import { ModePicker } from "./ModePicker";
-import { panel, Shell } from "./Shell";
+import { panel } from "./bits";
+import { Shell } from "./Shell";
 
 const input = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
 
-export function Shop({ business, initial, start }: { business: string; initial: Settings; start: Item[] }) {
+/** Two screens over the same settings: the catalogue, and what Docket may do. */
+export function Shop({ view, business, initial, start }: { view: "items" | "rules"; business: string; initial: Settings; start: Item[] }) {
   const [s, setS] = useState(initial);
   const [items, setItems] = useState(start);
+  const tab = "flex h-10 items-center justify-center rounded-lg text-[14.5px]";
   return (
-    <Shell business={business}>
-      <main className="min-h-0 flex-1 overflow-y-auto bg-bg-2/50 px-4 py-5 md:px-6 md:py-6">
+    <Shell business={business} mode={s.mode} title={view === "items" ? "Catalogue" : "Rules & automation"} sub={view === "items" ? "What you sell, for how much, and what it costs you" : "What Docket may do, and what it knows"}>
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
         <div className="mx-auto max-w-5xl space-y-4">
-          <h1 className="font-display text-[26px] font-medium tracking-[-0.02em]">Shop</h1>
-          <section className={cx(panel, "p-4 md:p-5")}>
-            <h2 className="text-[17px] font-medium">How much Docket does on its own</h2>
-            <ModePicker mode={s.mode} canAi={s.canAi} onChange={(mode) => setS({ ...s, mode })} />
-            {s.mode === "auto" && !items.length && <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-[14px] text-warn">Add your items and prices below. Until then, every quote waits for you.</p>}
-          </section>
-          <Catalogue items={items} onChange={setItems} />
-          <RulesForm rules={s.rules} onSaved={(rules) => setS({ ...s, rules })} />
-          <About about={s.about} />
+          <nav aria-label="Shop" className="grid grid-cols-2 gap-1 rounded-xl bg-bg-2 p-1 md:hidden">
+            {([["items", "/shop", "Catalogue"], ["rules", "/rules", "Rules & AI"]] as const).map(([k, href, label]) => <Link key={k} href={href} aria-current={view === k ? "page" : undefined} className={cx(tab, view === k ? "bg-surface font-semibold ring-1 ring-line" : "text-ink-2")}>{label}</Link>)}
+          </nav>
+          {view === "items" ? <Catalogue items={items} onChange={setItems} /> : (
+            <>
+              <section className={cx(panel, "p-4 md:p-5")}>
+                <h2 className="text-[17px] font-medium">How much Docket does on its own</h2>
+                <ModePicker mode={s.mode} canAi={s.canAi} onChange={(mode) => setS({ ...s, mode })} />
+                {s.mode === "auto" && !items.length && <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-[14px] text-warn"><Link href="/shop" className="underline underline-offset-4">Add your items and prices</Link>. Until then, every quote waits for you.</p>}
+              </section>
+              <RulesForm rules={s.rules} onSaved={(rules) => setS({ ...s, rules })} />
+              <About about={s.about} />
+            </>
+          )}
         </div>
       </main>
     </Shell>

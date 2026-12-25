@@ -40,6 +40,10 @@ body {
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
 }
+/* Everything you can press shows a hand, and anything switched off says so. */
+button, summary, select, [role="button"], label:has(input:is([type="checkbox"], [type="file"])), input:is([type="checkbox"], [type="date"]) { cursor: pointer; }
+:is(button, select, input, textarea):disabled { cursor: not-allowed; }
+
 ::selection { background: var(--color-accent-soft); color: var(--color-ink); }
 :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 

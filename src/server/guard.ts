@@ -17,5 +17,5 @@ export async function asUser(req: NextRequest, run: (u: User) => Promise<Respons
     throw e;
   }
 }
-export const aiOff = () => json({ error: "Turn on AI help on the Shop page first." }, 409);
+export const aiOff = () => json({ error: "Turn on AI help under Rules & automation first." }, 409);
 export const slowDown = () => json({ error: "That's a lot of AI requests. Wait a few minutes and try again." }, 429);
