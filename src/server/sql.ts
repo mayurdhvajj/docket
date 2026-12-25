@@ -106,6 +106,8 @@ const SCHEMA = [
     who TEXT NOT NULL, what TEXT NOT NULL, at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS chat_history_conversation ON chat_history (conversation_id, at)`,
+  // Calls with Docket in the last two days: whose they are, until when, and the last few questions. id is the fingerprint of the call's code.
+  `CREATE TABLE IF NOT EXISTS voice_calls (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, demo INTEGER NOT NULL, day TEXT NOT NULL, ends_at TEXT NOT NULL, turns TEXT NOT NULL)`,
 ];
 // Columns added after a table first shipped (older local files may lack them).
 const ADDED: [table: string, column: string][] = [

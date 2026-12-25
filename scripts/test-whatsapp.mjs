@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 
-const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", URL_ = `http://localhost:${PORT}`;
+const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", VOICE_KEY = "test-voice-key", URL_ = `http://localhost:${PORT}`;
 const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token";
 const CONTACT = "hello.docket@example.com";
 const PHONE_ID = "100000000000001", WABA = "200000000000001";
@@ -69,13 +69,14 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [];
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [], agentGone = false;
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  heard.push({ url: req.url, key: req.headers["api-subscription-key"], raw: Buffer.concat(chunks).toString("utf8") });
+  heard.push({ url: req.url, key: req.headers["api-subscription-key"], voiceKey: req.headers["x-api-key"], raw: Buffer.concat(chunks).toString("utf8") });
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
   if (!aiWorks) return out(429, { error: { code: "insufficient_quota_error", message: "secret detail" } });
+  if (req.url.startsWith("/api/app-runtime/")) return agentGone ? out(404, { detail: "secret detail" }) : out(200, { url: "ws://127.0.0.1:9/call?signature=abc", reference_id: "r" });
   if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
   if (req.url === "/voices") return out(200, { status: "success", data: { items: [{ id: "svc-studio", name: "nandita", status: "active" }, { id: "svc-other", name: "docket-someone-else", status: "active" }], total: 2 } });
   if (req.url === "/voices/create") return muffled ? out(422, { error: { code: "VALIDATION_FAILED", message: "secret detail", failed_checks: ["snr"] } }) : out(200, { status: "success", data: { voice_id: "svc-made", status: "saved" } });
@@ -533,6 +534,47 @@ const checks = {
     toolCall = { name: "drop_tables", arguments: "{" }; assert.equal((await call("/api/ask", "POST", { turns: [{ role: "user", content: "x" }] })).status, 200);
     assert.equal((await call("/api/ask", "POST", { turns: [{ role: "system", content: "x" }] })).status, 400); await setMode("copilot");
   },
+  async "a call answers from its own shop only, and stops when it's over"() {
+    const say = (code, question, b = { question }) => fetch(URL_ + "/api/voice/ask", { method: "POST", headers: { "content-type": "application/json", ...(code ? { "x-docket-call": code } : {}) }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, data: await r.json() }));
+    const now = new Date().toISOString(), far = new Date(Date.now() + 60_000).toISOString(), print = (c) => createHash("sha256").update(c).digest("hex");
+    await setMode("copilot");
+    assert.equal((await call("/api/voice/start", "POST", undefined, { origin: "https://evil.example" })).status, 403);
+    { const mine = cookie; cookie = ""; assert.equal((await call("/api/voice/start", "POST")).status, 401); cookie = mine; }
+    const a = await call("/api/voice/start", "POST"); assert.equal(a.status, 200); assert.equal(a.data.code.length, 43); assert.equal(a.data.seconds, 180);
+    const asked = heard.findLast((h) => h.url.startsWith("/api/app-runtime/")); assert.equal(asked.voiceKey, VOICE_KEY); assert(asked.url.includes("/orgs/org1/workspaces/ws1/apps/agent1/url"));
+    assert(!JSON.stringify(a.data).includes(VOICE_KEY)); assert(a.data.url.includes("signature=abc") && a.data.url.includes("interaction_type=call"));
+    assert.equal((await sql("SELECT id FROM voice_calls WHERE id = ?", [a.data.code])).length, 0, "the code itself was saved");
+
+    toolCall = { name: "find_orders", arguments: "{}" };
+    const r = await say(a.data.code, "how many orders?"); assert.equal(r.status, 200); assert(r.data.answer && !r.data.answer.includes("#")); assert.deepEqual(Object.keys(r.data), ["answer"]);
+    const seen = JSON.parse(heard.at(-1).raw).messages; assert(seen.at(-1).content.includes("1001")); assert(!/"Auto|"Linker|"Copi|91970/.test(heard.at(-1).raw)); assert(seen[0].content.includes("read out loud"));
+    await say(a.data.code, "and tomorrow?"); assert(heard.at(-1).raw.includes("how many orders?"), "it forgot the last question");
+
+    // Sarvam can send the whole call instead of one question, and quotes in it can break the JSON.
+    for (const body of ['{"transcript":"user: which are unpaid?"}', '{"transcript":[{"role":"user","content":"which are unpaid?"}]}', '{"transcript":"user: he said "which are unpaid?""}']) {
+      const t = await fetch(URL_ + "/api/voice/ask", { method: "POST", headers: { "x-docket-call": a.data.code }, body }); assert.equal(t.status, 200);
+      assert(JSON.parse(heard.at(-1).raw).messages[1].content.includes("which are unpaid?"), body);
+    }
+    // Another shop's call looks only at that shop. It has no orders here.
+    const other = "r".repeat(43), over = "o".repeat(43);
+    await sql("INSERT INTO businesses (id, name, created_at, ai_mode) VALUES ('b9', 'Quiet', ?, 'copilot')", [now]);
+    await sql("INSERT INTO voice_calls (id, business_id, demo, day, ends_at, turns) VALUES (?, 'b9', 0, '2999-01-01', ?, '[]')", [print(other), far]);
+    await sql("INSERT INTO voice_calls (id, business_id, demo, day, ends_at, turns) SELECT ?, business_id, 0, '2999-01-01', ?, '[]' FROM voice_calls WHERE id = ?", [print(over), now, print(a.data.code)]);
+    assert.equal((await say(other, "how many orders?")).status, 200); assert.equal(JSON.parse(JSON.parse(heard.at(-1).raw).messages.at(-1).content).count, 0);
+    const before = heard.length;
+    for (const bad of ["", "x", over, "z".repeat(43), print(a.data.code), "%"]) assert.equal((await say(bad, "how many orders?")).status, 401);
+    assert.equal((await say(a.data.code, "")).status, 200); assert.equal((await say(a.data.code, "", { question: { a: 1 } })).status, 200); assert.equal(heard.length, before);
+    await setMode("off"); assert.equal((await call("/api/voice/start", "POST")).status, 409); assert.match((await say(a.data.code, "x")).data.answer, /switched off/); await setMode("copilot");
+
+    // A call that couldn't open isn't counted. Then the day's limit holds, even all at once.
+    const count = async () => Number((await sql("SELECT COUNT(*) AS n FROM voice_calls WHERE day < '2999'", []))[0].n), had = await count();
+    agentGone = true; const gone = await call("/api/voice/start", "POST"); agentGone = false; assert.equal(gone.status, 502); assert(!gone.raw?.includes("secret detail")); assert.equal(await count(), had);
+    const many = await Promise.all(Array.from({ length: 24 }, () => call("/api/voice/start", "POST"))); assert(many.some((x) => x.status === 429)); assert(many.every((x) => x.status === 200 || x.status === 429)); assert((await count()) <= 20);
+    const demo = (await fetch(URL_ + "/api/demo", { method: "POST", headers: { origin: URL_, "x-forwarded-for": "10.9.9.7" } })).headers.getSetCookie()[0].split(";")[0], mine = cookie, got = [];
+    cookie = demo; for (let i = 0; i < 3; i++) got.push(await call("/api/voice/start", "POST")); cookie = mine;
+    assert.deepEqual(got.map((x) => x.status), [200, 200, 429]); assert.equal(got[0].data.seconds, 120);
+    await sql("DELETE FROM voice_calls WHERE business_id = 'b9'", []); await sql("DELETE FROM businesses WHERE id = 'b9'", []);
+  },
   async "one business can't see or answer another's chats"() {
     const now = new Date().toISOString();
     await sql("INSERT INTO businesses (id, name, created_at) VALUES ('b2', 'Rival', ?)", [now]);
@@ -580,7 +622,7 @@ const checks = {
   },
   async "a demo shop runs the real thing, on its own, and never reaches Meta"() {
     const owner = cookie, metaBefore = calls.length;
-    const own = (await chats()).map((c) => c.id), had = await sql("SELECT COUNT(*) AS n FROM messages", []);
+    const own = (await chats()).map((c) => c.id), had = await sql("SELECT COUNT(*) AS n FROM messages m JOIN businesses b ON b.id = m.business_id WHERE b.demo_until IS NULL", []);
     try {
       assert.equal((await call("/api/demo", "POST")).status, 409, "an owner would lose their login");
       assert.equal((await call("/api/demo/say", "POST", { text: "hi" })).status, 404, "an owner's shop is not a demo");
@@ -886,7 +928,7 @@ let log = "";
 await new Promise((r) => meta.listen(META, "127.0.0.1", r));
 await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
-  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
+  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, SARVAM_VOICE_KEY: VOICE_KEY, SARVAM_ORG_ID: "org1", SARVAM_WORKSPACE_ID: "ws1", SARVAM_AGENT_ID: "agent1", DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
 });
 for (const s of [app.stdout, app.stderr]) s.on("data", (d) => (log += d));
 let failed = 0;
@@ -899,7 +941,7 @@ try {
   for (const [name, run] of Object.entries(checks)) {
     try { await run(); console.log("ok    " + name); } catch (e) { failed++; console.log("FAIL  " + name + "\n      " + (e.stack ?? e).split("\n").slice(0, 12).join("\n      ")); }
   }
-  assert(!log.includes(TOKEN) && !log.includes(SECRET) && !log.includes(AI_KEY), "a secret reached the logs");
+  assert(!log.includes(TOKEN) && !log.includes(SECRET) && !log.includes(AI_KEY) && !log.includes(VOICE_KEY), "a secret reached the logs");
 } finally {
   app.kill(); meta.close(); meta.closeAllConnections(); sarvam.close(); sarvam.closeAllConnections();
   await new Promise((r) => (app.exitCode !== null || app.signalCode ? r() : app.once("exit", r)));

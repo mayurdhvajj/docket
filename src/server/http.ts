@@ -14,6 +14,12 @@ export async function readJson<T>(req: NextRequest, max = 256_000): Promise<T | 
   }
 }
 
+/** Read a body as plain text. Null when it is longer than `max`. */
+export async function readText(req: NextRequest, max: number): Promise<string | null> {
+  const raw = await req.text();
+  return raw.length > max ? null : raw;
+}
+
 /** Reads an uploaded photo, PDF or recording. Null when it's empty or bigger than `max` bytes. */
 export async function readFile(req: NextRequest, max: number): Promise<{ mime: string; data: Buffer } | null> {
   if (Number(req.headers.get("content-length") ?? 0) > max) return null;

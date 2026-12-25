@@ -78,6 +78,8 @@ async function run(business: string, name: string, a: Record<string, unknown>): 
   return { error: "Unknown look-up" };
 }
 
+const ALOUD = `
+- Your answer is read out loud on a call. Use one to three short sentences, no lists. Give the total first, then at most three orders.`;
 const system = (now: Date) => `You are Docket, helping the owner of a small custom-order shop in India with questions about their own orders.
 
 - Today is ${now.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" })}, ${indiaDay(now)}. Weeks start on Monday.
@@ -88,8 +90,9 @@ const system = (now: Date) => `You are Docket, helping the owner of a small cust
 - Answer in the owner's language, in a few short sentences or a short list with "- ". No tables, headings or bold. Write money like ₹4,999 and dates like 30 Dec.`;
 
 export type Turn = { role: "user" | "assistant"; content: string };
-export async function ask(business: string, turns: Turn[]): Promise<{ answer: string; orders: { number: number; chat: string; customer: string }[] }> {
-  const messages: object[] = [{ role: "system", content: system(new Date()) }, ...turns];
+/** `aloud` keeps the answer short enough to listen to. */
+export async function ask(business: string, turns: Turn[], aloud = false): Promise<{ answer: string; orders: { number: number; chat: string; customer: string }[] }> {
+  const messages: object[] = [{ role: "system", content: system(new Date()) + (aloud ? ALOUD : "") }, ...turns];
   for (let i = 0; i < 5; i++) {
     // On the last round it has to answer with what it has.
     const m = await chatCompletion({ model: "sarvam-105b", temperature: 0, max_tokens: 3000, reasoning_effort: "low", messages, ...(i < 4 ? { tools: TOOLS, tool_choice: i ? "auto" : "required" } : {}) });

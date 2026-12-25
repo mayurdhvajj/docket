@@ -25,6 +25,7 @@ export default function Page() {
           <li>Account details: name, business name, email, phone / WhatsApp number, city, and your login.</li>
           <li>Business data you add: product catalogue, costs, prices, suppliers, pricing rules, orders, payments you record and expenses.</li>
           <li>Your voice, only if you add it: a recording of 8 to 15 seconds goes to Sarvam AI, which keeps the voice so Docket can speak your replies. We keep its name and id, not the recording. When you remove it in Docket, we also ask Sarvam AI to delete it.</li>
+          <li>What you say on a call with Docket, only if you use Talk to Docket: your voice goes to Sarvam AI, along with Docket&apos;s answers, which can include order details and amounts but not your customers&apos; names. We don&apos;t keep the recording. We keep the last few questions and answers of a call, and delete them when the next call is started after two days.</li>
           <li>Connection details for WhatsApp and Instagram: account ids and access tokens issued by Meta. Tokens are stored on our servers only and never shown in the browser.</li>
         </ul>
         <h3>From people who message a business that uses Docket</h3>

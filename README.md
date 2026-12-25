@@ -68,6 +68,7 @@ The shop and customers in these pictures are samples. WhatsApp works today. Inst
 - **Payments**: a customer saying "paid" never marks an order paid. Only the owner can.
 - **Tasks** counted back from the delivery date once an order is confirmed.
 - **Ask Docket**: questions like "which payments are pending?", answered from look-ups that our code counts.
+- **Talk to Docket**: ask the same questions out loud on a live call and hear the answer. It can only look things up. The button appears once the voice agent's settings are on the server.
 - **Pause or take over** any chat, and a history of who did what: Docket, the owner or the customer.
 - **Live demo**: each visitor gets a private sample shop that runs the same code and the same AI. It never touches WhatsApp, has limits on messages and AI use, closes after 24 hours, and is deleted when a later visitor starts a demo.
 - **Home and Orders** screens: who is waiting, what is due, and every order by stage.
@@ -83,6 +84,7 @@ The shop and customers in these pictures are samples. WhatsApp works today. Inst
 | **Bulbul** (`bulbul:v4-flash`) | Answers a voice note with a voice note in the customer's language, after the written reply | `src/server/voice.ts` |
 | **Voice cloning** (Content Studio, `/voices/create` and `/voices/clone`) | Speaks voice replies in the shop owner's own voice. If it can't, Bulbul does | `src/server/shop-voice.ts`, `src/server/voice.ts`, `src/components/app/OwnVoice.tsx` |
 | **Document AI** (Extract) | Reads a photo or PDF of a price list into catalogue items for the owner to check | `src/server/sarvam.ts`, `src/components/app/PriceList.tsx` |
+| **Voice Agents** (Samvaad) | A live call with the shop owner. For every question the agent asks Docket, which looks it up in that shop's own orders | `src/lib/call.ts`, `src/server/talk.ts`, `src/app/api/voice/` |
 | **Dictate** (`/v2/dictate`) | The owner speaks a reply or shop notes instead of typing. It knows the shop's item names | `src/app/api/dictate/route.ts` |
 | **Token Factory** (`deepseekv4.1-flash-1214`) | An open model as a second reader. It takes over when Sarvam 105B is slow, busy or returns nothing, gives a second opinion when Prism isn't sure what a message means, and looks for an answer in the shop's notes before the owner is asked | `src/server/sarvam.ts`, `src/server/order-prompt.ts` |
 
@@ -96,7 +98,7 @@ The owner stays in charge:
 - Answers to questions may only contain numbers that are in the shop's notes or price list. Otherwise the owner is asked.
 - Messages with card numbers, Aadhaar, PAN or one-time codes are not sent to AI.
 - Just before sending, Docket checks again that nobody has replied and nothing has changed.
-- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket, dictated clips and price lists.
+- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket, calls with Docket, dictated clips and price lists.
 
 ### Why two readers
 
@@ -127,7 +129,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 57 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 58 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs
