@@ -2,7 +2,7 @@
 // Uses your real key and a little credit:  node --env-file=.env scripts/check-desk.mjs
 
 import { INTENTS, weigh } from "../src/lib/desk.ts";
-import { adds, agreedSplit, apartRequest, splitRequest, answerRequest, cleanAnswers, cleanMatch, decisionRequest, hasSecret, matchRequest, parseAnswer } from "../src/server/order-prompt.ts";
+import { adds, agreedSplit, apartRequest, filesGiven, givenRequest, stillOpen, splitRequest, answerRequest, cleanAnswers, cleanMatch, decisionRequest, hasSecret, matchRequest, parseAnswer } from "../src/server/order-prompt.ts";
 
 const key = process.env.SARVAM_API_KEY || process.env.sarvam_api_key;
 const post = async (path, body) => (await fetch("https://api.sarvam.ai" + path, { method: "POST", headers: { "api-subscription-key": key, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(45_000) })).json();
@@ -50,6 +50,18 @@ const SPLITS = [
 const QUOTED = ["20 × Printed mug, 5 January, Rajkot", "10 × Acrylic keychain, 20 January, Surat"];
 const WHICH = [["yes", "all"], ["haan sab confirm karo", "all"], ["haa barabar che, banne kari do", "all"], ["ok only the mugs", "order_1"], ["bas Surat valo order confirm karo", "order_2"]];
 
+// What the shop needs from the customer. [last messages, what was needed, what is still missing]
+const GIFT = "Customer: I want a mystery box by 10 January, Rajkot\nShop: Could you tell us the occasion and the interests of the person?\nCustomer: ", OC = "occasion", IN = "interests of the person";
+const NEEDED = [
+  [GIFT + "Occasion is my wife's birthday\nShop: Please send us the interests of the person.\nCustomer: She likes cute stuff\nCustomer: And pink color", [OC, IN], []],
+  [GIFT + "Cute stuff, pink color, aesthetic", [IN], []], [GIFT + "wife's birthday", [OC, IN], [IN]], [GIFT + "surprise me, anything is fine", [IN], []], [GIFT + "aap hi choose kar lo, kuch bhi chalega", [IN], []],
+  [GIFT + "anniversary che, ane ene chocolate ane books bahu game", [OC, IN], []], [GIFT + "bhai ka birthday hai, cricket ka fan hai", [OC, IN], []], [GIFT + "મારી બહેનના લગ્ન છે", [OC, IN], [IN]],
+  [GIFT + "no idea, you decide", [OC, IN, "photo"], ["photo"]], [GIFT + "kitne din lagenge?", [OC, IN], [OC, IN]], [GIFT + "ok wait, I'll tell you later", [OC, IN], [OC, IN]], ["Customer: I want a mystery box by 10 January, Rajkot", [OC, IN], [OC, IN]],
+  ["Customer: 2 photo mugs please", ["photo"], ["photo"]], ["Customer: 2 photo mugs\nCustomer: ok sending", ["photo"], ["photo"]], ["Customer: 2 photo mugs\nCustomer: Photo", ["photo"], []],
+  ["Customer: 30 t-shirts with our logo by Friday", ["logo file"], ["logo file"]], ["Customer: team shirts\nCustomer: Rohit 45, Virat 18, Dhoni 7", ["logo file", "player names"], ["logo file"]],
+  ["Customer: I want a magazine\nShop: Could you tell us the name for the cover?\nCustomer: Aarohi", ["12 photos", "name for the cover"], ["12 photos"]],
+];
+
 const started = Date.now();
 for (const [t, want] of SECRETS) mark("card and ID detection", hasSecret(t) === want, t);
 await Promise.all([
@@ -63,6 +75,11 @@ await Promise.all([
   ...APART.map(async ([t, now, want]) => {
     const v = (await post("/v2/systemone", decisionRequest("How many do you need? On which date?", t, INTENTS, { agreed: "1 × Custom Photo Magazine, 12 pages", now }))).answers?.separate?.noul;
     mark("new order or old one", want ? v >= 0.9 : v < 0.5, `${t} -> ${v?.toFixed(2)}`);
+  }),
+  ...NEEDED.map(async ([t, asks, want]) => {
+    const body = t.split("\n").map((l) => `[Friday, 25 December 2026] ${l}`).join("\n"), files = filesGiven(body, asks), open = asks.filter((a) => !files.has(a));
+    const a = open.length ? (await post("/v2/systemone", givenRequest(body, open))).answers : {}, got = stillOpen(open, a, open);
+    mark("what is still missing", JSON.stringify(got) === JSON.stringify(want), `${t.split("\n").at(-1)} -> ${JSON.stringify(got)} ${open.map((_, i) => a?.[`need_${i}`]?.noul?.toFixed(2))}`);
   }),
   ...SPLITS.map(async ([t, want]) => {
     const body = `[Friday, 25 December 2026] Customer: ${t}`, v = (await post("/v2/systemone", apartRequest(body))).answers?.apart?.noul;

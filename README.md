@@ -37,7 +37,7 @@ Customers send long voice notes, photos and half-finished sentences in many lang
 | --- | --- | --- |
 | **Saaras** (`saaras:v4`) | Writes out voice notes in the language they were spoken in. Longer notes are split without re-encoding, because the instant API takes 30 seconds at a time | `src/server/sarvam.ts`, `src/server/ogg.ts` |
 | **Sarvam 105B** (`sarvam-105b`) | Reads the chat and fills in the order, matches it to the catalogue, answers questions from the shop's notes, and picks look-ups for Ask Docket | `src/server/order-prompt.ts`, `src/server/ask.ts` |
-| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is and how much it needs a person | `src/server/order-prompt.ts` |
+| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is, how much it needs a person, and whether the customer has given each thing an item needs | `src/server/order-prompt.ts` |
 | **Mayura** (`mayura:v1`) | Translates replies, in the customer's script or in English letters | `src/server/sarvam.ts` |
 | **Bulbul** (`bulbul:v4-flash`) | Answers a voice note with a voice note in the customer's language, after the written reply | `src/server/voice.ts` |
 | **Document AI** (Extract) | Reads a photo or PDF of a price list into catalogue items for the owner to check | `src/server/sarvam.ts`, `src/components/app/PriceList.tsx` |
@@ -77,7 +77,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 51 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 53 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

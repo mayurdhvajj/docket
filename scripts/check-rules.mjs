@@ -1,7 +1,7 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
-import { apart, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
-import { adds, agreedSplit, customerSaid, speakable } from "../src/server/order-prompt.ts";
+import { answered, apart, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { adds, agreedSplit, customerSaid, filesGiven, isGiven, speakable, stillOpen } from "../src/server/order-prompt.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
 const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110, prep: 3 }; // 5040 + 100, costs 3280
@@ -94,6 +94,19 @@ assert.equal(together([{ name: "#1", plan: run({ missing: ["address"] }) }, { na
   assert.equal(await from(P(4, 5), P(4, 5), P(4, 5)), null); assert.equal(await from([], []), null);
   assert(!adds(P(5), [{ at: 1, quantity: 5 }])); assert(!adds(P(5), []));
   assert(!customerSaid(4900, "send 5 more", "Total: ₹4,900")); assert(customerSaid(4900, "my budget is 4,900", "Total: ₹4,900"));
+}
+// what the customer still has to send
+{
+  const c = (...m) => m.map((x) => `[Friday, 25 December 2026] ${x}`).join("\n"), got = (chat, ...asks) => [...filesGiven(chat, asks)];
+  assert.deepEqual(got(c("Customer: 2 photo mugs", "Customer: ok sending photo"), "photo"), []); assert.deepEqual(got(c("Customer: Photo"), "photo", "occasion"), ["photo"]);
+  assert.deepEqual(got(c("Shop: Photo", "Customer: Photos soon"), "photo"), []); assert.deepEqual(got(c("Customer: Document: logo.pdf"), "logo file", "photo"), ["logo file"]);
+  assert.deepEqual(got(c(...Array(11).fill("Customer: Photo")), "12 photos"), []); assert.deepEqual(got(c(...Array(12).fill("Customer: Photo")), "12 photos", "name for the photo"), ["12 photos"]);
+  assert.deepEqual(stillOpen(["occasion", "photo"], { any: { noul: 0.98 }, need_0: { noul: 0.02 }, need_1: { noul: 0.02 } }, []), ["photo"]);
+  const k = { intent: "other", sure: 0.3, care: 0.1, gives: false }, last = "Answered a question. Asked for occasion, photo";
+  assert.deepEqual(answered(k, last, ["photo"]), { intent: "details", sure: 0.9, care: 0.1, gives: true }); assert.equal(answered(k, last, ["occasion", "photo"]), k); assert.equal(answered(k, "Said hello", []), k);
+  assert.equal(answered(k, last, ["occasion", "photo"], true).intent, "details"); assert.equal(answered({ ...k, intent: "chat" }, undefined, [], true).intent, "chat"); assert.equal(answered({ ...k, intent: "cancel" }, last, [], true).intent, "cancel");
+  for (const x of [{ care: 0.7 }, { intent: "complaint" }, { intent: "cancel" }, { intent: "payment" }, { intent: "person" }, { intent: "accept" }]) { const y = { ...k, ...x }; assert.equal(answered(y, last, []), y); }
+  assert(isGiven(0.97, true)); assert(!isGiven(0.03, false)); assert(isGiven(0.5, false)); assert(!isGiven(0.5, true)); assert(!isGiven(undefined, true));
 }
 // what a voice reply reads out
 assert.equal(speakable("Order #1005\n5 × Printed mug: ₹1,200\nDiscount: −₹50\n\nUPI: a@bank\nhttps://x.example/q/abc"), "Order 1005. 5 Printed mug: ₹1,200. Discount: minus ₹50."); assert.equal(speakable("https://x.example"), null); assert.equal(speakable("x".repeat(901)), null);

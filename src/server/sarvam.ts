@@ -7,7 +7,7 @@ import "server-only";
 import type { Language, OrderFields } from "@/lib/orders";
 import { INTENTS, weigh, type Intent } from "@/lib/desk";
 import { splitVoice } from "./ogg";
-import { agreedSplit, apartRequest, answerRequest, cleanAnswers, cleanList, cleanMatch, decisionRequest, languageOf, matchRequest, orderRequest, parseAnswer, PRICE_LIST, splitRequest, type Known, type Listed, type Piece, type Sellable } from "./order-prompt";
+import { agreedSplit, apartRequest, answerRequest, asksFor, cleanAnswers, cleanList, cleanMatch, decisionRequest, filesGiven, givenRequest, languageOf, matchRequest, orderRequest, parseAnswer, PRICE_LIST, splitRequest, stillOpen, type Known, type Listed, type Piece, type Sellable } from "./order-prompt";
 
 const key = () => process.env.SARVAM_API_KEY?.trim() || process.env.sarvam_api_key?.trim() || "";
 export const hasAi = () => !!key();
@@ -85,16 +85,28 @@ export const cleanFields = (o: Record<string, unknown>): OrderFields => {
 };
 
 export type Said = { role: "assistant"; content: string | null; tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[] };
-export const chatCompletion = async (body: object): Promise<Said | undefined> => (await call<{ choices?: { message?: Said }[] }>("/v2/chat/completions", body)).choices?.[0]?.message;
+export const chatCompletion = async (body: object, timeout?: number): Promise<Said | undefined> => (await call<{ choices?: { message?: Said }[] }>("/v2/chat/completions", body, timeout)).choices?.[0]?.message;
 
-// Now and then it thinks until it runs out of room and never answers. The quick way always answers, a little less well.
-const twice = async (body: (quick: boolean) => object) => parseAnswer((await chatCompletion(body(false)))?.content) ?? parseAnswer((await chatCompletion(body(true)))?.content);
+// Now and then it thinks until it runs out of room and never answers. A second careful try is worth the wait:
+// measured on 24 chats, careful answers were all right and quick ones wrong in 7. The quick way always answers, so it comes last.
+const twice = async (body: (quick: boolean) => object) => {
+  const started = Date.now(), careful = async (timeout?: number) => parseAnswer((await chatCompletion(body(false), timeout))?.content);
+  return (await careful()) ?? (Date.now() - started < 15_000 ? await careful(15_000).catch(() => null) : null) ?? parseAnswer((await chatCompletion(body(true)))?.content);
+};
 
 /** Which catalogue items the chat asks for. */
 export async function matchItems(chat: string, items: Sellable[]) {
   const o = await twice((quick) => matchRequest(chat, items, quick));
   if (!o) throw new AiError("Sarvam couldn't match this chat to your catalogue. Please try again.");
   return cleanMatch(o, items);
+}
+
+/** What the customer still has to send for these items. `missed` is what the reading of the whole order thought was missing. */
+export async function stillNeeded(chat: string, picked: { at: number }[], items: Sellable[], missed: string[]): Promise<string[]> {
+  const files = filesGiven(chat, asksFor(picked, items)), open = asksFor(picked, items).filter((a) => !files.has(a)).slice(0, 20);
+  if (!open.length) return [];
+  const a = (await call<{ answers?: Record<string, { noul?: number }> }>("/v2/systemone", givenRequest(chat, open))).answers;
+  return stillOpen(open, a, missed);
 }
 
 /** 0 to 1: how likely this chat needs more than one order. */

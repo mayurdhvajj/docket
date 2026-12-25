@@ -118,6 +118,17 @@ export function weigh(intent: Intent, confidence: number, p: Partial<Record<Inte
 export const startsNew = (k: { intent: Intent; care: number; gives: boolean; separate: number }) =>
   k.separate >= 0.9 && k.care < 0.8 && (["details", "change", "other"].includes(k.intent) || (k.intent === "question" && k.gives));
 
+/**
+ * Docket asked for something and it's no longer missing, so this message was the answer, however short.
+ * Or it `moved` the order: a new count, date or address, such as "also add 2 mugs" instead of an answer.
+ * Anything serious keeps its own meaning. `last` is what Docket did last, such as "Asked for address, occasion".
+ */
+export function answered<K extends { intent: Intent; sure: number; care: number; gives: boolean }>(k: K, last: string | undefined, missing: string[], moved = false): K {
+  const asked = /Asked for (.+)$/.exec(last ?? "")?.[1].split(", ") ?? [];
+  if (k.care >= 0.7 || !["details", "change", "question", "chat", "other"].includes(k.intent) || !((moved && k.intent !== "chat") || asked.some((a) => !missing.includes(a)))) return k;
+  return { ...k, intent: k.intent === "question" ? k.intent : "details", sure: Math.max(k.sure, 0.9), gives: true };
+}
+
 export type Facts = {
   mode: Exclude<Mode, "off">;
   intent: Intent;

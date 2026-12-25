@@ -5,7 +5,7 @@ import { after } from "next/server";
 // AI reads and words things. Whether to act, and every figure, is decided by plain code in lib/desk.ts.
 
 import { createHash } from "node:crypto";
-import { apart, decide, pair, startsNew, sums, together, type Action, type Draft, type Item, type Line, type Plan, type Quote, type Rules, type Settings } from "@/lib/desk";
+import { answered, apart, decide, pair, startsNew, sums, together, type Action, type Draft, type Item, type Line, type Plan, type Quote, type Rules, type Settings } from "@/lib/desk";
 import { missing, STAGE_LABEL, summary, type Order } from "@/lib/orders";
 import type { Language } from "@/lib/orders";
 import { allowAttempt } from "./auth";
@@ -14,10 +14,10 @@ import { getSettings, listItems } from "./desk";
 import { findFile, openFile } from "./files";
 import { find, reply } from "./inbox";
 import type { Arrived } from "./incoming";
-import { adds, customerSaid, hasSecret, sameNumbers, type Piece } from "./order-prompt";
+import { adds, asksFor, customerSaid, hasSecret, isFile, sameNumbers, type Piece } from "./order-prompt";
 import { allowAi, isEnquiry, loadChat, madeTogether, openOrders, said, saveParts, saveReading, written, type Line as Message } from "./orders";
 import { confirmQuote, expired, makeQuote, markSent, note, quotesById, sentQuote } from "./quotes";
-import { answerFrom, classify, matchItems, needsSplit, readOrder, splitOrder, translate } from "./sarvam";
+import { answerFrom, classify, matchItems, needsSplit, readOrder, splitOrder, stillNeeded, translate } from "./sarvam";
 import { getDb } from "./sql";
 import { voiceReply } from "./voice";
 
@@ -30,9 +30,15 @@ type Voice = { language: Language; roman: boolean };
 const speak = async (english: string, v: Voice) => (v.language === "en-IN" ? english : translate(english, v.language, v.roman).catch(() => english));
 
 /** Short separate questions, because long ones lose their meaning in translation. */
-export const askFor = (gaps: string[], thanks = true) => {
+export const askFor = (gaps: string[], thanks: "" | "first" | "again" = "first") => {
   const words: Record<string, string> = { product: "What would you like to order?", quantity: "How many do you need?", "delivery date": "On which date do you need it?", address: "What is your delivery address?" };
-  return [...(thanks ? ["Thank you for your message!"] : []), ...gaps.slice(0, 3).map((g) => words[g] ?? `Please send us the ${g}.`)].join(" ");
+  // What an item needs is asked in one sentence: things to send, and things to tell.
+  const own = gaps.filter((g) => !words[g]).slice(0, 3), send = own.filter(isFile), tell = own.filter((g) => !isFile(g));
+  const list = (l: string[]) => l.map((g) => (/^(\d|the |a |an |your )/i.test(g) ? g : `the ${g}`)).join(" and ");
+  return [
+    ...(thanks ? [thanks === "first" ? "Thank you for your message!" : "Thank you!"] : []), ...gaps.filter((g) => words[g]).slice(0, 3).map((g) => words[g]),
+    ...(tell.length ? [`Could you tell us ${list(tell)}?`] : []), ...(send.length ? [`Please send us ${list(send)}.`] : []),
+  ].join(" ");
 };
 
 function siteUrl() {
@@ -197,6 +203,10 @@ async function handle(a: Arrived) {
       return { split, pieces: items.length && (split >= 0.25 || made.length > 1 || enquiries.length > 1) ? await splitOrder(text, items, new Date(), async (p) => adds(p, (await counts)?.picked ?? [])) : [] };
     };
     const [reading, match, d] = await Promise.all([readOrder(text, new Date()), counts, divide()]);
+    const wanted = [...(match?.picked ?? []), ...(d.pieces ?? []).flatMap((p) => p.picked)];
+    const needs = await stillNeeded(text, wanted, items, [...(match?.needs ?? []), ...(d.pieces ?? []).flatMap((p) => p.needs)]);
+    if (match) match.needs = needs;
+    for (const p of d.pieces ?? []) p.needs = asksFor(p.picked, items).filter((n) => needs.includes(n));
     // The total of our own quote is not their budget.
     const words = (way: string) => from.filter((r) => r.direction === way).map(said).join("\n");
     return { ...d, match, reading: reading.budget && !customerSaid(reading.budget, words("in"), words("out")) ? { ...reading, budget: null } : reading };
@@ -234,6 +244,8 @@ async function handle(a: Arrived) {
   const sent = order ? await sentQuote(business, order.id) : null;
   const history = await (await getDb()).query<{ what: string }>("SELECT what FROM chat_history WHERE conversation_id = ? AND who = 'docket' ORDER BY at DESC LIMIT 2", [conversation]);
   const asked = `Asked for ${gaps.join(", ")}`;
+  const moved = !!before && order?.id === before.id && (["quantity", "due", "address"] as const).some((f) => before[f] !== null && order[f] !== null && order[f] !== before[f]);
+  kind = answered(kind, history[0]?.what, gaps, moved);
   const plan = decide({
     mode, intent: kind.intent, sure: kind.sure, care: kind.care, asks: kind.asks, gives: kind.gives, secret: false,
     photo, first: !lastOut,
@@ -244,10 +256,10 @@ async function handle(a: Arrived) {
     older: (agreed && !since) || !older.length ? null : older.map((o) => `#${o.number}`).join(" or "), separate: known && kind.separate,
     askedTwice: history.length === 2 && history.every((h) => h.what.endsWith(asked)),
   });
-  await carryOut(a, plan, { order, lines, sent, rules, voice, gaps, asked, chat, latest, about, items, mine: order && !mine.some((o) => o.id === order.id) ? [order, ...mine] : mine, again: older.length > 0 });
+  await carryOut(a, plan, { first: !lastOut, order, lines, sent, rules, voice, gaps, asked, chat, latest, about, items, mine: order && !mine.some((o) => o.id === order.id) ? [order, ...mine] : mine, again: older.length > 0 });
 }
 
-type Around = { order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[]; /** All their open orders. */ mine: Order[]; /** They had an agreed order before this one. */ again: boolean };
+type Around = { /** Nobody has answered them yet. */ first: boolean; order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[]; /** All their open orders. */ mine: Order[]; /** They had an agreed order before this one. */ again: boolean };
 async function carryOut(a: Arrived, plan: Plan, x: Around) {
   const { business, conversation } = a;
   if (plan.action === "none") { if (!(await getDraft(business, conversation))?.sticky) await clearDraft(business, conversation); return; }
@@ -256,7 +268,7 @@ async function carryOut(a: Arrived, plan: Plan, x: Around) {
   if (plan.action === "greet") [text, did] = [await speak("Hello! Thank you for your message. What would you like to order, and when do you need it?", x.voice), "Said hello"];
   if (plan.action === "note") [text, did] = [await speak("Thank you, we have added this to your order.", x.voice), "Told the customer their change is noted"];
   if (plan.action === "paid") text = await speak("Thank you! We will check the payment and confirm soon.", x.voice);
-  if (plan.action === "ask") [text, did] = [await speak(askFor(x.gaps, !plan.answer), x.voice), x.asked];
+  if (plan.action === "ask") [text, did] = [await speak(askFor(x.gaps, plan.answer ? "" : x.first ? "first" : "again"), x.voice), x.asked];
   if (plan.action === "quote" && x.order && x.lines.length) {
     const q = await makeQuote(business, x.order.id, x.lines, plan.discount, x.order.due, x.rules);
     [text, quotes, did] = [await quoteText(q, x.voice, x.again ? x.order.address : null), [q.id], `Sent a quote for ${rupees(q.total)}, margin ${sums(x.lines, x.rules, plan.discount).margin.toFixed(1)}%`];
@@ -391,7 +403,7 @@ async function several(a: Arrived, x: Several) {
     const did = `Asked for ${[...new Set(open.flatMap((j) => j.gaps))].join(", ")}`;
     const last = await (await getDb()).query<{ what: string }>("SELECT what FROM chat_history WHERE conversation_id = ? AND who = 'docket' ORDER BY at DESC LIMIT 2", [conversation]);
     if (last.length === 2 && last.every((h) => h.what.endsWith(did))) plan = { ...plan, auto: false, reason: `Asked twice and still missing: ${did.slice(10)}` };
-    const text = alike ? await speak(askFor(open[0].gaps, !plan.answer), x.voice) : (await Promise.all(open.map(async (j) => `${label(j.order)}:\n${await speak(askFor(j.gaps, false), x.voice)}`))).join("\n\n");
+    const text = alike ? await speak(askFor(open[0].gaps, plan.answer ? "" : x.first ? "first" : "again"), x.voice) : (await Promise.all(open.map(async (j) => `${label(j.order)}:\n${await speak(askFor(j.gaps, ""), x.voice)}`))).join("\n\n");
     return send(plan, text, [], did);
   }
   if (plan.action === "quote") {

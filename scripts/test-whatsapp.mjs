@@ -69,7 +69,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [];
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -85,6 +85,7 @@ const sarvam = createServer(async (req, res) => {
   if (req.url === "/doc-ai/v1/job/job1/results") return out(200, { result: { items: listed } });
   if (req.url === "/translate") return out(200, { translated_text: "नमस्ते" });
   if (slow) await pause(slow);
+  if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"need_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, { noul: k === "any" || lacks.some((n) => q.instructions.includes(n)) ? 0.03 : 0.97 }])) });
   if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, separate: { noul: kind.separate ?? 0 }, apart: { noul: kind.apart ?? 0 }, which: { choice: kind.which ?? "unclear", confidence: 0.9 }, language: { choice: "en-IN" } } });
   const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
   if (asked.includes("Write one order for each date")) return say(JSON.stringify({ orders: pieces }));
@@ -710,6 +711,34 @@ const checks = {
     const send = () => call(`/api/inbox/${c.id}/draft`, "POST", { at: t.draft.at, text: "ઓર્ડર #1001 તૈયાર છે\nUPI: shop@bank" }); const s = speech().length; await Promise.all([send(), send()]);
     await until("its recording", () => voices().length === before + 2); await pause(300); assert.equal(speech().length, s + 1); const last = JSON.parse(speech().at(-1).raw); assert.equal(last.text, "ઓર્ડર 1001 તૈયાર છે."); assert.equal(last.language_code, "gu-IN");
     [order, match, kind, answer] = was;
+  },
+  async "what an item needs is asked once, and an answer is never asked for again"() {
+    await setMode("auto"); const was = [order, match, kind, answer];
+    assert.equal((await call("/api/shop/items", "POST", { items: [{ name: "Aaa box", price: 500, cost: 200, needs: "occasion, interests of the person, photo" }] })).status, 200);
+    // The reading of the whole order insists nothing was given, as it did for a real customer.
+    order = { product: "Aaa box", quantity: 1, due: day(20), address: "Rajkot", language: "en-IN" }; match = { items: [{ id: 1, quantity: 1 }], other: [], still_needed: ["occasion", "interests of the person", "photo"] }; kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null;
+    const c = async () => chat("Gift"), said = async (n) => { const x = await thread((await until("chat", c)).id); return x.messages.filter((m) => m.direction === "out").length === n && x.messages.at(-1).body; };
+    lacks = ["occasion", "interests", "photo"]; await write("wamid.gift1", "Gift", "a box please");
+    assert.equal(await until("questions", () => said(1)), "Thank you for your message! Could you tell us the occasion and the interests of the person? Please send us the photo.");
+    lacks = ["interests", "photo"]; kind = { intent: "other", sure: 0.3, care: 0.1 }; await write("wamid.gift2", "Gift", "wife's birthday"); assert.equal(await until("the rest", () => said(2)), "Thank you! Could you tell us the interests of the person? Please send us the photo.");
+    lacks = ["photo"]; await write("wamid.gift3", "Gift", "cute things"); assert.equal(await until("only the photo", () => said(3)), "Thank you! Please send us the photo.");
+    await write("wamid.gift4", "Gift", "", { type: "image", text: undefined, image: { id: "photo" } }); assert.match(await until("the quote", () => said(4)), /Total: ₹/);
+    lacks = []; const item = (await call("/api/shop")).data.items.find((i) => i.name === "Aaa box"); assert.equal((await call("/api/shop/items", "DELETE", { id: item.id })).status, 200); [order, match, kind, answer] = was;
+  },
+  async "a customer who changes the order instead of answering is understood, and nothing already said is lost"() {
+    await setMode("auto"); const was = [order, match, kind, answer];
+    assert.equal((await call("/api/shop/items", "POST", { items: [{ name: "Aab box", price: 500, cost: 200, needs: "interests of the person" }] })).status, 200);
+    order = { product: "Aab box", quantity: 1, details: "for wife's birthday", due: day(20), address: "Rajkot", language: "en-IN" }; match = { items: [{ id: 1, quantity: 1 }], other: [], still_needed: ["interests of the person"] }; kind = { intent: "details", sure: 0.95, care: 0.1 }; answer = null; lacks = ["interests"];
+    const look = async () => thread((await until("chat", () => chat("Mover"))).id), said = async (n) => { const x = await look(); return x.messages.filter((m) => m.direction === "out").length === n && x; };
+    await write("wamid.move1", "Mover", "a box for my wife's birthday"); await until("the question", () => said(1));
+    // Not an answer, and Prism isn't sure what it is. The order still moves on and the question stays open.
+    order = { ...order, quantity: 3, details: null, due: day(25) }; match = { ...match, items: [{ id: 1, quantity: 3 }] }; kind = { intent: "other", sure: 0.3, care: 0.1 };
+    await write("wamid.move2", "Mover", "make it 3, five days later"); let x = await until("the question again", () => said(2));
+    assert.equal(x.messages.at(-1).body, "Thank you! Could you tell us the interests of the person?"); assert.equal(x.order.quantity, 3); assert.equal(x.order.due, day(25)); assert.equal(x.order.details, "for wife's birthday");
+    order = { product: null, quantity: null, details: null, due: null, address: null, is_order: false }; match = { items: [], other: [], still_needed: [] }; kind = { intent: "cancel", sure: 0.95, care: 0.3 };
+    await write("wamid.move3", "Mover", "leave it, cancel please"); x = await until("the owner", async () => { const t = await look(); return /cancel/.test(t.draft?.reason ?? "") && t; });
+    assert.equal(x.order.quantity, 3); assert.equal(x.order.product, "Aab box"); assert.equal(x.order.details, "for wife's birthday");
+    lacks = []; const item = (await call("/api/shop")).data.items.find((i) => i.name === "Aab box"); assert.equal((await call("/api/shop/items", "DELETE", { id: item.id })).status, 200); [order, match, kind, answer] = was;
   },
   async "a price list photo becomes items to check, and speech becomes text"() {
     const put = (path, type, body, headers = {}) => fetch(URL_ + path, { method: "POST", headers: { cookie, origin: URL_, "content-type": type, ...headers }, body }), png = Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG...")]);

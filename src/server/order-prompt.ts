@@ -19,7 +19,7 @@ Answer with only a JSON object with these keys:
   "is_order": true if the customer asks to buy, price or change something, otherwise false,
   "product": what they want in a few words, with any weight or volume but no count of pieces, such as "2 kg chocolate cake" or "cricket T-shirts",
   "quantity": whole number of pieces. A weight is not a count: "2 kg cake" is 1. A bouquet, set or pack counts as 1,
-  "details": one short text with every other requirement: size split, colours, flavour, fabric, artwork, extras, and any name or words to print exactly as spelled. Not the date, budget or address,
+  "details": one short text with every other requirement: size split, colours, flavour, fabric, artwork, extras, the occasion, who it is for and what they like, and any name or words to print exactly as spelled. Not the date, budget or address,
   "due": the date they need it by, as "yyyy-mm-dd",
   "budget": the most they said they will pay, as a whole number of rupees,
   "address": delivery address or place, in English letters,
@@ -222,6 +222,38 @@ export function customerSaid(n: number, customer: string, shop: string) {
   const has = (s: string) => new Set<string>(westernDigits(s).match(/\d+/g) ?? []).has(String(n));
   return has(customer) || !has(shop);
 }
+
+/* ---------- what the customer still has to send ---------- */
+
+/** What the shop needs for these items, such as "logo file" or "occasion", once each. */
+export const asksFor = (picked: { at: number }[], items: Sellable[]) => [...new Set(picked.flatMap(({ at }) => (items[at].needs ?? "").split(",").map((s) => s.trim()).filter(Boolean)))];
+export const isFile = (need: string) => /\b(photos?|pictures?|images?|logos?|files?|pdfs?|artwork)\b/i.test(need) && !/\b(names?|text|words?|message|colou?rs?)\b/i.test(need);
+/** Files that really arrived, shared out over what was asked for, in order. "12 photos" takes twelve. */
+export function filesGiven(chat: string, asks: string[]): Set<string> {
+  let left = (chat.match(/^\[[^\]]*\] Customer: (Photo|Document|Video)(:|$)/gm) ?? []).length;
+  const got = new Set<string>();
+  for (const a of asks.filter(isFile)) {
+    const n = Math.max(1, Number(/\d+/.exec(westernDigits(a))?.[0] ?? 1));
+    if (left >= n) { got.add(a); left -= n; }
+  }
+  return got;
+}
+/** Asks about each one on its own. Reading the whole order in one go sometimes misses an answer, and then the customer is asked again. */
+export const givenRequest = (chat: string, asks: string[]) => ({
+  model: "sarvam-prism",
+  state: chat.slice(-6000),
+  questions: { ...Object.fromEntries(asks.map((need, i) => [`need_${i}`, { type: "noul", instructions: `The shop needs this from the customer: ${need}. Has the customer given it in the chat?`, criteria: {
+    true: "Yes. Any answer counts, even a short or informal one, or saying there is none",
+    false: "No. They haven't said it, will send it later, or only asked something else",
+  } }])), any: { type: "noul", instructions: "The shop asked the customer to tell it something. Does the customer leave that choice to the shop?", criteria: {
+    true: "Yes, such as 'surprise me', 'anything is fine', 'you decide', 'kuch bhi chalega' or 'no idea, up to you'",
+    false: "No. They answered, asked something, will answer later, or wrote about something else",
+  } } },
+});
+/** What is still missing, from the answers above. A clear answer counts. In between, the reading of the whole order decides. "Surprise me" settles everything but files. */
+export const stillOpen = (asks: string[], a: Record<string, { noul?: number }> | undefined, missed: string[]) =>
+  asks.filter((n, i) => !((a?.any?.noul ?? 0) >= 0.8 && !isFile(n)) && !isGiven(a?.[`need_${i}`]?.noul, missed.includes(n)));
+export const isGiven = (sure: number | undefined, missed: boolean) => (typeof sure !== "number" ? !missed : sure >= 0.7 || (sure > 0.3 && !missed));
 
 /* ---------- answering questions ---------- */
 

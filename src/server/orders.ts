@@ -125,6 +125,11 @@ export async function saveReading(business: string, conversation: string, found:
   const all = await openOrders(business, conversation), before = all.find(isEnquiry);
   // A second order goes to the same place unless they say otherwise. The quote shows the address, so they can correct it.
   const r = { ...found, address: found.address ?? all.find((o) => !isEnquiry(o) && o.address)?.address ?? null };
+  if (before) {
+    // A reading sometimes leaves out what they said earlier. "Cancel it" must not empty the order either: the owner still needs to see it.
+    r.details ??= before.details;
+    if (!r.isOrder) for (const k of ["product", "quantity", "due", "budget", "address"] as const) Object.assign(r, { [k]: r[k] ?? before[k] });
+  }
   let changed = false;
   if (!before && r.isOrder) {
     const number = await add(business, conversation, r, { upto: r.upto, since, edited: 0 });
