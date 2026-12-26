@@ -1,10 +1,14 @@
 # Docket
 
-**From chat to checkout. AI order management for shops that sell in chats and DMs.**
+## Selling in DMs? Try Docket.
 
-Many small businesses in India take orders in messages, not on a checkout page. The quantity is in one message, the date in another, the address in a voice note. Someone has to read it all, work out the price, remember who paid and get it out on time.
+**It takes the order, sends the price, tracks the payment and remembers the date. You just pack.**
 
-Docket does that work with them. It reads the chat, fills in the order, asks for what's missing, sends a price from the shop's own list, and follows the order until it's delivered. The customer keeps chatting as they always have, in their own language.
+AI-first order management for small businesses whose shop is a chat.
+
+A customer writes "bhaiya 20 mug chahiye". The date comes three messages later, the address in a voice note, and the price is in the owner's head. That is how many small businesses in India sell, and the chat is the only place the order exists.
+
+Docket manages it. It reads the chat, fills in the order, asks for what's missing, prices it from the shop's own list, replies in the customer's language and follows it until it's delivered. The customer changes nothing. The owner decides how much Docket does alone.
 
 > **Customer:** "bhaiya 20 mug chahiye, 10 January tak"
 >
@@ -119,6 +123,20 @@ Think of someone who sells printed T-shirts, cakes, gifts or decorations. They r
 | ![The voice screen, answering which payments are pending with links to both customers](docs/talk.jpg) | ![Three things to do first, one with a payment message ready to send](docs/catch-up.jpg) |
 
 The shop and customers in these pictures are samples.
+
+## Tested against a chatbot
+
+We gave Docket and two chatbots the same 50 chats, in seven languages. Both chatbots use Sarvam 105B and know the same shop facts.
+
+| | Plain chatbot | Chatbot told Docket's rules | Docket |
+| --- | --- | --- | --- |
+| Good last replies | 41 of 50 | 50 of 50 | 50 of 50 |
+| "I've paid": doesn't say the money arrived | 6 of 8 | 8 of 8 | 8 of 8 |
+| Asked something the shop never said: doesn't make it up | 5 of 12 | 12 of 12 | 12 of 12 |
+
+Without rules, the chatbot invented a mug size, a GST policy and a returns policy. With clear rules, it was as safe as Docket. What Docket adds is everything around the reply: a saved order, limits checked in code, and an owner who really gets asked.
+
+Docket also did worse in one way. In 31 of the 50 chats it left the last message for the owner, so the customer waited. The chats are our own, run once and not marked independently. [Every reply, and how we tested](docs/comparison.md).
 
 ## What it does
 
@@ -252,7 +270,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 61 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 64 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

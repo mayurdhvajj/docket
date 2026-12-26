@@ -7,12 +7,12 @@ const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Docket · From chat to checkout",
+  title: "Docket · Selling in DMs? Try Docket.",
   description:
-    "AI order management for shops that sell in chats and DMs. Docket reads your customers' WhatsApp messages, fills in the order, works out the price from your own list and keeps track of it until it's delivered.",
+    "It takes the order, sends the price, tracks the payment and remembers the date. You just pack. AI-first order management for WhatsApp chats and your own website.",
   openGraph: {
-    title: "From chat to checkout. AI order management for shops that sell in chats and DMs.",
-    description: "Docket turns WhatsApp chats into orders for small shops. Instagram is coming soon.",
+    title: "Selling in DMs? Try Docket. You just pack.",
+    description: "It takes the order, sends the price, tracks the payment and remembers the date. Works with WhatsApp and your website. Instagram is coming soon.",
   },
 };
 

@@ -49,7 +49,7 @@ export function Nav() {
               <Languages size={17} aria-hidden /><span className="max-sm:hidden">{LANGS[tr.lang]}</span>
             </Select>
           )}
-          <SiteLink href="/waitlist" className={cx(btn.base, btn.primary, "h-11 px-4 text-[15px] max-[359px]:hidden sm:px-5")}>{tr("Join waitlist")}</SiteLink>
+          <SiteLink href="/waitlist" className={cx(btn.base, btn.primary, "h-11 px-4 text-[15px] max-[389px]:px-2.5 max-[389px]:text-[14px] max-[359px]:hidden sm:px-5")}>{tr("Join waitlist")}</SiteLink>
           <button
             className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface lg:hidden"
             onClick={() => setOpen((o) => !o)}

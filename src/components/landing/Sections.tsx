@@ -303,7 +303,7 @@ export function Footer() {
       <div className={cx(wrap, "grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]")}>
         <div className="col-span-2 lg:col-span-1">
           <Logo size={24} />
-          <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-3">{tr("From chat to checkout. The smarter way to manage orders.")}</p>
+          <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-3">{tr("AI-first order management for DMs.")}</p>
         </div>
         {cols.map((c) => (
           <nav key={c.title} aria-label={c.title}>

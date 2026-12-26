@@ -72,11 +72,12 @@ export function Hero() {
     <section className="pb-10 pt-14 sm:pt-20">
       <div className={wrap}>
         <div className="mx-auto max-w-5xl text-center">
-          <h1 className="font-display text-[clamp(36px,5.6vw,64px)] font-medium leading-[1.02] tracking-[-0.04em] text-balance">
-            <span className="block text-balance">{tr("From chat to checkout.")}</span>{" "}
-            <span className="block text-balance">{tr("AI order management for shops that sell in chats and DMs.")}</span>
+          <h1 className={cx("font-display font-semibold", tr.lang === "en" ? "text-[clamp(44px,9vw,108px)] leading-[1] tracking-[-0.045em]" : "text-[clamp(36px,7vw,84px)] leading-[1.2] tracking-[-0.02em]")}>
+            <span className="block text-balance">{tr("Selling in DMs?")}</span>{" "}
+            <span className="block text-balance text-accent">{tr("Try Docket.")}</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-[18px] leading-relaxed text-ink-2 text-pretty sm:text-[19px]">{tr("Your customers message you as they do now. Docket reads the chat or voice note, fills in the order, works out the price from your list and keeps track of it until it's delivered.")}</p>
+          <p className="mx-auto mt-7 max-w-2xl text-[20px] leading-snug text-ink-2 text-balance sm:text-[24px]">{rich(tr("It takes the order, sends the price, tracks the payment and remembers the date. <b>You just pack.</b>"), { b: (t) => <b className="inline-block font-semibold text-ink">{t}</b> })}</p>
+          <p className="mt-4 text-[16px] text-ink-3">{tr("AI-first order management. You decide how much it does alone.")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <SiteLink href="/demo" className={cx(btn.base, btn.primary, btn.lg)}>{tr("Try the live demo")}</SiteLink>
             <SiteLink href="/waitlist" className={cx(btn.base, btn.ghost, btn.lg)}>{tr("Join the pilot")}</SiteLink>
