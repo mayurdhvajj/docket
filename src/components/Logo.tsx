@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import { useTr } from "./app/Frame";
+import { SiteLink } from "./landing/SiteLink";
 
 /**
  * Docket mark: a "D" torn off a docket pad, perforations down its straight edge.
@@ -13,10 +16,11 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
 }
 
 export function Logo({ href = "/", size = 28, className = "" }: { href?: string; size?: number; className?: string }) {
+  const tr = useTr();
   return (
-    <Link href={href} className={`inline-flex min-h-11 items-center gap-2 ${className}`} aria-label="Docket home">
+    <SiteLink href={href} className={`inline-flex min-h-11 items-center gap-2 ${className}`} aria-label={tr("Docket home")}>
       <LogoMark size={size} />
       <span className="font-display text-[23px] font-semibold leading-none tracking-[-0.04em]">docket</span>
-    </Link>
+    </SiteLink>
   );
 }

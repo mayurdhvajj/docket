@@ -4,11 +4,13 @@ import { useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { leaveTo } from "@/lib/leave";
+import { keepLang, useTr } from "@/components/app/Frame";
 
 export type Field = { name: string; label: string; type?: string; hint?: string; autoComplete?: string };
 
 /** The login and setup forms: posts the fields as JSON, then opens the inbox. */
 export function AccountForm({ action, fields, submit }: { action: string; fields: Field[]; submit: string }) {
+  const tr = useTr();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -19,10 +21,10 @@ export function AccountForm({ action, fields, submit }: { action: string; fields
     setError("");
     try {
       const res = await fetch(action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))) });
-      if (res.ok) return leaveTo("/dashboard");
-      setError((await res.json().catch(() => null))?.error ?? "Something went wrong. Please try again.");
+      if (res.ok) { if (tr.lang !== "en") keepLang(tr.lang); return leaveTo("/dashboard"); }
+      setError(tr((await res.json().catch(() => null))?.error ?? "Something went wrong. Please try again."));
     } catch {
-      setError("Couldn't reach Docket. Check your connection and try again.");
+      setError(tr("Couldn't reach Docket. Check your connection and try again."));
     }
     setBusy(false);
   }
@@ -41,7 +43,7 @@ export function AccountForm({ action, fields, submit }: { action: string; fields
         </div>
       ))}
       <p role="alert" className={cx("text-[15px] text-bad", !error && "hidden")}>{error}</p>
-      <button disabled={busy} className={cx(btn.base, btn.primary, btn.lg, "w-full disabled:opacity-60")}>{busy ? <Working>One moment…</Working> : submit}</button>
+      <button disabled={busy} className={cx(btn.base, btn.primary, btn.lg, "w-full disabled:opacity-60")}>{busy ? <Working>{tr("One moment…")}</Working> : submit}</button>
     </form>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { leaveTo } from "./leave";
+import { when, type Lang } from "./tr";
 
 const POLL_MS = 4000;
 
@@ -38,4 +39,4 @@ export function usePoll(run: () => Promise<void>, every = POLL_MS) {
   }, [run, every]);
 }
 
-export const dueDay = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+export const dueDay = (d: string, lang: Lang = "en") => when(new Date(d + "T00:00:00"), lang, { day: "numeric", month: "short" });

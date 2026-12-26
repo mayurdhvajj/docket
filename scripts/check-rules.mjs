@@ -1,6 +1,8 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
-import { answered, apart, asksPrice, isSure, settled, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { answered, apart, asksPrice, isSure, settled, checks, decide, DEFAULT_RULES, INTENTS, lowest, MODES, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { STAGE_LABEL } from "../src/lib/orders.ts";
 import { GUIDE, ORDER_STEPS, guideStep } from "../src/lib/guide.ts";
 import { adds, agreedSplit, careOf, customerSaid, filesGiven, isGiven, reallyAsked, speakable, stillOpen, supported } from "../src/server/order-prompt.ts";
 
@@ -9,6 +11,47 @@ const shirt = { item: "s", name: "T-shirt", quantity: 28, price: 180, cost: 110,
 const base = { mode: "auto", intent: "details", sure: 0.95, care: 0.1, secret: false, photo: false, first: false, stage: "new", missing: [], lines: [shirt], unpriced: [], budget: null, due: "2027-01-05", today: "2026-12-25", sent: null, rules };
 const run = (x) => decide({ ...base, ...x });
 const sent = { lines: [shirt], total: 5140, discount: 0, due: "2027-01-05", expired: false };
+
+// the app and the website in ten Indian languages: every phrase in the code has its words, and numbers, bold words and links land in the right place
+{
+  const { LANGS, translator, when } = await import("../src/lib/tr.ts"), from = (l, set = "") => JSON.parse(readFileSync(new URL(`../src/lib/words/${set}${l}.json`, import.meta.url), "utf8"));
+  const BLOCK = { hi: 0x900, mr: 0x900, bn: 0x980, pa: 0xa00, gu: 0xa80, or: 0xb00, ta: 0xb80, te: 0xc00, kn: 0xc80, ml: 0xd00 }, spots = (s) => [...new Set(s.match(/\{\d\}/g))].sort().join(), tags = (s) => (s.match(/<\/?\w>/g) ?? []).sort().join(), numbers = (s) => (s.replace(/\{\d\}/g, "").match(/\d+/g) ?? []).sort().join();
+  assert.deepEqual(Object.keys(BLOCK).sort(), Object.keys(LANGS).filter((l) => l !== "en").sort());
+  for (const set of ["", "web/", "pages/"]) for (const l in BLOCK) {
+    const hi = from("hi", set), words = from(l, set);
+    assert.deepEqual(Object.keys(hi).filter((e) => !words[e]?.trim()), [], l); assert.equal(Object.keys(words).length, Object.keys(hi).length, l);
+    for (const [en, said] of Object.entries(words)) {
+      const n = (en.match(/\{[nxt]\}/g) ?? []).length;
+      assert.equal(spots(said), spots(hi[en]), `${l}: ${en}`); assert.equal(tags(said), tags(en), `${l}, a link or bold word: ${en}`); if (set) assert.equal(numbers(said), numbers(hi[en]), `${l}, a number: ${en}`); assert((said.match(/\{(\d)\}/g) ?? []).every((x) => +x[1] >= 1 && +x[1] <= n), `${l}: ${en}`);
+      assert([...said].every((c) => { const u = c.charCodeAt(0); return u < 0x900 || u > 0xd7f || u === 0x964 || u === 0x965 || (u >= BLOCK[l] && u < BLOCK[l] + 0x80); }), `${l}, the wrong script: ${en}`);
+      assert(!/[|*]/.test(said) && (!said.includes("=") || en.includes("=")), `${l}: ${en}`); assert([...said].every((c) => c < "\u0900" || !/\p{Nd}/u.test(c)), `${l}, digits stay 0 to 9: ${en}`);
+      for (const name of ["Docket", "WhatsApp"]) assert(!en.includes(name) || said.includes(name) || en === "Talk to Docket instead", `${l}, ${name} left out: ${en}`);
+    }
+  }
+  for (const l in BLOCK) assert(!/[a-z]|M12/i.test(when(new Date("2026-12-26T06:00:00Z"), l, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })), l);
+  const { covered, translate: hindi } = translator(from("hi")), { translate: gujarati } = translator(from("gu"));
+  const gaps = [], web = translator(from("hi", "web/")), all = translator({ ...from("hi"), ...from("hi", "web/"), ...from("hi", "pages/") }), site = new Set(["StartDemo.tsx", "AccountForm.tsx"]);
+  const files = [["app", ""], ["landing", ""], ["dashboard", ""], ...["contact", "demo", "login"].map((p) => [`../app/${p}`, "page.tsx"])].flatMap(([d, only]) => readdirSync(new URL(`../src/components/${d}/`, import.meta.url)).filter((f) => f.endsWith(".tsx") && (!only || f === only)).map((f) => [d, f]));
+  for (const [d, f] of files) {
+    const code = readFileSync(new URL(`../src/components/${d}/${f}`, import.meta.url), "utf8");
+    // what runs in the browser on the website only has the website's words. Pages made on the server have them all
+    const has = d === "app" && !site.has(f) ? covered : code.startsWith('"use client"') ? web.covered : all.covered;
+    for (const m of code.matchAll(/\btr\((?:"((?:[^"\\]|\\.)*)"|`((?:[^`$]|\$\{[^{}]*\})*)`)\)/g)) {
+      const said = m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2].replace(/\$\{plural\([^,]+, "([^"]+)"(?:, "([^"]+)")?\)\}/g, (_, one, many) => `7 ${many ?? one + "s"}`).replace(/\$\{[^}]*\? "[^"]*" : "([^"]*)"\}/g, "$1").replace(/\$\{[^}]*\}/g, "7");
+      if (!/[a-z]{2}/i.test(said) || said === "" || ["name@bank", "UPI ID"].includes(said)) continue;
+      if (!has(said.replace(/^[\s,]+|[\s,]+$/g, ""))) gaps.push(`${f}: ${said}`);
+    }
+  }
+  assert.deepEqual(gaps, []);
+  for (const g of GUIDE) assert(all.covered(g.see), g.see);
+  for (const s of [...GUIDE.flatMap((g) => [g.do, g.hint]), ...Object.values(STAGE_LABEL), ...Object.values(MODES).flatMap((m) => [m.name, m.short, m.what]),
+    "1 order is at risk of missing the delivery date: Neha.", "4 orders are at risk of missing the delivery date: Neha, Ravi, Asha and 1 more.", "2 quotes worth ₹13,900 are waiting for an answer.", "I've written 1 reply for you to check.", "Start with these 3. 2 more things can wait.", "Start with this.",
+    "The margin is 12.5%, below your 25% floor", "Asked you: Says they've paid. Check your account first", "Moved order #1001 to quote sent", "Needs delivery date +1", "42% paid", "3 of 4 tasks done"]) assert(covered(s), s);
+  assert.equal(hindi("This quote is ₹13,900, above your ₹10,000 limit"), "यह कोटेशन ₹13,900 का है, आपकी ₹10,000 की हद से ऊपर");
+  assert.equal(gujarati("Still to ask: delivery date, address"), "હજી પૂછવાનું છે: ડિલિવરીની તારીખ, સરનામું");
+  assert.equal(hindi("Asked you: Is unhappy about something"), "आपसे पूछा: किसी बात से नाराज़ हैं");
+  assert.equal(gujarati(", order #1001"), ", ઓર્ડર #1001"); assert.equal(hindi("20 × mugs for Neha"), "20 × mugs for Neha");
+}
 
 // the demo's guided path follows the order, whatever the visitor writes
 const at = (status, discount = 0, what = "", done = []) => guideStep({ order: status && { status }, quote: { discount }, history: what ? [{ who: "docket", what }] : [] }, done);

@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import type { ComponentType } from "react";
+import * as home from "@/app/page";
+import * as contact from "@/app/contact/page";
+import * as demo from "@/app/demo/page";
+import * as faq from "@/app/faq/page";
+import * as features from "@/app/features/page";
+import * as how from "@/app/how-it-works/page";
+import * as login from "@/app/login/page";
+import * as pricing from "@/app/pricing/page";
+import * as product from "@/app/product/page";
+import * as tryIt from "@/app/try/page";
+import * as waitlist from "@/app/waitlist/page";
+import { SiteFrame } from "@/components/app/Frame";
+import { LANGS, sitePath, type Lang, type SitePage } from "@/lib/tr";
+import { setSiteLang, siteWords } from "@/server/site";
+
+// The website in the ten other languages: /hi, /gu/pricing and so on. Each is the English page, with its words changed.
+const PAGES: Record<SitePage, { default: ComponentType; metadata?: Metadata }> = { "": home, product, "how-it-works": how, features, demo, pricing, faq, try: tryIt, contact, waitlist, login };
+type Props = { params: Promise<{ lang: string; page?: string[] }> };
+
+async function find(params: Props["params"]) {
+  const { lang, page = [] } = await params, name = page.join("/");
+  if (lang === "en" || !Object.hasOwn(LANGS, lang) || !Object.hasOwn(PAGES, name)) notFound();
+  return { lang: lang as Lang, name: name as SitePage };
+}
+
+export const generateStaticParams = () => Object.keys(LANGS).filter((l) => l !== "en").flatMap((lang) => Object.keys(PAGES).map((p) => ({ lang, page: p ? [p] : [] })));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, name } = await find(params), tr = await siteWords(lang), m = PAGES[name].metadata;
+  const title = `${tr(String(m?.title ?? "From chat to checkout.").replace(" · Docket", ""))} · Docket`;
+  const description = tr(m?.description ?? "Docket helps small shops that take custom orders on WhatsApp and Instagram. It reads your customer's messages, works out the price and keeps track of the order until it's delivered.");
+  return { ...m, title, description, openGraph: { title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, `/${name}`) } };
+}
+
+export default async function Page({ params }: Props) {
+  const { lang, name } = await find(params), Body = PAGES[name].default;
+  await setSiteLang(lang);
+  return <SiteFrame lang={lang}><Body /></SiteFrame>;
+}

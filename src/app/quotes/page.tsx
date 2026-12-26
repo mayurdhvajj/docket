@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Frame } from "@/components/app/Frame";
+import { QuotesSkeleton } from "@/components/app/Skeleton";
 import { Quotes } from "@/components/app/Quotes";
 import { currentUser } from "@/server/auth";
 import { indiaDay } from "@/server/day";
@@ -18,5 +19,5 @@ async function Screen() {
   return <Frame info={info}><Quotes business={user.business} initial={initial} rules={rules} today={indiaDay(new Date())} /></Frame>;
 }
 export default function Page() {
-  return <Suspense fallback={<p className="p-6 text-ink-3">Loading your quotes…</p>}><Screen /></Suspense>;
+  return <Suspense fallback={<QuotesSkeleton />}><Screen /></Suspense>;
 }

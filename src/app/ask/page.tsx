@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Ask } from "@/components/app/Ask";
 import { Frame } from "@/components/app/Frame";
+import { AskSkeleton } from "@/components/app/Skeleton";
 import { currentUser } from "@/server/auth";
 import { getFrame } from "@/server/frame";
 import { aiOn } from "@/server/desk";
@@ -13,8 +14,9 @@ export const metadata: Metadata = { title: "Ask Docket", robots: { index: false 
 async function Screen() {
   const user = await currentUser();
   if (!user) redirect("/login");
-  return <Frame info={await getFrame(user)}><Ask business={user.business} on={await aiOn(user.business_id)} talk={canTalk()} /></Frame>;
+  const [info, on] = await Promise.all([getFrame(user), aiOn(user.business_id)]);
+  return <Frame info={info}><Ask business={user.business} on={on} talk={canTalk()} /></Frame>;
 }
 export default function Page() {
-  return <Suspense fallback={<p className="p-6 text-ink-3">Loading…</p>}><Screen /></Suspense>;
+  return <Suspense fallback={<AskSkeleton />}><Screen /></Suspense>;
 }

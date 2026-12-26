@@ -6,6 +6,7 @@ import "server-only";
 import { inr } from "@/lib/format";
 import { addDays } from "@/lib/desk";
 import { isClosed, missing, summary, type OrderCard } from "@/lib/orders";
+import type { Lang } from "@/lib/tr";
 import { ago, nameless, needsOwner, recentChats, safeWords, type Chat } from "./brief";
 import { giveJob, type AgentSpec } from "./cowork";
 import { indiaDay } from "./day";
@@ -68,8 +69,8 @@ Kinds, most urgent first:
 2. Pick the three that matter most today. Follow the order above. Move something up only if the chat gives a clear reason, like a customer who is upset, a date that is close, or a lot of money. Never pick two things for a customer when others are waiting.
 
 For each one write, most urgent first:
-- "title": what the owner should do, 2 to 6 words, starting with a verb. In English.
-- "why": one short, plain sentence on why it can't wait. In English. Use only what the facts and the chat say. Don't call a payment late or overdue.
+- "title": what the owner should do, 2 to 6 words, a clear instruction. In the language the owner reads.
+- "why": one short, plain sentence on why it can't wait. In the language the owner reads, with digits 0 to 9. Use only what the facts and the chat say. Don't call a payment late or overdue.
 - "reply": what THE SHOP now writes to the customer on WhatsApp. Only for payment, follow_up and details. For every other kind it is an empty string. Write a new message in the shop's voice, one to three warm, short sentences that ask for the one thing we need. Never repeat or quote the customer's message. Use the language of the customer's own messages, and the same letters: English gets English, Hindi in English letters gets Hindi in English letters.
 
 Examples of a reply, in English. Say the same kind of thing in the customer's own language:
@@ -99,6 +100,9 @@ async function readChat(business: string, chat: string) {
 
 const figures = (s: string) => (westernDigits(s).match(/\d[\d,.]*\d|\d/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.$/, ""));
 const PROMISES = /discount|refund|\bfree\b|\boff\b|offer|guarantee|https?:|www\.|[[\]{}<>]/i;
+/** Whether the message only uses scripts the customer has used, so an owner who reads Marathi never sends Marathi to someone who wrote in English. */
+const scripts = (s: string) => new Set([...s].map((c) => c.charCodeAt(0)).filter((u) => u >= 0x900 && u <= 0xd7f && u !== 0x964 && u !== 0x965).map((u) => (u - 0x900) >> 7));
+const sameLetters = (message: string, theirs: string[]) => { const used = scripts(theirs.join(" ")); return [...scripts(message)].every((x) => used.has(x)); };
 /** The agent's step, or null for anything it may not say. Every number must come from the facts. */
 export function checked(raw: unknown, items: Item[], used: Set<string>): Step | null {
   const s = raw as { ref?: unknown; title?: unknown; why?: unknown; reply?: unknown } | null, it = items.find((x) => x.ref === s?.ref);
@@ -109,17 +113,22 @@ export function checked(raw: unknown, items: Item[], used: Set<string>): Step | 
   used.add(it.ref);
   // Now and then a model hands back what the customer wrote.
   const theirs = it.chatWords.some((w) => w.length > 12 && (w.includes(message) || message.includes(w)));
-  const mine = it.own.message ? (message && !theirs && true_(message) && !PROMISES.test(message) ? message : it.own.message) : "";
+  const mine = it.own.message ? (message && !theirs && sameLetters(message, it.chatWords) && true_(message) && !PROMISES.test(message) ? message : it.own.message) : "";
   return { chat: it.chat, who: it.who, number: it.number, open: it.open, title: title && true_(title) ? title : it.own.title, why: why && true_(why) ? why : it.fact, message: mine };
 }
 
-export async function catchUp(business: string, until: number): Promise<CatchUp> {
+const everyday = (name: string, letters: string, like: string) => `simple, everyday ${name}, all in ${letters} letters (${like})`;
+const READS: Record<Lang, string> = {
+  en: "English", hi: everyday("Hindi", "Devanagari", "ग्राहक, ऑर्डर, दाम, कोटेशन"), bn: everyday("Bengali", "Bengali", "কাস্টমার, অর্ডার, দাম, কোটেশন"), mr: everyday("Marathi", "Devanagari", "ग्राहक, ऑर्डर, भाव, कोटेशन"), te: everyday("Telugu", "Telugu", "కస్టమర్, ఆర్డర్, ధర, కొటేషన్"), ta: everyday("Tamil", "Tamil", "வாடிக்கையாளர், ஆர்டர், விலை, கொட்டேஷன்"),
+  gu: everyday("Gujarati", "Gujarati", "ગ્રાહક, ઓર્ડર, ભાવ, કોટેશન"), kn: everyday("Kannada", "Kannada", "ಗ್ರಾಹಕ, ಆರ್ಡರ್, ಬೆಲೆ, ಕೊಟೇಶನ್"), or: everyday("Odia", "Odia", "ଗ୍ରାହକ, ଅର୍ଡର, ଦାମ, କୋଟେସନ୍"), ml: everyday("Malayalam", "Malayalam", "കസ്റ്റമർ, ഓർഡർ, വില, ക്വട്ടേഷൻ"), pa: everyday("Punjabi", "Gurmukhi", "ਗਾਹਕ, ਆਰਡਰ, ਰੇਟ, ਕੋਟੇਸ਼ਨ"),
+};
+export async function catchUp(business: string, until: number, lang: Lang = "en"): Promise<CatchUp> {
   const items = await putOff(business), upi = (await getSettings(business)).rules.upi;
   if (!items.length) return { steps: [], left: 0, by: "docket" };
   const used = new Set<string>();
   let steps: Step[] = [], by: CatchUp["by"] = "agent";
   try {
-    const said = await giveJob(AGENT, `Today is ${indiaDay(new Date())}.\n\n${items.map((x) => `${x.ref} [${x.kind}] ${x.fact}`).join("\n")}`, async (a) => {
+    const said = await giveJob(AGENT, `Today is ${indiaDay(new Date())}. The owner reads ${READS[lang]}. That is only for title and why. Each reply is for a customer, in the language that customer writes.\n\n${items.map((x) => `${x.ref} [${x.kind}] ${x.fact}`).join("\n")}`, async (a) => {
       const it = items.find((x) => x.ref === a.arguments?.ref);
       if (a.name !== "read_chat" || !it) return { error: "There is no such ref" };
       const { theirs, chat } = await readChat(business, it.chat);

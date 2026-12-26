@@ -1,4 +1,9 @@
+"use client";
+
+import { useTr } from "./app/Frame";
+
 export function ChannelBadge({ ch, size = 16 }: { ch: "whatsapp" | "instagram" | "email" | "website"; size?: number }) {
+  const tr = useTr();
   const s = { width: size, height: size };
   if (ch === "whatsapp")
     return (
@@ -14,12 +19,12 @@ export function ChannelBadge({ ch, size = 16 }: { ch: "whatsapp" | "instagram" |
     );
   if (ch === "website")
     return (
-      <span style={s} className="grid place-items-center rounded-full bg-ink text-white" title="Website">
+      <span style={s} className="grid place-items-center rounded-full bg-ink text-white" title={tr("Website")}>
         <svg viewBox="0 0 24 24" width={size * 0.66} height={size * 0.66} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.4-4 9c-3-2.6-4-5.6-4-9s1-6.4 4-9Z" /></svg>
       </span>
     );
   return (
-    <span style={s} className="grid place-items-center rounded-full bg-[#3b6fe0] text-white" title="Email">
+    <span style={s} className="grid place-items-center rounded-full bg-[#3b6fe0] text-white" title={tr("Email")}>
       <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" aria-hidden><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" /><path d="m3 7 9 6 9-6" /></svg>
     </span>
   );

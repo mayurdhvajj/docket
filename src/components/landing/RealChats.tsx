@@ -1,6 +1,8 @@
 import { ArrowLeft, BadgeCheck, Camera, CheckCheck, Heart, Image as ImageIcon, Mic, MoreVertical, Paperclip, Phone, Play, Smile, Video } from "lucide-react";
 import { SectionHead, Soon } from "./ui";
 import { cx, wrap } from "./styles";
+import { rich } from "@/lib/rich";
+import { siteTr } from "@/server/site";
 
 /* ---------- shared phone frame ---------- */
 
@@ -189,30 +191,33 @@ function InstagramChat() {
 
 /* ---------- section ---------- */
 
+const bold = { b: (t: string) => <b className="text-ink">{t}</b> };
+
 export function RealChats() {
+  const tr = siteTr();
   return (
     <section className="overflow-hidden py-24 sm:py-28">
       <div className={wrap}>
         <SectionHead
           center
-          title="Your customers chat like they always do."
-          lede="They don't need a new app. They message you on WhatsApp in their own language. Docket works out the price and writes the reply. You tap send."
+          title={tr("Your customers chat like they always do.")}
+          lede={tr("They don't need a new app. They message you on WhatsApp in their own language. Docket works out the price and writes the reply. You tap send.")}
         />
         <div className="flex flex-col items-center justify-center gap-10 md:flex-row md:items-start md:gap-14 lg:gap-24">
           <div className="relative">
-            <Callout className="-left-52 top-36">Voice note, written out: <b className="text-ink">anniversary, ₹3,500, before the 20th</b></Callout>
-            <Callout className="-left-52 top-[330px]">Price from your own list. <b className="text-ok">Your profit: 36%</b>. You tapped send.</Callout>
+            <Callout className="-left-52 top-36">{rich(tr("Voice note, written out: <b>anniversary, ₹3,500, before the 20th</b>"), bold)}</Callout>
+            <Callout className="-left-52 top-[330px]">{rich(tr("Price from your own list. <b>Your profit: 36%</b>. You tapped send."), { b: (t) => <b className="text-ok">{t}</b> })}</Callout>
             <WhatsAppChat />
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> WhatsApp Business</p>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#25d366]" /> {tr("WhatsApp Business")}</p>
           </div>
           <div className="relative md:mt-16">
-            <Callout className="-right-52 top-40">Docket saw the <b className="text-ink">pink tote</b> in the reel and gave a price for 25</Callout>
-            <Callout className="-right-52 top-[340px]">Docket offered ₹320 because ₹300 is <b className="text-ink">below your minimum profit</b></Callout>
+            <Callout className="-right-52 top-40">{rich(tr("Docket saw the <b>pink tote</b> in the reel and gave a price for 25"), bold)}</Callout>
+            <Callout className="-right-52 top-[340px]">{rich(tr("Docket offered ₹320 because ₹300 is <b>below your minimum profit</b>"), bold)}</Callout>
             <InstagramChat />
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> Instagram DMs<Soon /></p>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> {tr("Instagram DMs")}<Soon /></p>
           </div>
         </div>
-        <p className="mt-10 text-center text-[12.5px] text-ink-3">Example chats based on real enquiries. Names and details are changed.</p>
+        <p className="mt-10 text-center text-[12.5px] text-ink-3">{tr("Example chats based on real enquiries. Names and details are changed.")}</p>
       </div>
     </section>
   );

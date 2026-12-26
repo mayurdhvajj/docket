@@ -26,6 +26,8 @@
 
   --shadow-card: 0 1px 0 rgb(22 20 15 / 0.04), 0 16px 40px -18px rgb(22 20 15 / 0.22);
 
+  --animate-bone: bone 1.6s ease-in-out infinite;
+  @keyframes bone { 50% { opacity: 0.5; } }
   --animate-rise: rise 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
   @keyframes rise {
     from { opacity: 0; transform: translateY(8px); }
@@ -54,6 +56,12 @@ button, summary, select, [role="button"], label:has(input:is([type="checkbox"], 
     radial-gradient(circle var(--bite) at 50% 0, #0000 97%, #000) 0 0 / 14px 51% repeat-x,
     radial-gradient(circle var(--bite) at 50% 100%, #0000 97%, #000) 0 100% / 14px 51% repeat-x;
 }
+
+/* Letters in Indian scripts join up, so tight spacing would break them, and their marks need more height. */
+[lang]:not(:lang(en)) :is(h1, h2, h3, b, p, span) { letter-spacing: normal; }
+[lang]:not(:lang(en)) :is(a, p, span) { overflow-wrap: break-word; }
+[lang]:not(:lang(en)) :is(h1, h2) { line-height: 1.24; } /* room for the marks above and below the letters */
+[lang]:not(:lang(en)) .truncate { line-height: 1.5; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }

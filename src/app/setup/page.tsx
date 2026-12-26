@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountForm } from "@/components/app/AccountForm";
+import { FormSkeleton } from "@/components/app/Skeleton";
 import { Logo } from "@/components/Logo";
 import { setupOpen } from "@/server/setup";
 
@@ -33,7 +34,7 @@ export default function Page() {
       <Logo />
       <h1 className="mt-10 font-display text-[34px] font-medium leading-tight tracking-[-0.03em]">Set up Docket</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-ink-2">Create your login and connect your WhatsApp number. This page works once, then closes.</p>
-      <Suspense fallback={<p className="mt-8 text-ink-3">Loading…</p>}><Form /></Suspense>
+      <Suspense fallback={<FormSkeleton fields={6} />}><Form /></Suspense>
     </main>
   );
 }

@@ -9,6 +9,7 @@ import { toWav, useRecorder } from "@/lib/media";
 import { LANGUAGES, type Language } from "@/lib/orders";
 import { SAMPLES } from "@/lib/voice";
 import { panel } from "./bits";
+import { useTr } from "@/components/app/Frame";
 
 type State = { demo: boolean; voice: string | null; saved: { id: string; name: string }[] };
 const field = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
@@ -17,6 +18,7 @@ const HEAR = Object.keys(SAMPLES) as (keyof typeof SAMPLES)[];
 
 /** The voice customers hear in voice replies: the shop's own, or Docket's. */
 export function OwnVoice({ ai }: { ai: boolean }) {
+  const tr = useTr();
   const [s, setS] = useState<State | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState("");
@@ -40,30 +42,31 @@ export function OwnVoice({ ai }: { ai: boolean }) {
 
   return (
     <section aria-labelledby="own-voice" className={cx(panel, "p-4 md:p-5")}>
-      <h2 id="own-voice" className="text-[17px] font-medium">Voice for voice notes</h2>
-      <p className="mt-0.5 text-[14px] text-ink-2">Customers can hear your own voice when Docket answers with a voice note. You record it once, and it speaks all 11 languages.</p>
-      {!s ? !error && <p className="mt-4 text-[14px] text-ink-3">Loading…</p> : s.demo ? (
-        <p className="mt-4 rounded-xl bg-bg-2 px-3.5 py-3 text-[14px] text-ink-2">Off in the demo, because anyone can open it. Here, Docket&apos;s standard voice answers.</p>
+      <h2 id="own-voice" className="text-[17px] font-medium">{tr("Voice for voice notes")}</h2>
+      <p className="mt-0.5 text-[14px] text-ink-2">{tr("Customers can hear your own voice when Docket answers with a voice note. You record it once, and it speaks all 11 languages.")}</p>
+      {!s ? !error && <p className="mt-4 text-[14px] text-ink-3">{tr("Loading…")}</p> : s.demo ? (
+        <p className="mt-4 rounded-xl bg-bg-2 px-3.5 py-3 text-[14px] text-ink-2">{tr("Off in the demo, because anyone can open it. Here, Docket's standard voice answers.")}</p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
-            <p className="text-[15px]"><span className="block text-[13px] text-ink-3">Speaking now</span><span className="font-medium">{s.voice ?? "Docket's standard voice"}</span></p>
+            <p className="text-[15px]"><span className="block text-[13px] text-ink-3">{tr("Speaking now")}</span><span className="font-medium">{s.voice ?? tr("Docket's standard voice")}</span></p>
             <div className="flex flex-wrap gap-2">
-              {s.voice && HEAR.map((l) => <button key={l} type="button" onClick={() => hear(l)} disabled={!!busy} className={cx(btn.base, btn.ghost, "h-11 px-4 text-[14px] disabled:opacity-50")}>{busy === l ? <Working>Speaking…</Working> : <><Play size={14} aria-hidden />{LANGUAGES[l]}</>}</button>)}
-              {!adding && <button type="button" onClick={() => { setAdding(true); setError(""); }} disabled={!!busy} className={cx(btn.base, s.voice ? btn.ghost : btn.primary, "h-11 px-4 text-[14px] disabled:opacity-50")}>{s.voice ? "Change" : "Add your voice"}</button>}
-              {s.voice && !adding && <button type="button" onClick={() => run("remove", async () => done(await api<State>("/api/shop/voice", "DELETE")))} disabled={!!busy} className="h-11 px-3 text-[14px] text-ink-3 hover:text-bad disabled:opacity-50">{busy === "remove" ? <Working>Removing…</Working> : "Remove"}</button>}
+              {s.voice && HEAR.map((l) => <button key={l} type="button" onClick={() => hear(l)} disabled={!!busy} className={cx(btn.base, btn.ghost, "h-11 px-4 text-[14px] disabled:opacity-50")}>{busy === l ? <Working>{tr("Speaking…")}</Working> : <><Play size={14} aria-hidden />{tr(LANGUAGES[l])}</>}</button>)}
+              {!adding && <button type="button" onClick={() => { setAdding(true); setError(""); }} disabled={!!busy} className={cx(btn.base, s.voice ? btn.ghost : btn.primary, "h-11 px-4 text-[14px] disabled:opacity-50")}>{s.voice ? tr("Change") : tr("Add your voice")}</button>}
+              {s.voice && !adding && <button type="button" onClick={() => run("remove", async () => done(await api<State>("/api/shop/voice", "DELETE")))} disabled={!!busy} className="h-11 px-3 text-[14px] text-ink-3 hover:text-bad disabled:opacity-50">{busy === "remove" ? <Working>{tr("Removing…")}</Working> : tr("Remove")}</button>}
             </div>
           </div>
-          {heard && <audio key={heard.url} src={heard.url} controls autoPlay aria-label={`Your voice in ${LANGUAGES[heard.language as Language]}`} className="mt-3 h-11 w-full max-w-md" />}
+          {heard && <audio key={heard.url} src={heard.url} controls autoPlay aria-label={tr(`Your voice in ${LANGUAGES[heard.language as Language]}`)} className="mt-3 h-11 w-full max-w-md" />}
           {adding && <Add ai={ai} saved={s.saved} onDone={done} onCancel={() => setAdding(false)} />}
         </>
       )}
-      {error && <p role="alert" className="mt-3 text-[14px] text-bad">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-[14px] text-bad">{tr(error)}</p>}
     </section>
   );
 }
 
 function Add({ ai, saved, onDone, onCancel }: { ai: boolean; saved: State["saved"]; onDone: (s: State) => void; onCancel: () => void }) {
+  const tr = useTr();
   const [from, setFrom] = useState(saved.length ? saved[0].id : "record");
   const [language, setLanguage] = useState<Language>("en-IN"), [name, setName] = useState(""), [agreed, setAgreed] = useState(false);
   const [clip, setClip] = useState<{ wav: Blob; url: string } | null>(null);
@@ -90,31 +93,31 @@ function Add({ ai, saved, onDone, onCancel }: { ai: boolean; saved: State["saved
   }
   return (
     <form onSubmit={save} className="mt-4 space-y-4 border-t border-line pt-4">
-      {saved.length > 0 && <label className="block max-w-md text-[14px] font-medium">Which voice?<select value={from} onChange={(e) => { setFrom(e.target.value); setAgreed(false); setError(""); }} className={field}>{saved.map((v) => <option key={v.id} value={v.id}>{v.name}, saved in your Sarvam account</option>)}<option value="record">Record a new one</option></select></label>}
+      {saved.length > 0 && <label className="block max-w-md text-[14px] font-medium">{tr("Which voice?")}<select value={from} onChange={(e) => { setFrom(e.target.value); setAgreed(false); setError(""); }} className={field}>{saved.map((v) => <option key={v.id} value={v.id}>{tr(`${v.name}, saved in your Sarvam account`)}</option>)}<option value="record">{tr("Record a new one")}</option></select></label>}
       {record && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-[14px] font-medium">Whose voice is it?<input value={name} required maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={field} /></label>
-            <label className="block text-[14px] font-medium">Language you&apos;ll speak<select value={language} onChange={(e) => { setLanguage(e.target.value as Language); setClip(null); }} className={field}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="block text-[14px] font-medium">{tr("Whose voice is it?")}<input value={name} required maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={tr("Your name")} className={field} /></label>
+            <label className="block text-[14px] font-medium">{tr("Language you'll speak")}<select value={language} onChange={(e) => { setLanguage(e.target.value as Language); setClip(null); }} className={field}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></label>
           </div>
           <div className="rounded-xl bg-bg-2 px-4 py-3.5">
-            <p className="text-[13px] text-ink-3">{read ? "Read this out, the way you talk to customers" : `Talk to a customer in ${LANGUAGES[language]} for 10 to 15 seconds: greet them, and say their order has started`}</p>
+            <p className="text-[13px] text-ink-3">{read ? tr("Read this out, the way you talk to customers") : tr(`Talk to a customer in ${LANGUAGES[language]} for 10 to 15 seconds: greet them, and say their order has started`)}</p>
             {read && <p lang={language} className="mt-1.5 text-[17px] leading-relaxed">{read}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => { if (!recording) setClip(null); void toggle(); }} disabled={busy || !ai} className={cx(btn.base, "h-11 px-4 text-[14px] disabled:opacity-50", recording ? "bg-bad text-white" : btn.ghost)}>{recording ? <><Square size={14} aria-hidden />Stop</> : <><Mic size={16} aria-hidden />{clip ? "Record again" : "Record"}</>}</button>
-            {recording && <p role="status" className="text-[14px] text-ink-2">Recording. It stops by itself after {MOST} seconds.</p>}
-            {clip && <audio src={clip.url} controls aria-label="Your recording" className="h-11 max-w-full" />}
+            <button type="button" onClick={() => { if (!recording) setClip(null); void toggle(); }} disabled={busy || !ai} className={cx(btn.base, "h-11 px-4 text-[14px] disabled:opacity-50", recording ? "bg-bad text-white" : btn.ghost)}>{recording ? <><Square size={14} aria-hidden />{tr("Stop")}</> : <><Mic size={16} aria-hidden />{clip ? tr("Record again") : tr("Record")}</>}</button>
+            {recording && <p role="status" className="text-[14px] text-ink-2">{tr(`Recording. It stops by itself after ${MOST} seconds.`)}</p>}
+            {clip && <audio src={clip.url} controls aria-label={tr("Your recording")} className="h-11 max-w-full" />}
           </div>
-          {!ai && <p className="text-[14px] text-ink-2">Turn on AI help above first.</p>}
+          {!ai && <p className="text-[14px] text-ink-2">{tr("Turn on AI help above first.")}</p>}
         </>
       )}
-      <label className="flex items-start gap-3 text-[14px]"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" /><span><span className="font-medium">This is my voice, or this person has agreed to it</span><span className="block text-[13px] leading-snug text-ink-3">Sarvam AI keeps a copy of the voice so it can speak your replies. {record ? "Removing it here deletes it there too." : "Removing it here only stops Docket from using it."}</span></span></label>
+      <label className="flex items-start gap-3 text-[14px]"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" /><span><span className="font-medium">{tr("This is my voice, or this person has agreed to it")}</span><span className="block text-[13px] leading-snug text-ink-3">{tr(`Sarvam AI keeps a copy of the voice so it can speak your replies. ${record ? "Removing it here deletes it there too." : "Removing it here only stops Docket from using it."}`)}</span></span></label>
       <div className="flex items-center gap-3">
-        <button disabled={busy || recording || !agreed || (record && (!clip || !name.trim()))} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>{record ? "Making your voice…" : "Saving…"}</Working> : "Use this voice"}</button>
-        <button type="button" onClick={onCancel} disabled={busy} className="h-11 px-3 text-[14px] text-ink-2 hover:text-ink">Cancel</button>
+        <button disabled={busy || recording || !agreed || (record && (!clip || !name.trim()))} className={cx(btn.base, btn.primary, btn.md, "disabled:opacity-50")}>{busy ? <Working>{record ? tr("Making your voice…") : tr("Saving…")}</Working> : tr("Use this voice")}</button>
+        <button type="button" onClick={onCancel} disabled={busy} className="h-11 px-3 text-[14px] text-ink-2 hover:text-ink">{tr("Cancel")}</button>
       </div>
-      {error && <p role="alert" className="text-[14px] text-bad">{error}</p>}
+      {error && <p role="alert" className="text-[14px] text-bad">{tr(error)}</p>}
     </form>
   );
 }

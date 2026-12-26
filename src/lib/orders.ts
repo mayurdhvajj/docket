@@ -1,6 +1,7 @@
 // Shapes shared by the orders screens and their API.
 
 import type { Draft, Mode, Quote } from "./desk";
+import type { Lang } from "./tr";
 
 export const STAGES = ["new", "quoted", "confirmed", "making", "ready", "delivered", "cancelled"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -52,7 +53,7 @@ export type Overview = {
   drafts: number;
 };
 /** Shown around every screen. */
-export type FrameInfo = { demo: boolean; mode: Mode; needs: number; quotes: number; replies: number; byDocket: number; /** The voice assistant is set up. */ talk: boolean };
+export type FrameInfo = { demo: boolean; mode: Mode; needs: number; quotes: number; replies: number; byDocket: number; /** The voice assistant is set up. */ talk: boolean; /** The language of the owner's screens, from a cookie. */ lang: Lang };
 export type QuoteCard = { order: OrderCard; quote: Quote | null; /** The message waiting to be sent with this quote. */ draft: Draft | null };
 
 /** Languages Sarvam can translate a reply into. */

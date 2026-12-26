@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { CustomerQuote } from "@/components/app/CustomerQuote";
+import { CustomerQuoteSkeleton } from "@/components/app/Skeleton";
 import { getSettings } from "@/server/desk";
 import { forCustomer, quoteByToken } from "@/server/quotes";
 
@@ -18,5 +19,5 @@ async function Screen({ params }: { params: Promise<{ token: string }> }) {
   return <CustomerQuote token={token} initial={forCustomer(q, (await getSettings(q.business_id)).rules)} />;
 }
 export default function Page({ params }: { params: Promise<{ token: string }> }) {
-  return <main className="min-h-dvh bg-bg-2 px-4 py-8"><Suspense fallback={<p className="py-16 text-center text-ink-3">Loading your quote…</p>}><Screen params={params} /></Suspense></main>;
+  return <main className="min-h-dvh bg-bg-2 px-4 py-8"><Suspense fallback={<CustomerQuoteSkeleton />}><Screen params={params} /></Suspense></main>;
 }

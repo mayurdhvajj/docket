@@ -612,8 +612,10 @@ const checks = {
     const read = JSON.parse(heard.slice(from).find((h) => h.url.endsWith("/tool-results")).raw); assert.equal(read.results.length, 2); assert(read.results[1].output.includes("no such ref"));
     assert.equal(sends().length, sent, "it sent something by itself");
 
+    { const mine = cookie; cookie += "; docket-lang=gu"; await call("/api/catchup", "POST"); assert(heard.findLast((h) => h.url === "/v1/responses").raw.includes("The owner reads simple, everyday Gujarati")); assert.equal((await call("/api/frame")).data.lang, "gu"); cookie = mine; assert.equal((await call("/api/frame")).data.lang, "en"); }
+
     // Made-up figures, discounts and copies of the customer's words are swapped for Docket's own message.
-    for (const bad of ["Hello! ₹650 is still to be paid.", "₹700 is due, with a discount if you pay today", "Hello! ₹७०१ is due", "Pay ₹700 at www.example.com"]) {
+    for (const bad of ["Hello! ₹650 is still to be paid.", "₹700 is due, with a discount if you pay today", "Hello! ₹७०१ is due", "Pay ₹700 at www.example.com", "नमस्कार! ₹700 अजून बाकी आहेत."]) {
       coworkSays = (job) => [{ ref: ref(job), title: "Collect ₹999", why: "It has been 45 days.", reply: bad }];
       await sql("DELETE FROM attempts WHERE name LIKE 'catchup:%'", []);
       const [s] = (await call("/api/catchup", "POST")).data.steps; assert(s.message.startsWith("Hello! A small reminder: ₹700"), bad); assert(!s.title.includes("999")); assert(!s.why.includes("45 days"));
@@ -740,6 +742,17 @@ const checks = {
       assert(!html.includes(CONTACT), p + " shows the contact email"); assert(!/mailto:|wa\.me\/|\+?91\d{10}|\b380\d{3}\b/.test(html), p + " shows personal details");
     }
     const go = await call("/email"); assert.equal(go.status, 302); assert(go.location.startsWith(`mailto:${CONTACT}?subject=`));
+  },
+  async "the website is there in every language, and keeps you in the one you chose"() {
+    const page = async (p) => { const r = await fetch(URL_ + p, { redirect: "manual" }); return [r.status, await r.text()]; };
+    for (const [l, said] of Object.entries({ hi: "कीमत|दाम", bn: "দাম", mr: "किंमत", te: "ధర", ta: "விலை", gu: "ભાવ", kn: "ಬೆಲೆ", or: "ମୂଲ୍ୟ|ଦାମ", ml: "വില", pa: "ਕੀਮਤ|ਦਾਮ" })) {
+      const [status, html] = await page(`/${l}/pricing`), words = html.replace(/<script[\s\S]*?<\/script>/g, "");
+      assert.equal(status, 200, l); assert(new RegExp(said).test(words), l); assert(words.includes(`lang="${l}"`), l); assert(words.includes(`href="/${l}/demo"`) && !/href="\/(demo|waitlist|faq)"/.test(words), `${l}: a link leaves the language`);
+      assert(!/Simple monthly prices|Coming soon/.test(words), `${l} is still in English`);
+    }
+    assert.equal((await page("/hi"))[0], 200); assert.equal((await page("/hi/demo"))[0], 200);
+    for (const p of ["/xx", "/en", "/hi/nothing", "/hi/dashboard", "/nothing"]) { const [status, html] = await page(p); assert(status === 404 || html.includes('content="noindex"'), `${p} should not be a page, got ${status}`); }
+    const map = await (await fetch(URL_ + "/sitemap.xml")).text(); assert(map.includes("/ta/pricing<") && !map.includes("/login"));
   },
   async "a customer with an agreed order can start another, and the two never mix"() {
     await setMode("auto"); const was = [order, match, kind, answer];

@@ -11,7 +11,7 @@ import { GUIDE, ORDER_STEPS, guideStep, type OwnerStep } from "@/lib/guide";
 import type { MessageItem, Thread } from "@/lib/inbox";
 import { missing } from "@/lib/orders";
 import { act } from "./bits";
-import { useFrame } from "./Frame";
+import { useFrame, useTr } from "./Frame";
 import { Waiting } from "./Inbox";
 import { OrderPanel } from "./OrderPanel";
 import { Shell, openTalk } from "./Shell";
@@ -31,6 +31,7 @@ function ideas(t: Thread | null, due: string): string[] {
 
 /** The visitor plays the customer on the left. The shop's side, built from the real app, is on the right. */
 export function DemoPlay({ business, chat, due }: { business: string; chat: string; due: string }) {
+  const tr = useTr();
   const [thread, setThread] = useState<Thread | null>(null);
   const [now, setNow] = useState(0);
   const [offline, setOffline] = useState("");
@@ -87,49 +88,49 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   }
 
   return (
-    <Shell business={business} notice={offline} mode={thread?.mode} title="Live demo" sub="You are the customer. Docket runs the shop.">
-      <div role="group" aria-label="Show" className="grid shrink-0 grid-cols-2 border-b border-line xl:hidden">
+    <Shell business={business} notice={offline} mode={thread?.mode} title={tr("Live demo")} sub={tr("You are the customer. Docket runs the shop.")}>
+      <div role="group" aria-label={tr("Show")} className="grid shrink-0 grid-cols-2 border-b border-line xl:hidden">
         {([["customer", "You, the customer"], ["shop", thread?.draft ? "The shop (needs you)" : "The shop"]] as const).map(([k, label]) => (
-          <button key={k} onClick={() => setSide(k)} aria-pressed={side === k} className={cx("h-12 text-[15px] focus-visible:-outline-offset-2", side === k ? "border-b-2 border-accent font-medium" : "text-ink-3")}>{label}</button>
+          <button key={k} onClick={() => setSide(k)} aria-pressed={side === k} className={cx("h-12 text-[15px] focus-visible:-outline-offset-2", side === k ? "border-b-2 border-accent font-medium" : "text-ink-3")}>{tr(label)}</button>
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
         <main className={cx("min-h-0 min-w-0 flex-1 flex-col bg-bg-2 xl:flex xl:items-center xl:py-5", side === "customer" ? "flex" : "hidden")}>
-          <section aria-label="Customer's phone" className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg-2 xl:max-w-[430px] xl:rounded-2xl xl:border xl:border-line">
+          <section aria-label={tr("Customer's phone")} className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg-2 xl:max-w-[430px] xl:rounded-2xl xl:border xl:border-line">
             <div className="shrink-0 border-b border-line bg-surface px-4 py-3 max-xl:hidden">
               <p className="text-[16px] font-medium leading-tight">{business}</p>
-              <p className="text-[13.5px] text-ink-3">You are the customer here</p>
+              <p className="text-[13.5px] text-ink-3">{tr("You are the customer here")}</p>
             </div>
             {thread && <Guide step={step} onDone={finish} />}
             <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <ol aria-live="polite" className="flex min-h-full flex-col justify-end gap-2">
-                {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">Write to the shop, or pick one of the examples below.</li>}
+                {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">{tr("Write to the shop, or pick one of the examples below.")}</li>}
                 {messages.map((m) => <Message key={m.id} m={m} chat={chat} />)}
-                {waiting && <li className="self-start rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 text-[14.5px] text-ink-3">Docket is reading…</li>}
-                {last?.direction === "in" && thread?.draft && <li className="mx-auto max-w-[300px] py-2 text-center text-[14px] leading-snug text-warn">{thread.draft.reason ? "Docket called the owner for this one." : "The reply is waiting for the owner's tap."}<button onClick={() => setSide("shop")} className="ml-1 underline underline-offset-2 xl:hidden">See it</button></li>}
+                {waiting && <li className="self-start rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 text-[14.5px] text-ink-3">{tr("Docket is reading…")}</li>}
+                {last?.direction === "in" && thread?.draft && <li className="mx-auto max-w-[300px] py-2 text-center text-[14px] leading-snug text-warn">{thread.draft.reason ? tr("Docket called the owner for this one.") : tr("The reply is waiting for the owner's tap.")}<button onClick={() => setSide("shop")} className="ml-1 underline underline-offset-2 xl:hidden">{tr("See it")}</button></li>}
               </ol>
             </div>
             <div className="shrink-0 border-t border-line bg-surface p-3">
-              {error && <p role="alert" className="mb-2 text-[14px] leading-snug text-bad">{error}</p>}
+              {error && <p role="alert" className="mb-2 text-[14px] leading-snug text-bad">{tr(error)}</p>}
               <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
                 {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < ORDER_STEPS ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
               </div>
               <form onSubmit={send} className="flex items-end gap-1.5">
-                <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">Send a photo</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
-                <button type="button" onClick={record} disabled={busy} aria-label={recording ? "Stop and send" : "Record a voice note"} className={cx("grid h-11 w-10 shrink-0 place-items-center rounded-full", recording ? "bg-bad text-white" : "text-ink-2 hover:bg-bg-2")}>{recording ? <Square size={16} aria-hidden /> : <Mic size={20} aria-hidden />}</button>
-                <textarea aria-label="Your message" rows={1} value={text} maxLength={1000} disabled={recording} placeholder={recording ? "Listening, up to 20 seconds" : "Message"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className="field-sizing-content block max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[16px] leading-snug" />
-                <button disabled={busy || recording || !text.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40">{busy ? <Loader2 size={18} aria-hidden className="animate-spin" /> : <Send size={18} aria-hidden />}</button>
+                <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">{tr("Send a photo")}</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
+                <button type="button" onClick={record} disabled={busy} aria-label={recording ? tr("Stop and send") : tr("Record a voice note")} className={cx("grid h-11 w-10 shrink-0 place-items-center rounded-full", recording ? "bg-bad text-white" : "text-ink-2 hover:bg-bg-2")}>{recording ? <Square size={16} aria-hidden /> : <Mic size={20} aria-hidden />}</button>
+                <textarea aria-label={tr("Your message")} rows={1} value={text} maxLength={1000} disabled={recording} placeholder={recording ? tr("Listening, up to 20 seconds") : tr("Message")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className="field-sizing-content block max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[16px] leading-snug" />
+                <button disabled={busy || recording || !text.trim()} aria-label={tr("Send")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40">{busy ? <Loader2 size={18} aria-hidden className="animate-spin" /> : <Send size={18} aria-hidden />}</button>
               </form>
             </div>
           </section>
         </main>
-        <aside aria-label="The shop's side" className={cx("min-h-0 w-full flex-col border-line bg-surface xl:flex xl:w-[400px] xl:border-l", side === "shop" ? "flex" : "hidden")}>
+        <aside aria-label={tr("The shop's side")} className={cx("min-h-0 w-full flex-col border-line bg-surface xl:flex xl:w-[400px] xl:border-l", side === "shop" ? "flex" : "hidden")}>
           <div className="shrink-0 border-b border-line px-4 py-3">
-            <p className="text-[14px] font-medium">How much Docket does on its own</p>
-            <div role="radiogroup" aria-label="How much Docket does on its own" className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-bg-2 p-1">
-              {(Object.keys(MODES) as (keyof typeof MODES)[]).map((k) => <button key={k} type="button" role="radio" aria-checked={thread?.mode === k} disabled={!!saving || !thread} onClick={() => setMode(k)} className={cx("h-10 rounded-lg text-[14px]", thread?.mode === k ? "bg-surface font-medium ring-1 ring-line" : "text-ink-2")}>{saving === k ? <Loader2 size={16} aria-label="Saving" className="mx-auto animate-spin" /> : MODES[k].name}</button>)}
+            <p className="text-[14px] font-medium">{tr("How much Docket does on its own")}</p>
+            <div role="radiogroup" aria-label={tr("How much Docket does on its own")} className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-bg-2 p-1">
+              {(Object.keys(MODES) as (keyof typeof MODES)[]).map((k) => <button key={k} type="button" role="radio" aria-checked={thread?.mode === k} disabled={!!saving || !thread} onClick={() => setMode(k)} className={cx("h-10 rounded-lg text-[14px]", thread?.mode === k ? "bg-surface font-medium ring-1 ring-line" : "text-ink-2")}>{saving === k ? <Loader2 size={16} aria-label={tr("Saving")} className="mx-auto animate-spin" /> : tr(MODES[k].name)}</button>)}
             </div>
-            {thread && thread.mode !== "off" && <p className="mt-2 text-[13.5px] leading-snug text-ink-2">{MODES[thread.mode].what}</p>}
+            {thread && thread.mode !== "off" && <p className="mt-2 text-[13.5px] leading-snug text-ink-2">{tr(MODES[thread.mode].what)}</p>}
             {thread?.draft && <div className="-mb-3 mt-3"><Waiting key={thread.draft.at} id={chat} draft={thread.draft} free onDone={load} /></div>}
           </div>
           <div className="min-h-0 flex-1">{thread && <OrderPanel chat={chat} thread={thread} onClose={() => setSide("customer")} onSaved={load} />}</div>
@@ -141,22 +142,23 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
 
 /** What to do next, so a visitor sees the whole order through. */
 function Guide({ step, onDone }: { step: number; onDone: (s: OwnerStep) => void }) {
+  const tr = useTr();
   const now = GUIDE[step];
   return (
     <div className="shrink-0 border-b border-line bg-surface px-4 py-3">
       <div aria-hidden className="flex gap-1">{GUIDE.map((g, i) => <span key={g.do} className={cx("h-1 flex-1 rounded-full", i < step ? "bg-accent" : "bg-line")} />)}</div>
       <div aria-live="polite" className="mt-2.5">
         {now ? <>
-          <p className="text-[15px] font-medium leading-snug">{now.do} <span className="font-normal text-ink-3">(step {step + 1} of {GUIDE.length})</span></p>
-          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{now.hint}</p>
+          <p className="text-[15px] font-medium leading-snug">{tr(now.do)} <span className="font-normal text-ink-3">{tr(`(step ${step + 1} of ${GUIDE.length})`)}</span></p>
+          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{tr(now.hint)}</p>
           {step >= ORDER_STEPS && <div className="mt-2.5 flex gap-2">
-            {step === ORDER_STEPS ? <button type="button" onClick={() => { onDone("talk"); openTalk(); }} className={cx(act.base, act.accent)}><Mic size={16} aria-hidden />Talk</button>
-              : <Link href="/dashboard" onClick={() => onDone("catchup")} className={cx(act.base, act.accent)}>Open Catch up</Link>}
-            <button type="button" onClick={() => onDone(step === ORDER_STEPS ? "talk" : "catchup")} className={cx(act.base, act.line)}>Skip</button>
+            {step === ORDER_STEPS ? <button type="button" onClick={() => { onDone("talk"); openTalk(); }} className={cx(act.base, act.accent)}><Mic size={16} aria-hidden />{tr("Talk")}</button>
+              : <Link href="/dashboard" onClick={() => onDone("catchup")} className={cx(act.base, act.accent)}>{tr("Open Catch up")}</Link>}
+            <button type="button" onClick={() => onDone(step === ORDER_STEPS ? "talk" : "catchup")} className={cx(act.base, act.line)}>{tr("Skip")}</button>
           </div>}
         </> : <>
-          <p className="text-[15px] font-medium leading-snug">That&apos;s a whole order, from chat to checkout.</p>
-          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">Now see it in <Link href="/orders" className="underline underline-offset-2">Orders</Link>, or <Link href="/ask" className="underline underline-offset-2">ask Docket</Link> which payments are pending.</p>
+          <p className="text-[15px] font-medium leading-snug">{tr("That's a whole order, from chat to checkout.")}</p>
+          <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{tr("Look around the shop:")} <Link href="/orders" className="underline underline-offset-2">{tr("Orders")}</Link>, <Link href="/ask" className="underline underline-offset-2">{tr("Ask Docket")}</Link></p>
         </>}
       </div>
     </div>
@@ -165,15 +167,16 @@ function Guide({ step, onDone }: { step: number; onDone: (s: OwnerStep) => void 
 
 /** The customer's own messages are green and on the right here, the mirror image of the shop's inbox. */
 function Message({ m, chat }: { m: MessageItem; chat: string }) {
+  const tr = useTr();
   const mine = m.direction === "in", src = `/api/inbox/${chat}/files/${m.id}`;
   return (
     <li className={cx("max-w-[85%] rounded-2xl px-3.5 py-2.5", mine ? "self-end rounded-br-md bg-wa" : "self-start rounded-bl-md bg-surface")}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a private file, not a site image */}
-      {m.media && m.type === "image" ? <img src={src} alt="Photo you sent" className="max-h-56 rounded-lg" />
+      {m.media && m.type === "image" ? <img src={src} alt={tr("Photo you sent")} className="max-h-56 rounded-lg" />
         : m.media && m.type === "audio" ? <><audio controls src={src} className="h-10 w-56 max-w-full" />{m.transcript && <p className="mt-1.5 text-[14px] leading-snug text-ink-2">{m.transcript}</p>}</>
         : <p className="whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]"><Linked text={m.body} /></p>}
-      {m.voice && <audio controls preload="none" src={src} aria-label="The same reply as a voice note" className="mt-2 h-10 w-56 max-w-full" />}
-      <p className="mt-1 text-right text-[12.5px] text-ink-3">{!mine && !!m.by_ai && "Sent by Docket, "}<time dateTime={m.at}>{time(m.at)}</time></p>
+      {m.voice && <audio controls preload="none" src={src} aria-label={tr("The same reply as a voice note")} className="mt-2 h-10 w-56 max-w-full" />}
+      <p className="mt-1 text-right text-[12.5px] text-ink-3">{!mine && !!m.by_ai && tr("Sent by Docket, ")}<time dateTime={m.at}>{time(m.at)}</time></p>
     </li>
   );
 }

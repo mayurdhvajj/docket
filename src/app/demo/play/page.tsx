@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Frame } from "@/components/app/Frame";
+import { PlaySkeleton } from "@/components/app/Skeleton";
 import { DemoPlay } from "@/components/app/DemoPlay";
 import { addDays } from "@/lib/desk";
 import { currentUser } from "@/server/auth";
@@ -21,5 +22,5 @@ async function Screen() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<p className="p-6 text-ink-3">Opening your shop…</p>}><Screen /></Suspense>;
+  return <Suspense fallback={<PlaySkeleton />}><Screen /></Suspense>;
 }
