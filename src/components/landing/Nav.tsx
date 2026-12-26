@@ -7,8 +7,9 @@ import { Languages, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { btn, cx, wrap } from "./styles";
 import { keepLang, useTr } from "@/components/app/Frame";
-import { LANGS, SITE_PAGES, sitePath, type Lang } from "@/lib/tr";
+import { HOME_SECTIONS, LANGS, SITE_PAGES, sitePath, type Lang } from "@/lib/tr";
 
+// All but the demo are sections of the homepage, so SiteLink scrolls to them.
 const links = [
   { href: "/product", label: "Product" },
   { href: "/how-it-works", label: "How it works" },
@@ -27,13 +28,16 @@ export function Nav() {
   // The same page without its language: /hi/pricing is /pricing. Legal pages are in English only, so they have no choice of language.
   const here = tr.lang === "en" ? path : path.slice(tr.lang.length + 1) || "/", hasLangs = (SITE_PAGES as readonly string[]).includes(here.slice(1));
 
+  // Only a page of its own is marked: on the homepage you can scroll on past the section you picked.
+  const current = (HOME_SECTIONS as readonly string[]).includes(here.slice(1)) ? null : here;
+
   return (
     <header className="sticky top-0 z-50 border-b border-line-2 bg-bg">
       <div className={cx(wrap, "flex h-16 items-center justify-between")}>
         <Logo />
         <nav aria-label={tr("Main")} className="hidden items-center lg:flex">
           {links.map((l) => (
-            <SiteLink key={l.href} href={l.href} aria-current={here === l.href ? "page" : undefined} className={cx("px-3.5 py-3 text-[15px] transition-colors hover:text-ink", here === l.href ? "text-ink underline decoration-accent decoration-2 underline-offset-8" : "text-ink-2")}>
+            <SiteLink key={l.href} href={l.href} aria-current={current === l.href ? "page" : undefined} className={cx("px-3.5 py-3 text-[15px] transition-colors hover:text-ink", current === l.href ? "text-ink underline decoration-accent decoration-2 underline-offset-8" : "text-ink-2")}>
               {name(l.label)}
             </SiteLink>
           ))}
@@ -60,9 +64,9 @@ export function Nav() {
         </div>
       </div>
       {open && (
-        <div className="border-t border-line bg-bg px-5 pb-5 pt-2 lg:hidden">
+        <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-line bg-bg px-5 pb-5 pt-2 lg:hidden">
           {links.map((l) => (
-            <SiteLink key={l.href} href={l.href} onClick={() => setOpen(false)} aria-current={here === l.href ? "page" : undefined} className={cx("block border-b border-line py-3.5 text-[16px] font-medium", here === l.href && "text-accent-ink")}>
+            <SiteLink key={l.href} href={l.href} onClick={() => setOpen(false)} aria-current={current === l.href ? "page" : undefined} className={cx("block border-b border-line py-3.5 text-[16px] font-medium", current === l.href && "text-accent-ink")}>
               {name(l.label)}
             </SiteLink>
           ))}

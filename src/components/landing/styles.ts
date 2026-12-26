@@ -1,7 +1,7 @@
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(" ");
 
 export const wrap = "mx-auto max-w-[1160px] px-5 sm:px-8";
-export const section = "scroll-mt-16 py-20 sm:py-28";
+export const section = "scroll-mt-16 outline-none py-20 sm:py-28";
 
 export const btn = {
   base: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[transform,background-color,border-color] duration-150 active:scale-[0.97]",

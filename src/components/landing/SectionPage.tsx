@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 import { Nav } from "./Nav";
-import { FinalCta, Footer } from "./Sections";
+import { Footer } from "./Sections";
 
-/** A homepage section on its own page (/product, /pricing, …): menu, the section, the waitlist, footer. */
-export function SectionPage({ children, cta = true }: { children?: ReactNode; cta?: boolean }) {
+/** A page of its own that looks like the homepage: menu, content, footer. */
+export function SectionPage({ children }: { children: ReactNode }) {
   return (
     <>
       <Nav />
       <main className="pt-6 sm:pt-10">
         {children}
-        {cta && <FinalCta page={!children} />}
       </main>
       <Footer />
     </>

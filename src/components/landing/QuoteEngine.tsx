@@ -40,7 +40,7 @@ function Slider({ label, value, min, max, step, onChange, fmt }: { label: string
   );
 }
 
-export function QuoteEngine({ page }: { page?: boolean }) {
+export function QuoteEngine() {
   const tr = useTr();
   const [budget, setBudget] = useState(5000);
   const [count, setCount] = useState(28);
@@ -67,12 +67,11 @@ export function QuoteEngine({ page }: { page?: boolean }) {
   }, [budget, count, floor]);
 
   return (
-    <section id="quote-engine" className={cx(section, "bg-bg-2")}>
+    <section tabIndex={-1} id="try" className={cx(section, "bg-bg-2")}>
       <div className={wrap}>
         <SectionHead
           title={tr("See your profit before you send a price.")}
           lede={tr("Change the budget, the number of items or your minimum profit. Docket won't send a price that earns you less than the minimum you set.")}
-          page={page}
         />
         <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
           <div className="flex flex-col gap-7 rounded-2xl bg-surface p-5 sm:p-7">

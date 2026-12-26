@@ -20,7 +20,7 @@ async function Start() {
 export default function Page() {
   const tr = siteTr();
   return (
-    <SectionPage cta={false}>
+    <SectionPage>
       <section className={cx(wrap, "grid gap-x-16 gap-y-12 pb-24 pt-10 lg:grid-cols-[1.1fr_1fr]")}>
         <div>
           <h1 className="font-display text-[clamp(34px,5vw,56px)] font-medium leading-[1.05] tracking-[-0.035em] text-balance">{tr("Place an order and see what Docket does.")}</h1>

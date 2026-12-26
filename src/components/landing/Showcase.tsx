@@ -20,16 +20,15 @@ const tabs: { id: View; label: string; blurb: string }[] = [
   { id: "quote", label: "Quotes", blurb: "Prices from your own list, checked against your rules." },
 ];
 
-export function Showcase({ page }: { page?: boolean }) {
+export function Showcase() {
   const tr = useTr();
   const [view, setView] = useState<View>("overview");
   const [ref, near] = useNear<HTMLDivElement>();
   return (
-    <section id="product" className={section}>
+    <section tabIndex={-1} id="product" className={section}>
       <div className={wrap}>
         <SectionHead
           center
-          page={page}
           title={tr("All your orders in one place.")}
           lede={tr("Your customers keep chatting on WhatsApp. You see every chat, price, payment and order here, with nothing to copy by hand.")}
         />

@@ -26,6 +26,8 @@ export function when(d: Date, lang: Lang, show: Intl.DateTimeFormatOptions): str
 // The website's own pages. The legal ones aren't here: they are in English only.
 export const SITE_PAGES = ["", "product", "how-it-works", "features", "demo", "pricing", "faq", "try", "contact", "waitlist", "login"] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
+/** The pages that are sections of the homepage. Each name is also the section's id. */
+export const HOME_SECTIONS = ["product", "how-it-works", "features", "pricing", "faq", "try", "waitlist"] as const satisfies readonly SitePage[];
 /** Where a website page is in this language: /pricing in English, /hi/pricing in Hindi. */
 export const sitePath = (lang: Lang, path: string) => (lang === "en" || !(SITE_PAGES as readonly string[]).includes(path.slice(1).split("#")[0]) ? path : `/${lang}${path === "/" ? "" : path}`);
 

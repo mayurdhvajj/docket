@@ -19,7 +19,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Browser extensions add their own attributes to <html>; this ignores those, on this tag only.
-    <html suppressHydrationWarning lang="en" className={`${geist.variable} ${bricolage.variable} antialiased`}>
+    // data-scroll-behavior: sections scroll smoothly, but a new page opens straight at the top.
+    <html suppressHydrationWarning lang="en" data-scroll-behavior="smooth" className={`${geist.variable} ${bricolage.variable} antialiased`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

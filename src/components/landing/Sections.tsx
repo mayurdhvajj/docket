@@ -46,7 +46,7 @@ export function Problem() {
 }
 
 /* ---------- how it works ---------- */
-export function HowItWorks({ page }: { page?: boolean }) {
+export function HowItWorks() {
   const tr = siteTr();
   // `eg` follows one order all the way through: the same 28 T-shirts as the demo in the hero.
   const steps = [
@@ -56,9 +56,9 @@ export function HowItWorks({ page }: { page?: boolean }) {
     { t: tr("Deliver"), d: tr("When the customer says yes, you get a to-do list so the order is ready on time."), eg: [tr("You confirm the payment"), tr("Packed per player"), tr("At the club before 25 Dec")] },
   ];
   return (
-    <section id="how" className={section}>
+    <section tabIndex={-1} id="how-it-works" className={section}>
       <div className={wrap}>
-        <SectionHead page={page} title={tr("How an order moves through Docket.")} more={["/how-it-works", tr("How it works")]} />
+        <SectionHead title={tr("How an order moves through Docket.")} />
         <ol className="grid border-l border-ink sm:grid-cols-2 sm:gap-y-10 sm:border-l-0 lg:grid-cols-4 lg:grid-rows-[auto_auto_auto] lg:gap-y-0">
           {steps.map((s) => (
             <li key={s.t} className="pb-10 pl-5 last:pb-0 sm:border-t sm:border-ink sm:pb-0 sm:pl-0 sm:pr-8 sm:pt-5 lg:row-span-3 lg:grid lg:grid-rows-subgrid">
@@ -77,7 +77,7 @@ export function HowItWorks({ page }: { page?: boolean }) {
 }
 
 /* ---------- features ---------- */
-export function Features({ page }: { page?: boolean }) {
+export function Features() {
   const tr = siteTr();
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
@@ -105,9 +105,9 @@ export function Features({ page }: { page?: boolean }) {
     ] },
   ];
   return (
-    <section id="features" className={section}>
+    <section tabIndex={-1} id="features" className={section}>
       <div className={wrap}>
-        <SectionHead page={page} title={tr("What Docket does for you.")} lede={tr("For any shop that takes custom orders on chat: bakers, printers, gift shops, decorators and more.")} />
+        <SectionHead title={tr("What Docket does for you.")} lede={tr("For any shop that takes custom orders on chat: bakers, printers, gift shops, decorators and more.")} />
         <div className="divide-y divide-line border-y border-line">
           {groups.map(({ g, items }) => (
             <div key={g} className="grid gap-x-10 gap-y-5 py-8 sm:py-10 lg:grid-cols-[240px_1fr]">
@@ -207,7 +207,7 @@ export function FirstShop() {
 }
 
 /* ---------- pricing ---------- */
-export function Pricing({ page }: { page?: boolean }) {
+export function Pricing() {
   const tr = siteTr();
   const plans = [
     { n: "Starter", p: "999", for: tr("For people selling on their own"), f: [tr("WhatsApp inbox"), tr("Orders filled in from chats"), tr("Price list"), tr("Basic order tracking")] },
@@ -216,9 +216,9 @@ export function Pricing({ page }: { page?: boolean }) {
     { n: "Business", p: "9,999+", for: tr("For large shops"), f: [tr("Everything in Pro"), tr("Steps made for your shop") + "*", tr("Links to your other apps") + "*", tr("Higher usage limits")] },
   ];
   return (
-    <section id="pricing" className={section}>
+    <section tabIndex={-1} id="pricing" className={section}>
       <div className={wrap}>
-        <SectionHead center page={page} title={tr("Simple monthly prices.")} lede={tr("It's free for shops that join our pilot.")} />
+        <SectionHead center title={tr("Simple monthly prices.")} lede={tr("It's free for shops that join our pilot.")} />
         <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (
             <div key={p.n} className={cx("flex flex-col p-6 lg:p-7", p.hl ? "bg-ink text-white" : "bg-surface")}>
@@ -240,7 +240,7 @@ export function Pricing({ page }: { page?: boolean }) {
 }
 
 /* ---------- FAQ ---------- */
-export function Faq({ page }: { page?: boolean }) {
+export function Faq() {
   const tr = siteTr();
   const qs = [
     [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.")],
@@ -254,10 +254,10 @@ export function Faq({ page }: { page?: boolean }) {
     [tr("Is my customer data safe?"), tr("Yes. Each shop's data is kept separate, and customers never see your costs or profit. If you turn AI on, Sarvam AI reads the chats, but we don't send it your customers' names or phone numbers from their contact details. We never sell your data.")],
   ];
   return (
-    <section id="faq" className={section}>
+    <section tabIndex={-1} id="faq" className={section}>
       <div className={cx(wrap, "grid gap-x-12 lg:grid-cols-[1fr_1.7fr]")}>
         <div>
-          <SectionHead page={page} title={tr("Common questions")} lede={rich(tr("Something else? <a>Write to us</a> and we'll reply by email."), { a: (t) => <SiteLink href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">{t}</SiteLink> })} />
+          <SectionHead title={tr("Common questions")} lede={rich(tr("Something else? <a>Write to us</a> and we'll reply by email."), { a: (t) => <SiteLink href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">{t}</SiteLink> })} />
         </div>
         <div className="divide-y divide-line border-y border-line">
           {qs.map(([q, a]) => (
@@ -276,14 +276,13 @@ export function Faq({ page }: { page?: boolean }) {
 }
 
 /* ---------- CTA + footer ---------- */
-export function FinalCta({ page }: { page?: boolean }) {
+export function FinalCta() {
   const tr = siteTr();
-  const H = page ? "h1" : "h2";
   return (
-    <section id="waitlist" className="scroll-mt-20 pb-20 pt-10">
+    <section tabIndex={-1} id="waitlist" className="scroll-mt-20 pb-20 pt-10 outline-none">
       <div className={wrap}>
         <div className="relative rounded-[28px] bg-accent px-5 py-14 text-center sm:px-12 sm:py-20">
-          <H className="mx-auto max-w-2xl font-display text-[clamp(32px,4.6vw,52px)] font-medium leading-[1.05] tracking-[-0.035em] text-balance">{tr("Try Docket with your shop.")}</H>
+          <h2 className="mx-auto max-w-2xl font-display text-[clamp(32px,4.6vw,52px)] font-medium leading-[1.05] tracking-[-0.035em] text-balance">{tr("Try Docket with your shop.")}</h2>
           <p className="mx-auto mt-5 max-w-xl text-[18px] text-pretty">{tr("We're starting with a small group of shops that take custom orders on chat. Leave your details and we'll get in touch.")}</p>
           <Waitlist />
         </div>
