@@ -7,12 +7,14 @@ import { cx } from "@/components/landing/styles";
 import { api, usePoll } from "@/lib/client";
 import { shrink, useRecorder } from "@/lib/media";
 import { MODES, type Mode } from "@/lib/desk";
-import { GUIDE, guideStep } from "@/lib/guide";
+import { GUIDE, ORDER_STEPS, guideStep, type OwnerStep } from "@/lib/guide";
 import type { MessageItem, Thread } from "@/lib/inbox";
 import { missing } from "@/lib/orders";
+import { act } from "./bits";
+import { useFrame } from "./Frame";
 import { Waiting } from "./Inbox";
 import { OrderPanel } from "./OrderPanel";
-import { Shell } from "./Shell";
+import { Shell, openTalk } from "./Shell";
 
 const VOICE_SECONDS = 20;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -44,7 +46,11 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
   }, [chat]);
   usePoll(load, 2000);
 
-  const step = guideStep(thread);
+  // Which owner steps are done. Kept for this visit, because Catch up opens another page.
+  const { talk } = useFrame(), kept = `docket-guide-${chat}`;
+  const [done, setDone] = useState<OwnerStep[]>(() => { try { return JSON.parse(sessionStorage.getItem(kept) ?? "[]"); } catch { return []; } });
+  const finish = useCallback((s: OwnerStep) => setDone((all) => { const next = all.includes(s) ? all : [...all, s]; try { sessionStorage.setItem(kept, JSON.stringify(next)); } catch {} return next; }), [kept]);
+  const step = guideStep(thread, talk ? done : ["talk", ...done]);
   const messages = thread?.messages ?? [], last = messages.at(-1);
   const waiting = last?.direction === "in" && !thread!.draft && thread!.ai && !thread!.paused && now - Date.parse(last.received_at) < 60_000;
   useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [last?.id, waiting, side]);
@@ -94,7 +100,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
               <p className="text-[16px] font-medium leading-tight">{business}</p>
               <p className="text-[13.5px] text-ink-3">You are the customer here</p>
             </div>
-            {thread && <Guide step={step} />}
+            {thread && <Guide step={step} onDone={finish} />}
             <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <ol aria-live="polite" className="flex min-h-full flex-col justify-end gap-2">
                 {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">Write to the shop, or pick one of the examples below.</li>}
@@ -106,7 +112,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
             <div className="shrink-0 border-t border-line bg-surface p-3">
               {error && <p role="alert" className="mb-2 text-[14px] leading-snug text-bad">{error}</p>}
               <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < GUIDE.length ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
+                {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < ORDER_STEPS ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
               </div>
               <form onSubmit={send} className="flex items-end gap-1.5">
                 <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">Send a photo</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
@@ -134,7 +140,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
 }
 
 /** What to do next, so a visitor sees the whole order through. */
-function Guide({ step }: { step: number }) {
+function Guide({ step, onDone }: { step: number; onDone: (s: OwnerStep) => void }) {
   const now = GUIDE[step];
   return (
     <div className="shrink-0 border-b border-line bg-surface px-4 py-3">
@@ -143,6 +149,11 @@ function Guide({ step }: { step: number }) {
         {now ? <>
           <p className="text-[15px] font-medium leading-snug">{now.do} <span className="font-normal text-ink-3">(step {step + 1} of {GUIDE.length})</span></p>
           <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{now.hint}</p>
+          {step >= ORDER_STEPS && <div className="mt-2.5 flex gap-2">
+            {step === ORDER_STEPS ? <button type="button" onClick={() => { onDone("talk"); openTalk(); }} className={cx(act.base, act.accent)}><Mic size={16} aria-hidden />Talk</button>
+              : <Link href="/dashboard" onClick={() => onDone("catchup")} className={cx(act.base, act.accent)}>Open Catch up</Link>}
+            <button type="button" onClick={() => onDone(step === ORDER_STEPS ? "talk" : "catchup")} className={cx(act.base, act.line)}>Skip</button>
+          </div>}
         </> : <>
           <p className="text-[15px] font-medium leading-snug">That&apos;s a whole order, from chat to checkout.</p>
           <p className="mt-0.5 text-[14px] leading-snug text-ink-2">Now see it in <Link href="/orders" className="underline underline-offset-2">Orders</Link>, or <Link href="/ask" className="underline underline-offset-2">ask Docket</Link> which payments are pending.</p>

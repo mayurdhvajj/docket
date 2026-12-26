@@ -6,7 +6,7 @@ Many small businesses in India don't get their orders from a checkout page. They
 
 Docket does that job with them. It reads the messages, turns them into orders, replies in the customer's language, and keeps track of prices, payments and dates until the order is delivered. The owner decides what it may do alone.
 
-**[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [Website](https://www.mydocket.store)
+**[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [See the voice assistant](https://youtu.be/80-0T2VB3CY) (0:30) | [Website](https://www.mydocket.store)
 
 Made for the Sarvam Year End Hackathon, **Open Initiative** track.
 
@@ -39,7 +39,7 @@ Docket keeps all of it in one place:
 
 It understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. When money rules, feelings or anything sensitive come up, it stops and asks the owner.
 
-## Try it in two minutes
+## Try it in three minutes
 
 Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it. The steps are shown on the screen, and there is always a suggested message to press:
 
@@ -48,7 +48,8 @@ Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. Y
 3. **Ask for a discount.** The price drops, but never below the shop's minimum profit.
 4. **Say yes.** The order is confirmed and the shop gets a to-do list.
 5. **Say you've paid.** Docket doesn't take your word for it. It asks the owner to check the money first.
-6. **Open Home and press "What should I do first?"** The Catch up agent reads what is waiting and picks three things.
+6. **Now be the owner, and ask out loud.** Press **Talk** and say "Who should I reply to?" in your own language. Docket answers out loud, with links to the customers.
+7. **Let Docket pick what's first.** On Home, press **What should I do first?** An agent reads what is waiting and picks three things, with messages ready to send.
 
 ![After "Payment done", Docket asks the owner to check their account before replying](docs/demo-payment.jpg)
 
@@ -67,6 +68,10 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 | Orders by stage | What needs the owner today |
 | --- | --- |
 | ![Orders on a board, from new enquiry to delivered](docs/orders.jpg) | ![The home screen, with pending payments, profit and what needs attention](docs/home.jpg) |
+
+**Hear it answer.** In this 30-second video the owner asks in Hindi which payments are pending. It is a real call to the Sarvam voice agent, about a sample shop. The question is spoken by an AI voice.
+
+[![Watch the voice assistant answer a question about payments](docs/voice-video.jpg)](https://youtu.be/80-0T2VB3CY)
 
 | Talk to Docket | Catch up |
 | --- | --- |

@@ -1,7 +1,7 @@
 // Checks what Docket may do on its own, and the sums behind quotes. No AI, no network:  node scripts/check-rules.mjs
 import assert from "node:assert/strict";
 import { answered, apart, asksPrice, isSure, settled, checks, decide, DEFAULT_RULES, INTENTS, lowest, pair, planTasks, startsNew, sums, together, weigh } from "../src/lib/desk.ts";
-import { GUIDE, guideStep } from "../src/lib/guide.ts";
+import { GUIDE, ORDER_STEPS, guideStep } from "../src/lib/guide.ts";
 import { adds, agreedSplit, careOf, customerSaid, filesGiven, isGiven, reallyAsked, speakable, stillOpen, supported } from "../src/server/order-prompt.ts";
 
 const rules = { ...DEFAULT_RULES, minMargin: 25, maxDiscount: 10, approveAbove: 10_000, delivery: 100, overhead: 200 };
@@ -11,10 +11,10 @@ const run = (x) => decide({ ...base, ...x });
 const sent = { lines: [shirt], total: 5140, discount: 0, due: "2027-01-05", expired: false };
 
 // the demo's guided path follows the order, whatever the visitor writes
-const at = (status, discount = 0, what = "") => guideStep({ order: status && { status }, quote: { discount }, history: what ? [{ who: "docket", what }] : [] });
+const at = (status, discount = 0, what = "", done = []) => guideStep({ order: status && { status }, quote: { discount }, history: what ? [{ who: "docket", what }] : [] }, done);
 assert.deepEqual([guideStep(null), at(null), at("new"), at("quoted"), at("quoted", 50), at("confirmed"), at("cancelled")], [0, 0, 1, 2, 3, 4, 0]);
 const paid = run({ intent: "payment", stage: "confirmed", sent: { ...sent } });
-assert.equal(at("confirmed", 0, `Asked you: ${paid.reason}`), GUIDE.length); assert.equal(at("confirmed", 0, "Asked you: Is unhappy"), 4);
+assert.deepEqual([[], ["talk"], ["catchup"], ["talk", "catchup"]].map((d) => at("confirmed", 0, `Asked you: ${paid.reason}`, d)), [ORDER_STEPS, ORDER_STEPS + 1, ORDER_STEPS, GUIDE.length]); assert.equal(at("quoted", 0, "", ["talk", "catchup"]), 2); assert.equal(at("confirmed", 0, "Asked you: Is unhappy"), 4);
 
 // sums
 const s = sums([shirt], rules);

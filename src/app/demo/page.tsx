@@ -23,7 +23,7 @@ export default function Page() {
           <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-ink-3">No login. Your messages are read by Sarvam AI, so please don&apos;t use real personal details. Nothing is sent to WhatsApp. Your shop closes after 24 hours.</p>
         </div>
         <div>
-          <h2 className="font-display text-[22px] font-medium tracking-[-0.02em]">One order, start to finish</h2>
+          <h2 className="font-display text-[22px] font-medium tracking-[-0.02em]">One order, then two things for the owner</h2>
           <ol className="mt-3 divide-y divide-line border-y border-line text-[16px] leading-relaxed">
             {GUIDE.map((g) => <li key={g.do} className="py-3"><p className="font-medium">{g.do}</p><p className="text-ink-2">{g.see}</p></li>)}
           </ol>
