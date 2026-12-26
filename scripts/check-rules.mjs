@@ -30,7 +30,7 @@ const sent = { lines: [shirt], total: 5140, discount: 0, due: "2027-01-05", expi
   }
   for (const l in BLOCK) assert(!/[a-z]|M12/i.test(when(new Date("2026-12-26T06:00:00Z"), l, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })), l);
   const { covered, translate: hindi } = translator(from("hi")), { translate: gujarati } = translator(from("gu"));
-  const gaps = [], web = translator(from("hi", "web/")), all = translator({ ...from("hi"), ...from("hi", "web/"), ...from("hi", "pages/") }), site = new Set(["StartDemo.tsx", "AccountForm.tsx"]);
+  const gaps = [], web = translator(from("hi", "web/")), all = translator({ ...from("hi"), ...from("hi", "web/"), ...from("hi", "pages/") }), site = new Set(["StartDemo.tsx", "OwnShop.tsx", "AccountForm.tsx"]);
   const files = [["app", ""], ["landing", ""], ["dashboard", ""], ...["contact", "demo", "login"].map((p) => [`../app/${p}`, "page.tsx"])].flatMap(([d, only]) => readdirSync(new URL(`../src/components/${d}/`, import.meta.url)).filter((f) => f.endsWith(".tsx") && (!only || f === only)).map((f) => [d, f]));
   for (const [d, f] of files) {
     const code = readFileSync(new URL(`../src/components/${d}/${f}`, import.meta.url), "utf8");

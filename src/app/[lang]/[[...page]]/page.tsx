@@ -31,7 +31,7 @@ export const generateStaticParams = () => Object.keys(LANGS).filter((l) => l !==
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, name } = await find(params), tr = await siteWords(lang), m = PAGES[name].metadata;
   const title = `${tr(String(m?.title ?? "From chat to checkout.").replace(" · Docket", ""))} · Docket`;
-  const description = tr(m?.description ?? "Docket helps small shops that take custom orders on WhatsApp and Instagram. It reads your customer's messages, works out the price and keeps track of the order until it's delivered.");
+  const description = tr(m?.description ?? "Your customers message you as they do now. Docket reads the chat or voice note, fills in the order, works out the price from your list and keeps track of it until it's delivered.");
   return { ...m, title, description, openGraph: { title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, `/${name}`) } };
 }
 

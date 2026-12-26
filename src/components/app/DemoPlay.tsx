@@ -7,6 +7,7 @@ import { cx } from "@/components/landing/styles";
 import { api, usePoll } from "@/lib/client";
 import { shrink, useRecorder } from "@/lib/media";
 import { MODES, type Mode } from "@/lib/desk";
+import { sitePath } from "@/lib/tr";
 import { GUIDE, ORDER_STEPS, guideStep, type OwnerStep } from "@/lib/guide";
 import type { MessageItem, Thread } from "@/lib/inbox";
 import { missing } from "@/lib/orders";
@@ -20,8 +21,12 @@ const VOICE_SECONDS = 20;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 /** What a customer might say next, so there's always something to press. */
-function ideas(t: Thread | null, due: string): string[] {
+function ideas(t: Thread | null, due: string, sells: string[]): string[] {
   const o = t?.order;
+  if (!o && sells.length) {
+    const [a, b = a, c = b] = sells;
+    return [`Hi, I need 5 ${a} by ${due}`, `मुझे 2 ${b} चाहिए, कितने का होगा?`, `What is the price of ${c}?`];
+  }
   if (!o) return [`Hi, I need 20 printed mugs by ${due}`, "मुझे 2 किलो का फोटो केक चाहिए, कितने का होगा?", "50 keychain joiye che, logo sathe. Bhav shu thase?"];
   if (o.status === "quoted") return t.quote?.discount ? ["Yes, please go ahead", "Can you do it any faster?"] : ["Can you do a little less?", "Yes, please go ahead"];
   if (o.status === "confirmed") return ["Payment done, please check", "What if the print is wrong?", "The print is bad, I want a refund"];
@@ -30,7 +35,7 @@ function ideas(t: Thread | null, due: string): string[] {
 }
 
 /** The visitor plays the customer on the left. The shop's side, built from the real app, is on the right. */
-export function DemoPlay({ business, chat, due }: { business: string; chat: string; due: string }) {
+export function DemoPlay({ business, chat, due, sells }: { business: string; chat: string; due: string; sells: string[] }) {
   const tr = useTr();
   const [thread, setThread] = useState<Thread | null>(null);
   const [now, setNow] = useState(0);
@@ -104,7 +109,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
             {thread && <Guide step={step} onDone={finish} />}
             <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <ol aria-live="polite" className="flex min-h-full flex-col justify-end gap-2">
-                {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">{tr("Write to the shop, or pick one of the examples below.")}</li>}
+                {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">{tr("Write to the shop, or pick one of the examples below.")}{!sells.length && <Link href={`${sitePath(tr.lang, "/demo")}#own`} className="mt-3 block font-medium text-ink underline decoration-accent underline-offset-4">{tr("Or use your own price list")}</Link>}</li>}
                 {messages.map((m) => <Message key={m.id} m={m} chat={chat} />)}
                 {waiting && <li className="self-start rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 text-[14.5px] text-ink-3">{tr("Docket is reading…")}</li>}
                 {last?.direction === "in" && thread?.draft && <li className="mx-auto max-w-[300px] py-2 text-center text-[14px] leading-snug text-warn">{thread.draft.reason ? tr("Docket called the owner for this one.") : tr("The reply is waiting for the owner's tap.")}<button onClick={() => setSide("shop")} className="ml-1 underline underline-offset-2 xl:hidden">{tr("See it")}</button></li>}
@@ -113,7 +118,7 @@ export function DemoPlay({ business, chat, due }: { business: string; chat: stri
             <div className="shrink-0 border-t border-line bg-surface p-3">
               {error && <p role="alert" className="mb-2 text-[14px] leading-snug text-bad">{tr(error)}</p>}
               <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {ideas(thread, due).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < ORDER_STEPS ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
+                {ideas(thread, due, sells).filter((x) => !messages.some((m) => m.body === x)).map((x, i) => <button key={x} onClick={() => say(x)} disabled={busy || recording} className={cx("h-10 shrink-0 rounded-full border bg-bg px-3.5 text-[14px] disabled:opacity-50", i === 0 && step < ORDER_STEPS ? "border-accent" : "border-line hover:border-ink/30")}>{x}</button>)}
               </div>
               <form onSubmit={send} className="flex items-end gap-1.5">
                 <label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 focus-within:outline-2 hover:bg-bg-2"><span className="sr-only">{tr("Send a photo")}</span><Camera size={20} aria-hidden /><input type="file" accept="image/*" className="sr-only" disabled={busy || recording} onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} /></label>

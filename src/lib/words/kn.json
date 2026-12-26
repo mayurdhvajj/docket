@@ -613,5 +613,6 @@
  "That UPI ID doesn't look right. It should be like name@bank.": "ಈ UPI ID ಸರಿಯಿಲ್ಲ ಅನಿಸುತ್ತದೆ. ಅದು name@bank ರೀತಿ ಇರಬೇಕು.",
  "Keep the notes under 4,000 characters.": "ಟಿಪ್ಪಣಿ 4,000 ಅಕ್ಷರಗಳ ಒಳಗಿರಲಿ.",
  "Two items have the same name.": "ಎರಡು ವಸ್ತುಗಳಿಗೆ ಒಂದೇ ಹೆಸರಿದೆ.",
- "You already have an item called {x}.": "{1} ಹೆಸರಿನ ವಸ್ತು ಈಗಾಗಲೇ ಇದೆ."
+ "You already have an item called {x}.": "{1} ಹೆಸರಿನ ವಸ್ತು ಈಗಾಗಲೇ ಇದೆ.",
+ "Or use your own price list": "ಅಥವಾ ನಿಮ್ಮ ಬೆಲೆ ಪಟ್ಟಿ ಬಳಸಿ"
 }

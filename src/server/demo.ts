@@ -34,15 +34,22 @@ const ITEMS = [
   { name: "Acrylic keychain", price: 90, cost: 40, prep: 4 },
 ];
 
+/** Empties a shop: its chats, orders and items. The shop itself, its login and its limits stay. */
+async function empty(business: string) {
+  const db = await getDb();
+  await db.query("DELETE FROM files WHERE message_id IN (SELECT id FROM messages WHERE business_id = ?)", [business]);
+  await db.query("DELETE FROM message_status WHERE channel_id IN (SELECT id FROM channels WHERE business_id = ?)", [business]);
+  for (const t of ["chat_history", "tasks", "quotes", "orders", "messages", "conversations", "catalogue"]) await db.query(`DELETE FROM ${t} WHERE business_id = ?`, [business]);
+}
+
 /** Removes shops whose day is over, with everything in them. */
 export async function cleanDemos() {
   const db = await getDb(), now = new Date().toISOString();
   const old = await db.query<{ id: string }>("SELECT id FROM businesses WHERE demo_until IS NOT NULL AND demo_until < ? LIMIT 8", [now]);
   for (const { id } of old) {
-    await db.query("DELETE FROM files WHERE message_id IN (SELECT id FROM messages WHERE business_id = ?)", [id]);
-    await db.query("DELETE FROM message_status WHERE channel_id IN (SELECT id FROM channels WHERE business_id = ?)", [id]);
+    await empty(id);
     await db.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE business_id = ?)", [id]);
-    for (const t of ["chat_history", "tasks", "quotes", "orders", "messages", "conversations", "catalogue", "channels", "users", "voice_calls"]) await db.query(`DELETE FROM ${t} WHERE business_id = ?`, [id]);
+    for (const t of ["channels", "users", "voice_calls"]) await db.query(`DELETE FROM ${t} WHERE business_id = ?`, [id]);
     await db.query("DELETE FROM businesses WHERE id = ? AND demo_until IS NOT NULL", [id]);
   }
 }
@@ -65,7 +72,57 @@ export async function createDemo(ip: string): Promise<Result<{ user: string }>> 
   await db.query("INSERT INTO users (id, business_id, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)", [user, business, `${user}@demo.invalid`, NOBODY, at(0)]);
   await db.query("INSERT INTO channels (id, business_id, phone_number_id, waba_id, created_at) VALUES (?, ?, ?, 'demo-', ?)", [channel, business, `demo-${channel}`, at(0)]);
   await saveItems(business, ITEMS);
+  await sampleOrders(business, channel, RULES, SAMPLES);
+  return { ok: true, user };
+}
 
+type Goods = { name: string; price: number; cost: number; prep?: number };
+/** What the made-up customers order: an item, how many, how it's written on the order, and their message. */
+type Samples = Record<"made" | "paid" | "asked" | "big", { item: Goods; quantity: number; product: string; says: string }> & { complaint: string };
+const SAMPLES: Samples = {
+  made: { item: ITEMS[4], quantity: 40, product: "acrylic keychains", says: "Need 40 keychains with our cafe logo by this week" },
+  paid: { item: ITEMS[0], quantity: 12, product: "printed mugs", says: "12 mugs please, same design as the photo I sent" },
+  asked: { item: ITEMS[3], quantity: 2, product: "photo cakes", says: "Hi, do you make photo cakes? I need 2 for my daughter's birthday, in Pune" },
+  big: { item: ITEMS[2], quantity: 60, product: "dry-fit T-shirts", says: "We need 60 dry-fit team T-shirts, printed on both sides, delivered to Pune in 9 days. Logo and names are attached." },
+  complaint: "The print on my T-shirt came off after one wash. Very disappointed.",
+};
+
+const MOST_ITEMS = 40, COST_SHARE = 0.6;
+/** Turns the visitor's demo into a shop of their own: their name, their items and prices. Everything else starts over. */
+export async function stockDemo(business: string, input: { name?: unknown; items?: unknown } | null): Promise<Result<object>> {
+  const chat = await visitorChat(business);
+  if (!chat) return fail(404, "This demo has ended. Please start a new one.");
+  const text = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
+  const seen = new Map<string, Goods>();
+  for (const raw of Array.isArray(input?.items) ? input.items.slice(0, MOST_ITEMS) : []) {
+    const name = text(raw?.name, 120), price = Number(raw?.price);
+    // A price list never shows costs, so the demo takes a share of the price and says so.
+    if (name && Number.isInteger(price) && price >= 1 && price <= 1_000_000 && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), { name, price, cost: Math.round(price * COST_SHARE) });
+  }
+  const items = [...seen.values()];
+  if (!items.length) return fail(400, "Add at least one item with a price.");
+  if (!(await allowAttempt(`stock:${business}`, 4))) return fail(429, "You've changed this shop several times. Please wait a few minutes.");
+  // The fixed costs are lower and the limit higher than in the sample shop, so a small menu still makes a profit and an ordinary order in a costly shop doesn't wait.
+  const rules: Rules = { ...RULES, overhead: 50, approveAbove: Math.max(10_000, Math.ceil(Math.max(...items.map((i) => i.price)) / 1000) * 5000) };
+  const pick = (i: number) => items[i % items.length], of = (i: number, quantity: number, says: (what: string) => string) => ({ item: pick(i), quantity, product: pick(i).name, says: says(`${quantity} × ${pick(i).name}`) });
+  const many = Math.ceil((rules.approveAbove * 1.2) / pick(3).price);
+  await empty(business);
+  await (await getDb()).query("UPDATE businesses SET name = ?, rules = ?, about = ?, ai_mode = 'auto' WHERE id = ? AND demo_until IS NOT NULL", [text(input?.name, 60) || "My shop", JSON.stringify(rules), ABOUT.split("\n").slice(0, 2).join("\n"), business]);
+  const wrong = await saveItems(business, items);
+  if (wrong) return fail(400, wrong);
+  await sampleOrders(business, chat.channel_id, rules, {
+    made: of(0, 5, (w) => `Need ${w} by this week please`), paid: of(1, 3, (w) => `${w} please, same as last time`),
+    asked: of(2, 2, (w) => `Hi, I need ${w} for my daughter's birthday, in Pune`), big: of(3, many, (w) => `We need ${w} for an event, delivered to Pune in 9 days.`),
+    complaint: "What I got isn't what I ordered. Very disappointed.",
+  });
+  return { ok: true };
+}
+
+/** The visitor's own empty chat, and a few made-up customers so the other screens have something to show. */
+async function sampleOrders(business: string, channel: string, rules: Rules, s: Samples) {
+  const db = await getDb(), now = Date.now();
+  const at = (hoursAgo: number) => new Date(now - hoursAgo * 3_600_000).toISOString();
+  const total = (x: { item: Goods; quantity: number }) => x.item.price * x.quantity + rules.delivery;
   const chat = async (name: string, hoursAgo: number, visitor = false) => {
     const id = randomUUID();
     await db.query("INSERT INTO conversations (id, business_id, channel_id, wa_user_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", [id, business, channel, visitor ? "visitor" : id, name, at(hoursAgo)]);
@@ -85,25 +142,24 @@ export async function createDemo(ip: string): Promise<Result<{ user: string }>> 
     return id;
   };
   const a = await chat("Sample: Neha", 50), b = await chat("Sample: Farhan", 23), c = await chat("Sample: Ritu", 3);
-  await says(a, false, "Need 40 keychains with our cafe logo by this week", 50); await says(a, true, "Thank you! Your order is confirmed.", 49, true); await says(a, false, "Great, looking forward to seeing them", 22); await says(a, true, "Thank you! We'll message you when they're ready.", 21.9, true);
-  await says(b, false, "12 mugs please, same design as the photo I sent", 23); await says(b, true, "Thank you! Your order is confirmed.", 22, true);
-  await says(c, false, "The print on my T-shirt came off after one wash. Very disappointed.", 3);
+  await says(a, false, s.made.says, 50); await says(a, true, "Thank you! Your order is confirmed.", 49, true); await says(a, false, "Great, looking forward to seeing them", 22); await says(a, true, "Thank you! We'll message you when they're ready.", 21.9, true);
+  await says(b, false, s.paid.says, 23); await says(b, true, "Thank you! Your order is confirmed.", 22, true);
+  await says(c, false, s.complaint, 3);
   await db.query("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: "", action: "hold", quote: null, reason: "Is unhappy about something", sticky: true, at: at(3) }), c]);
-  const o = await order(a, 1001, "making", "acrylic keychains", 40, 3700, 1850, addDays(today, 2), 49);
-  await order(b, 1002, "confirmed", "printed mugs", 12, 2980, 0, addDays(today, 6), 22);
+  const o = await order(a, 1001, "making", s.made.product, s.made.quantity, total(s.made), Math.round(total(s.made) / 2), addDays(today, 2), 49);
+  await order(b, 1002, "confirmed", s.paid.product, s.paid.quantity, total(s.paid), 0, addDays(today, 6), 22);
   await db.query("INSERT INTO tasks (id, business_id, order_id, title, due) VALUES (?, ?, ?, 'Check quality and pack', ?)", [randomUUID(), business, o, addDays(today, 1)]);
   // One new enquiry with a detail missing, and one quote above the shop's limit, so it waits for the owner.
   const d = await chat("Sample: Priya", 5), e = await chat("Sample: Karan", 2);
-  await says(d, false, "Hi, do you make photo cakes? I need 2 for my daughter's birthday, in Pune", 5); await says(d, true, "Thank you for your message! On which date do you need it?", 4.9, true);
-  await order(d, 1003, "new", "photo cakes", 2, null, 0, null, 5);
-  await says(e, false, "We need 60 dry-fit team T-shirts, printed on both sides, delivered to Pune in 9 days. Logo and names are attached.", 2);
-  const big = await order(e, 1004, "new", "dry-fit T-shirts", 60, null, 0, addDays(today, 9), 2);
-  const shirt = await db.query<{ id: string }>("SELECT id FROM catalogue WHERE business_id = ? AND name = ?", [business, ITEMS[2].name]);
-  const line: Line = { item: shirt[0].id, name: ITEMS[2].name, quantity: 60, price: ITEMS[2].price, cost: ITEMS[2].cost, prep: ITEMS[2].prep };
-  const q = await makeQuote(business, big, [line], 0, addDays(today, 9), RULES);
-  await db.query("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: await quoteText(q, { language: "en-IN", roman: true }), action: "quote", quote: q.id, reason: `This quote is ${inr(q.total)}, above your ${inr(RULES.approveAbove)} limit`, sticky: false, at: at(2) }), e]);
+  await says(d, false, s.asked.says, 5); await says(d, true, "Thank you for your message! On which date do you need it?", 4.9, true);
+  await order(d, 1003, "new", s.asked.product, s.asked.quantity, null, 0, null, 5);
+  await says(e, false, s.big.says, 2);
+  const big = await order(e, 1004, "new", s.big.product, s.big.quantity, null, 0, addDays(today, 9), 2);
+  const shirt = await db.query<{ id: string }>("SELECT id FROM catalogue WHERE business_id = ? AND name = ?", [business, s.big.item.name]);
+  const line: Line = { item: shirt[0].id, name: s.big.item.name, quantity: s.big.quantity, price: s.big.item.price, cost: s.big.item.cost, prep: s.big.item.prep ?? null };
+  const q = await makeQuote(business, big, [line], 0, addDays(today, 9), rules);
+  await db.query("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: await quoteText(q, { language: "en-IN", roman: true }), action: "quote", quote: q.id, reason: `This quote is ${inr(q.total)}, above your ${inr(rules.approveAbove)} limit`, sticky: false, at: at(2) }), e]);
   await planOrder(business, o, addDays(today, 2), 4);
-  return { ok: true, user };
 }
 
 /** The chat where the visitor plays the customer, or null outside a demo. */

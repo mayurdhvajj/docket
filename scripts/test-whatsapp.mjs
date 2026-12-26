@@ -733,6 +733,37 @@ const checks = {
     const kept = await sql("SELECT COUNT(*) AS n FROM messages m JOIN businesses b ON b.id = m.business_id WHERE b.demo_until IS NULL", []);
     assert.equal(Number(kept[0].n), Number(had[0].n));
   },
+
+  async "a demo visitor's price list becomes a shop that takes orders on it"() {
+    const owner = cookie, had = (await call("/api/shop")).data.items.length, ip = { "x-forwarded-for": "10.9.9.31" };
+    const stock = (name, items) => call("/api/demo/shop", "POST", { name, items });
+    try {
+      assert.equal((await stock("Mine", [{ name: "Cake", price: 100 }])).status, 404, "an owner's shop could be replaced"); assert.equal((await call("/api/shop")).data.items.length, had);
+      cookie = ""; assert.equal((await stock("Mine", [{ name: "Cake", price: 100 }])).status, 401);
+      const other = (await call("/api/demo", "POST", undefined, ip)).cookie, mine = (await call("/api/demo", "POST", undefined, ip)).cookie;
+      cookie = mine; assert.equal((await stock("Mine", [])).status, 400); assert.equal((await stock("Mine", [{ name: "Cake", price: "free" }, null, { price: 4 }])).status, 400);
+      assert.equal((await call("/api/shop")).data.items.length, 5, "a bad list emptied the shop");
+      // the photo is read the same way as in a real shop, but only a few times
+      listed = [{ name: "Chocolate cake, 1 kg", price: 650, days: null }, { name: "Banana bread", price: 220, days: null }];
+      const read = () => fetch(URL_ + "/api/shop/read", { method: "POST", headers: { cookie, origin: URL_, "content-type": "image/png" }, body: Buffer.from("89504e470d0a1a0a00", "hex") });
+      const first = await read(); assert.equal(first.status, 200); const { items } = await first.json(); assert.equal(items.length, 2);
+      assert.equal((await stock("  Asha's   Bakery ", [...items, { name: "banana BREAD", price: 1 }])).status, 200);
+      const shop = (await call("/api/shop")).data; assert.deepEqual(shop.items.map((i) => [i.name, i.price, i.cost]), [["Banana bread", 220, 132], ["Chocolate cake, 1 kg", 650, 390]]);
+      const all = await chats(); assert.equal(all.length, 5); assert(!JSON.stringify(all).includes("mugs"), "the sample shop is still there");
+      const page = await (await fetch(URL_ + "/demo/play", { headers: { cookie } })).text(); assert(page.includes("Asha") && !page.includes("Northside"));
+      for (const p of ["/dashboard", "/orders", "/quotes"]) assert(!(await (await fetch(URL_ + p, { headers: { cookie } })).text()).includes("data-dgst"), p);
+      // an order on it, priced from it
+      const [me] = await sql("SELECT c.id FROM conversations c JOIN conversations d ON d.business_id = c.business_id WHERE d.id = ? AND c.wa_user_id = 'visitor'", [all[0].id]);
+      order = { product: "cake", quantity: 3, due: day(12), address: "Pune", language: "en-IN" }; kind = { intent: "details", sure: 0.95, care: 0.1 }; match = { items: [{ id: 2, quantity: 3 }], other: [], still_needed: [] };
+      assert.equal((await call("/api/demo/say", "POST", { text: "3 chocolate cakes to Pune" })).status, 200);
+      const quoted = await until("own shop quote", async () => { const t = await thread(me.id); return t.order?.status === "quoted" && t.messages.at(-1).direction === "out" && t; });
+      assert.match(quoted.messages.at(-1).body, /Total: ₹2,050/);
+      cookie = other; assert.equal((await call("/api/shop")).data.items.length, 5, "another demo changed");
+      cookie = mine; let last = 200; for (let i = 0; i < 4; i++) last = (await stock("Again", items)).status; assert.equal(last, 429);
+      for (let i = 0; i < 4; i++) last = (await read()).status; assert.equal(last, 429, "one demo can read photos without end");
+    } finally { cookie = owner; order = {}; match = { items: [], other: [], still_needed: [] }; listed = null; }
+    assert.equal((await call("/api/shop")).data.items.length, had);
+  },
   async "tables from the first version are left as they were"() {
     assert.deepEqual((await sql("SELECT id, payload FROM events", [])).map((r) => ({ ...r })), [{ id: "old", payload: "{}" }]);
   },

@@ -9,10 +9,10 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 export const metadata: Metadata = {
   title: "Docket · From chat to checkout",
   description:
-    "The smarter way to manage orders. Docket reads your customers' WhatsApp messages, works out the price from your own list and keeps track of every order until it's delivered.",
+    "AI order management for shops that sell in chats and DMs. Docket reads your customers' WhatsApp messages, fills in the order, works out the price from your own list and keeps track of it until it's delivered.",
   openGraph: {
-    title: "From chat to checkout. The smarter way to manage orders.",
-    description: "Docket turns WhatsApp chats into orders for small shops.",
+    title: "From chat to checkout. AI order management for shops that sell in chats and DMs.",
+    description: "Docket turns WhatsApp chats into orders for small shops. Instagram is coming soon.",
   },
 };
 

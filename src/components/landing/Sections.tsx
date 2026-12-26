@@ -181,15 +181,27 @@ export function Modes() {
   );
 }
 
-/* ---------- founder ---------- */
-export function Founder() {
+/* ---------- the first shop ---------- */
+export function FirstShop() {
   const tr = siteTr();
+  const rows = [
+    [tr("Before we can price it"), tr("We need the occasion, the budget and a little about the person. Docket asks for whatever the customer hasn't said yet.")],
+    [tr("The price"), tr("It comes from our own box list, with our costs counted in. We don't have to work it out again for every chat.")],
+    [tr("Before we can pack it"), tr("Names, photos, the address and the date sit with the order, not somewhere up in the chat.")],
+    [tr("Getting it out on time"), tr("Once the customer says yes, there's a to-do list counted back from the delivery date.")],
+  ];
   return (
     <section className="border-y border-line py-16 sm:py-24">
-      <figure className={cx(wrap, "text-center")}>
-        <blockquote className="mx-auto max-w-3xl font-display text-[clamp(22px,3vw,34px)] leading-[1.25] tracking-[-0.02em] text-balance">{tr("“I built Docket to run my own custom-order business, so I could spend less time in chats and more time making orders.”")}</blockquote>
-        <figcaption className="mt-5 text-[15px] text-ink-3">{tr("Founder, Docket")}</figcaption>
-      </figure>
+      <div className={cx(wrap, "grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.3fr]")}>
+        <div>
+          <h2 className="font-display text-[clamp(30px,4.2vw,46px)] font-medium leading-[1.05] tracking-[-0.035em] text-balance">{tr("The first shop on Docket is Tadaa, our own.")}</h2>
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-2">{tr("Tadaa makes gift boxes, mystery boxes and photo magazines to order, and ships them across India. No two orders are the same, so every one starts as a chat. That's why we use Docket for it.")}</p>
+          <a href="https://tadaa.co.in" target="_blank" rel="noopener" className="mt-4 inline-block py-2 text-[16px] font-medium underline decoration-accent underline-offset-4">{tr("Visit tadaa.co.in")}</a>
+        </div>
+        <dl className="divide-y divide-line border-y border-line">
+          {rows.map(([t, d]) => <div key={t} className="gap-6 py-5 sm:grid sm:grid-cols-[180px_1fr]"><dt className="text-[17px] font-medium leading-snug">{t}</dt><dd className="mt-1 text-[16px] leading-relaxed text-ink-2 sm:mt-0">{d}</dd></div>)}
+        </dl>
+      </div>
     </section>
   );
 }
@@ -232,6 +244,7 @@ export function Faq({ page }: { page?: boolean }) {
   const tr = siteTr();
   const qs = [
     [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.")],
+    [tr("Can I connect my WhatsApp number today?"), tr("Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.")],
     [tr("Can it manage orders from my website?"), tr("Not yet, but we plan to add it. You'll be able to connect your website to Docket, so its orders show up in the same place as your WhatsApp orders. If you need this, tell us when you join.")],
     [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],
     [tr("What happens when it isn't sure?"), tr("It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong.")],

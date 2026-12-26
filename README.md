@@ -1,18 +1,18 @@
 # Docket
 
-**It takes orders from your customers' messages, in their language. And it doesn't just believe "payment done".**
+**From chat to checkout. AI order management for shops that sell in chats and DMs.**
+
+Many small businesses in India take orders in messages, not on a checkout page. The quantity is in one message, the date in another, the address in a voice note. Someone has to read it all, work out the price, remember who paid and get it out on time.
+
+Docket does that work with them. It reads the chat, fills in the order, asks for what's missing, sends a price from the shop's own list, and follows the order until it's delivered. The customer keeps chatting as they always have, in their own language.
 
 > **Customer:** "bhaiya 20 mug chahiye, 10 January tak"
 >
 > **Docket** fills in the order, asks for the address, and sends a price made from the shop's own costs.
 >
-> **Customer:** "Payment done, please check"
+> **Customer:** "Yes, go ahead"
 >
-> **Docket, to the owner only:** "Says they've paid. Check your account first."
-
-Many small businesses in India get their orders in messages, not on a checkout page. One person has to reply to everyone, find the order inside the chat, work out the price, remember who paid, and get it all out on time.
-
-Docket does that work with them, from the first message to delivery. It handles the everyday parts by itself. For money, complaints and anything it isn't sure about, it stops and asks the owner. And when the owner's hands are full, they can just ask it out loud: "who should I reply to?"
+> **Docket** confirms it and gives the shop a to-do list, counted back from the delivery date.
 
 **[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [See the voice assistant](https://youtu.be/80-0T2VB3CY) (0:30) | [Website](https://www.mydocket.store)
 
@@ -22,65 +22,18 @@ Made for the Sarvam Year End Hackathon, **Open Initiative** track.
 
 [![Watch the Docket demo video](docs/video.jpg)](https://youtu.be/PO5ilZ-Q2yY)
 
-![The demo: the customer asks for a lower price in the chat, and the shop's side shows the order, the new price and the profit](docs/demo-price.jpg)
-
-## The problem
-
-Think of someone who sells printed T-shirts, cakes, gifts or decorations. On a normal day they:
-
-- **reply to everyone**, on more than one app, in more than one language, often late at night
-- **find the order inside the chat**: the quantity is in one message, the date in another, the address in a voice note
-- **work out a price** without losing money on it
-- **remember what was promised**: who paid half, whose order is due on Friday, who never answered
-
-None of it is hard. There is just too much of it, so it gets put off. A reply that waits until the evening is often an order that went to someone else.
-
-Docket keeps all of it in one place:
-
-| Before | With Docket |
-| --- | --- |
-| Orders hidden in long chats | Every order on a board, from enquiry to delivered |
-| The same questions, answered every day | Answered from the shop's own notes. New ones are asked once and remembered |
-| Prices worked out by hand | Worked out from the shop's own costs, never below its minimum profit |
-| "Did they pay?" | What is paid and what is still to come, for every order |
-| An English dashboard | Every screen the owner works in, in English and ten Indian languages |
-| "Who was I supposed to reply to?" | Ask out loud, or let Docket pick the three things to do first |
-
-## In 11 languages
-
-The customer isn't the only one who should get their own language. The person running the shop reads these screens all day. So Docket covers both, in English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia.
-
-| For | What is in their language |
-| --- | --- |
-| **The customer** | They write or send a voice note the way they normally do, also with languages mixed or typed in English letters ("20 mug chahiye"). The reply comes back in the same language, and a voice note gets a voice note |
-| **The shop owner** | Home, chats, orders, quotes, catalogue, rules, the price list reader, the voice set-up and the guided demo. One menu at the top switches all of it. They can talk to Docket in their language too |
-| **Someone visiting the website** | Every page about the product, the demo's start page and the login page, each with its own address: `/hi`, `/ta/pricing`, `/bn/demo` |
-
-![The website's first screen on a phone, in Hindi, Tamil, Bengali and Gujarati](docs/languages.jpg)
-
-An owner can work in Tamil while Docket replies to a customer in Gujarati. Amounts and dates in quotes and on the screens are filled in by code, so a translation can't change them.
-
-**Still in English:** the legal pages, the set-up page for whoever runs the server, and some sample customer chats on the website.
-
-**How we keep it right:** every phrase is in [`src/lib/words`](src/lib/words), one file per language. A check fails if any language misses a phrase, changes a number, or uses letters from another script. The wording was written with AI help, and native speakers haven't reviewed all of it yet. If something sounds wrong in your language, please open an issue.
-
-## What works today
-
-| Part | State |
-| --- | --- |
-| WhatsApp: read and reply, photos, files, voice notes | Works, on Meta's official Cloud API |
-| Orders, quotes, payments, tasks and the three modes | Works |
-| Talk to Docket and Catch up | Works, also in the demo. The demo has 30 voice talks a day for everyone together, 2 per visitor |
-| Voice replies in the owner's own voice | Works in a shop. Off in the demo, because anyone can open it |
-| Ten Indian languages, for customers, owners and the website | Works. See the notes above |
-| Other shops connecting their own number | By invitation, through the [pilot](https://www.mydocket.store/waitlist) |
-| Instagram, email and website orders | Planned. They will use the same inbox, orders and rules |
-
-When money rules, feelings or anything sensitive come up, Docket stops and asks the owner.
+**On this page:** [Try it](#try-it-in-three-minutes) | [What works today](#what-works-today) | [First shop](#the-first-shop-tadaa) | [What it does](#what-it-does) | [Languages](#in-11-languages) | [Sarvam AI](#how-it-uses-sarvam-ai-and-why-each-part-is-needed) | [Run it](#run-it) | [Checks](#check-it)
 
 ## Try it in three minutes
 
-Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. You write as the customer, by text, voice or photo, and see the shop's side next to it. The steps are shown on the screen, and there is always a suggested message to press:
+Open the [demo](https://www.mydocket.store/demo). There are two ways in:
+
+- **Use your own price list.** Photograph any price list, menu or rate card. Docket reads the items and prices, you check them, and your shop opens and takes orders on them. There's a sample list if you don't have one nearby.
+- **Use the sample print shop.** Press **Start the demo**.
+
+![A photo of a price list becomes a shop, and Docket prices an order from it](docs/own-shop.jpg)
+
+You write as the customer, by text, voice or photo, and see the shop's side next to it. The steps are on the screen, and there is always a suggested message to press:
 
 1. **Send an order.** Docket fills in the order and asks for what's missing.
 2. **Answer what it asks.** You get a price made from the shop's own price list.
@@ -92,18 +45,64 @@ Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. Y
 
 ![After "Payment done", Docket asks the owner to check their account before replying](docs/demo-payment.jpg)
 
-The demo runs the same code and the same AI as a real shop. Only WhatsApp and custom voices are left out.
+The demo runs the same code and the same AI as a real shop. Only WhatsApp and custom voices are left out. A price list doesn't show costs, so for your own shop the demo counts 60% of each price as the cost.
+
+## What works today
+
+| Part | State |
+| --- | --- |
+| WhatsApp: read and reply, photos, files, voice notes | **Works**, on Meta's official Cloud API |
+| Orders, quotes, payments, tasks and the three modes | **Works** |
+| A shop made from a photo of a price list | **Works**, also in the demo |
+| Talk to Docket and Catch up | **Works**, also in the demo. The demo has 30 voice talks a day for everyone together, 2 per visitor |
+| Voice replies in the owner's own voice | **Works** in a shop. Off in the demo, because anyone can open it |
+| Ten Indian languages and English, for customers, owners and the website | **Works**. See [the notes](#in-11-languages) |
+| Any shop connecting its own WhatsApp number | **Set up by hand for now**, through the [pilot](https://www.mydocket.store/waitlist). See below |
+| Instagram DMs | **Coming soon** |
+| Orders from a shop's website | **Coming soon** |
+| Email | **Coming soon** |
+
+**Why shops can't connect WhatsApp by themselves yet.** Meta lets a product connect other businesses' numbers only after approving it as a Tech Provider. That comes after Meta has verified our business, and that check is under way. We'll apply as a Tech Provider as soon as it's done. Until then we set up each shop by hand. Once it's approved, any shop will be able to connect its own number.
+
+Instagram, website and email orders will use the same inbox, orders and rules.
+
+## The first shop: Tadaa
+
+[Tadaa](https://tadaa.co.in) is our own shop, and the first one on Docket. It makes gift boxes, mystery boxes and photo magazines to order, and ships them across India. No two orders are the same, so every one starts as a chat. This is where Docket helps us:
+
+| Step | What Docket does for us |
+| --- | --- |
+| **Before we can price it** | We need the occasion, the budget and a little about the person. Docket asks for whatever the customer hasn't said yet |
+| **The price** | It comes from our own box list, with our costs counted in. We don't have to work it out again for every chat |
+| **Before we can pack it** | Names, photos, the address and the date sit with the order, not somewhere up in the chat |
+| **Getting it out on time** | Once the customer says yes, there's a to-do list counted back from the delivery date |
+
+## The problem it solves
+
+Think of someone who sells printed T-shirts, cakes, gifts or decorations. They reply to everyone, on more than one app and in more than one language, often late at night. None of it is hard. There is just too much of it, so it gets put off, and a reply that waits until the evening is often an order that went to someone else.
+
+| Before | With Docket |
+| --- | --- |
+| Orders hidden in long chats | Every order on a board, from enquiry to delivered |
+| The same questions, answered every day | Answered from the shop's own notes. New ones are asked once and remembered |
+| Prices worked out by hand | Worked out from the shop's own costs, never below its minimum profit |
+| "Did they pay?" | What is paid and what is still to come, for every order |
+| An English dashboard | Every screen the owner works in, in English and ten Indian languages |
+| "Who was I supposed to reply to?" | Ask out loud, or let Docket pick the three things to do first |
 
 ## What's different about it
 
-- **It replies in the owner's own voice.** Record 15 seconds, and a customer who sends a voice note hears the shop owner answer, in their language.
-- **It checks its answers before sending.** Every answer is compared with the shop's own notes. If they don't support it, the owner is asked instead.
-- **The owner never answers the same question twice.** When the notes don't cover something, the owner answers once and presses **Send and remember**. Docket uses that answer for the next customer, in their language.
-- **You can talk to it.** Press one button and ask "who should I reply to?" or "kitna paisa aana baaki hai?". It answers out loud from the shop's real orders, and the screen links to the customers it means.
-- **It tells you where to start.** An agent goes through everything that is waiting, reads the chats it needs, and picks three things, with the message already written. Nothing is sent until the owner taps Send.
-- **The owner works in their own language too**, not only the customer. Orders, chats, prices, rules, warnings and Catch up's suggestions switch between 11 languages in one place. Messages to customers stay in the customer's language.
+- **It takes the whole order, not just the first reply.** From the first message to a price, a yes, a to-do list and delivery, on one board.
 - **AI never decides a price.** AI reads and writes the words. Plain code works out every price, discount and profit.
+- **It checks its answers before sending.** Every answer is compared with the shop's own notes. If they don't support it, the owner is asked instead.
+- **The owner never answers the same question twice.** They answer once and press **Send and remember**. Docket uses that answer for the next customer, in their language.
+- **It knows when to stop.** For complaints, refunds, "payment done" and anything it isn't sure about, it asks the owner.
+- **It replies in the owner's own voice.** Record 15 seconds, and a customer who sends a voice note hears the shop owner answer, in their language.
+- **You can talk to it.** Ask "who should I reply to?" or "kitna paisa aana baaki hai?". It answers out loud from the shop's real orders, with links to the customers it means.
+- **It tells you where to start.** An agent goes through everything that is waiting, reads the chats it needs, and picks three things, with the message already written. Nothing is sent until the owner taps Send.
 - **The owner chooses how much it does**, from drafts only to handling whole orders.
+
+![The demo: the customer asks for a lower price in the chat, and the shop's side shows the order, the new price and the profit](docs/demo-price.jpg)
 
 | Orders by stage | What needs the owner today |
 | --- | --- |
@@ -146,8 +145,26 @@ The shop and customers in these pictures are samples.
 - **Talk to Docket**: a voice assistant on every screen. Ask about messages, replies, orders, payments and dates in your own language. It can only look things up. The button appears once the voice agent's settings are on the server.
 - **Catch up**: the three things to do first, chosen by a Sarvam Cowork agent, with messages ready to check and send.
 - **Pause or take over** any chat, and a history of who did what: Docket, the owner or the customer.
-- **Live demo**: each visitor gets a private sample shop that runs the same code and the same AI. It never touches WhatsApp, has limits on messages and AI use, closes after 24 hours, and is deleted when a later visitor starts a demo.
+- **Live demo**: each visitor gets a private shop, a sample one or one made from their own price list. It runs the same code and the same AI. It never touches WhatsApp, has limits on messages and AI use, closes after 24 hours, and is deleted when a later visitor starts a demo.
 - **Home and Orders** screens: who is waiting, what is due, and every order by stage.
+
+## In 11 languages
+
+The customer isn't the only one who should get their own language. The person running the shop reads these screens all day. So Docket covers both, in English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia.
+
+| For | What is in their language |
+| --- | --- |
+| **The customer** | They write or send a voice note the way they normally do, also with languages mixed or typed in English letters ("20 mug chahiye"). The reply comes back in the same language, and a voice note gets a voice note |
+| **The shop owner** | Home, chats, orders, quotes, catalogue, rules, the price list reader, the voice set-up and the guided demo. One menu at the top switches all of it. They can talk to Docket in their language too |
+| **Someone visiting the website** | Every page about the product, the demo's start page and the login page, each with its own address: `/hi`, `/ta/pricing`, `/bn/demo` |
+
+![The website's first screen on a phone, in Hindi, Tamil, Bengali and Gujarati](docs/languages.jpg)
+
+An owner can work in Tamil while Docket replies to a customer in Gujarati. Amounts and dates in quotes and on the screens are filled in by code, so a translation can't change them.
+
+**Still in English:** the legal pages, the set-up page for whoever runs the server, and some sample customer chats on the website.
+
+**How we keep it right:** every phrase is in [`src/lib/words`](src/lib/words), one file per language. A check fails if any language misses a phrase, changes a number, or uses letters from another script. The wording was written with AI help, and native speakers haven't reviewed all of it yet. If something sounds wrong in your language, please open an issue.
 
 ## How it uses Sarvam AI, and why each part is needed
 
@@ -235,7 +252,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 60 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 61 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

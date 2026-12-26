@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Makes a photo small enough to send, and drops its location data on the way. */
-export async function shrink(file: File, most = 1000, quality = 0.75): Promise<Blob> {
+export async function shrink(file: Blob, most = 1000, quality = 0.75): Promise<Blob> {
   const img = await createImageBitmap(file), scale = Math.min(1, most / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(img.width * scale));

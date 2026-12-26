@@ -74,13 +74,14 @@ export function Hero() {
         <div className="mx-auto max-w-5xl text-center">
           <h1 className="font-display text-[clamp(36px,5.6vw,64px)] font-medium leading-[1.02] tracking-[-0.04em] text-balance">
             <span className="block text-balance">{tr("From chat to checkout.")}</span>{" "}
-            <span className="block text-balance">{tr("The smarter way to manage orders.")}</span>
+            <span className="block text-balance">{tr("AI order management for shops that sell in chats and DMs.")}</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-[18px] leading-relaxed text-ink-2 text-pretty sm:text-[19px]">{tr("Docket helps small shops that take custom orders on WhatsApp and Instagram. It reads your customer's messages, works out the price and keeps track of the order until it's delivered.")}</p>
+          <p className="mx-auto mt-6 max-w-xl text-[18px] leading-relaxed text-ink-2 text-pretty sm:text-[19px]">{tr("Your customers message you as they do now. Docket reads the chat or voice note, fills in the order, works out the price from your list and keeps track of it until it's delivered.")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <SiteLink href="/demo" className={cx(btn.base, btn.primary, btn.lg)}>{tr("Try the live demo")}</SiteLink>
             <SiteLink href="/waitlist" className={cx(btn.base, btn.ghost, btn.lg)}>{tr("Join the pilot")}</SiteLink>
           </div>
+          <p className="mt-3 text-[15px]"><SiteLink href="/demo#own" className="inline-block py-2 font-medium underline decoration-accent underline-offset-4">{tr("Or try it with a photo of your own price list")}</SiteLink></p>
         </div>
         <div className="mt-12 sm:mt-16"><Demo /></div>
         <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[15px] text-ink-2">

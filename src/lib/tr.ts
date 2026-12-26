@@ -27,7 +27,7 @@ export function when(d: Date, lang: Lang, show: Intl.DateTimeFormatOptions): str
 export const SITE_PAGES = ["", "product", "how-it-works", "features", "demo", "pricing", "faq", "try", "contact", "waitlist", "login"] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
 /** Where a website page is in this language: /pricing in English, /hi/pricing in Hindi. */
-export const sitePath = (lang: Lang, path: string) => (lang === "en" || !(SITE_PAGES as readonly string[]).includes(path.slice(1)) ? path : `/${lang}${path === "/" ? "" : path}`);
+export const sitePath = (lang: Lang, path: string) => (lang === "en" || !(SITE_PAGES as readonly string[]).includes(path.slice(1).split("#")[0]) ? path : `/${lang}${path === "/" ? "" : path}`);
 
 export type Words = Record<string, string>;
 export type Translate = (english: string) => string;
