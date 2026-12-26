@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CheckCheck, Clock, Pencil, TriangleAlert } from "luci
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChannelBadge } from "@/components/ChannelBadge";
+import { Select } from "@/components/Pick";
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, usePoll } from "@/lib/client";
@@ -390,10 +391,7 @@ function Reply({ id, closesAt, ai, suggested, onSent }: { id: string; closesAt: 
           {before !== null
             ? <button type="button" onClick={() => { setText(before); setBefore(null); }} className="min-h-9 underline underline-offset-4">{tr("Undo translation")}</button>
             : (
-              <select aria-label={tr("Translate this reply")} value="" disabled={translating} onChange={(e) => translate(e.target.value as Language)} className="h-9 rounded-lg border border-line bg-bg px-2 text-[14px]">
-                <option value="" disabled>{translating ? tr("Translating…") : tr("Translate to")}</option>
-                {Object.entries(LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-              </select>
+              <Select label={tr("Translate this reply")} value="" placeholder={translating ? tr("Translating…") : tr("Translate to")} disabled={translating} onChange={translate} options={(Object.entries(LANGUAGES) as [Language, string][]).map(([value, label]) => ({ value, label }))} className="h-9 rounded-lg border border-line bg-bg px-2.5 text-[14px] hover:border-ink/30" />
             )}
         </div>
       )}
@@ -440,9 +438,7 @@ function TemplateReply({ id, onSent }: { id: string; onSent: () => Promise<void>
       {templates && !templates.length && <p className="text-[14px] text-ink-3">{tr("You have no approved text templates yet. Create one in Meta's WhatsApp Manager.")}</p>}
       {t && (
         <>
-          <label className="block text-[14px] font-medium">{tr("Template")}<select value={pick} onChange={(e) => { setPick(Number(e.target.value)); setValues({}); }} className="mt-1 block h-11 w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal">
-              {templates.map((x, i) => <option key={x.name + x.language} value={i}>{x.name} ({x.language})</option>)}
-            </select>
+          <label className="block text-[14px] font-medium">{tr("Template")}<Select label={tr("Template")} value={String(pick)} onChange={(v) => { setPick(Number(v)); setValues({}); }} options={templates.map((x, i) => ({ value: String(i), label: `${x.name} (${x.language})` }))} className="mt-1 h-11 w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal hover:border-ink/30" />
           </label>
           <p className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl bg-wa px-4 py-3 text-[15px] leading-snug">{t.body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, f: string) => values[f] || `[${f}]`)}</p>
           {t.fields.map((f) => (

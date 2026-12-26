@@ -54,7 +54,7 @@ export function SiteOrders() {
     <section className={cx(panel, "p-4 md:p-5")}>
       <h2 className="text-[17px] font-medium">{tr("Website orders")}</h2>
       <p className="mt-0.5 max-w-3xl text-[14px] text-ink-2">{tr("Orders placed on your own website show up on your Orders screen. Move one here, and your website shows the new status too.")}</p>
-      <a href="/developers" target="_blank" rel="noopener" className="mt-1 inline-flex min-h-10 items-center gap-1 text-[14px] font-medium underline decoration-accent underline-offset-4">{tr("Guide for your developer or AI assistant")}<ArrowUpRight size={15} aria-hidden /></a>
+      <a href="/developers/website" target="_blank" rel="noopener" className="mt-1 inline-flex min-h-10 items-center gap-1 text-[14px] font-medium underline decoration-accent underline-offset-4">{tr("Guide for your developer or AI assistant")}<ArrowUpRight size={15} aria-hidden /></a>
       {secret && (
         <div className="mt-3 rounded-xl bg-warn-soft p-3">
           <p className="text-[14px] text-warn">{tr("Copy this key now. You won't see it again. Keep it on your website's server, never inside a web page.")}</p>

@@ -191,14 +191,17 @@ export async function setPaid(business: string, id: string, paid: number) {
 export { finishTask };
 
 /** Marks a website order as changed here, so its website hears about it. Does nothing for other orders. */
-const tellSite = async (business: string, id: string) => {
-  await (await getDb()).query("UPDATE orders SET hook_due = ?, hook_tries = 0 WHERE id = ? AND business_id = ? AND external_id IS NOT NULL AND EXISTS (SELECT 1 FROM businesses b WHERE b.id = orders.business_id AND b.site_url IS NOT NULL)", [now(), id, business]);
+const tellSite = async (business: string, id: string, wait = 0) => {
+  await (await getDb()).query("UPDATE orders SET hook_due = ?, hook_tries = 0 WHERE id = ? AND business_id = ? AND external_id IS NOT NULL AND EXISTS (SELECT 1 FROM businesses b WHERE b.id = orders.business_id AND b.site_url IS NOT NULL)", [new Date(Date.now() + wait).toISOString(), id, business]);
 };
+/** How long a move can be undone before the shop's website hears of it. The button shows for a little less. */
+export const UNDO_MS = 7000;
+type Before = { at: number; to: Stage; status: Stage; part: number | null; confirmed_at: string | null; closed_at: string | null; quote: string | null; /** The website still had to hear something else. */ owed: boolean };
 
-/** `site` is set when the shop's website made the change, so it isn't told about it again. */
-export async function moveOrder(business: string, id: string, to: Stage, site = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+/** `site` is set when the shop's website made the change, so it isn't told about it again. `undo` keeps how the order was, and waits before telling the website. */
+export async function moveOrder(business: string, id: string, to: Stage, site = false, undo = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const db = await getDb();
-  const [o] = await db.query<Order & { closed_at: string | null }>(`SELECT ${COLS}, o.closed_at FROM orders o WHERE o.id = ? AND o.business_id = ?`, [id, business]);
+  const [o] = await db.query<Order & { closed_at: string | null; confirmed_at: string | null; part: number | null; hook_due: string | null }>(`SELECT ${COLS}, o.closed_at, o.confirmed_at, o.part, o.hook_due FROM orders o WHERE o.id = ? AND o.business_id = ?`, [id, business]);
   if (!o) return { ok: false, status: 404, error: "That order wasn't found." };
   if (!NOT_SOLD.includes(to) && !o.total) return { ok: false, status: 409, error: "Set the price in the order first." };
   if (SITE_ONLY.includes(to) && !o.external_id) return { ok: false, status: 409, error: "Only orders from your website have this stage." };
@@ -206,18 +209,40 @@ export async function moveOrder(business: string, id: string, to: Stage, site = 
   if (isEnquiry({ status: to }) && (o.closed_at || !isEnquiry(o))) await db.query("UPDATE orders SET part = ? WHERE id = ? AND business_id = ?", [await nextPart(business, o.conversation_id), id, business]);
   const at = now();
   // Confirmed the first time it moves past "new". Moving it back, or cancelling, takes it out of the takings.
-  await db.query("UPDATE orders SET status = ?, edited = 1, updated_at = ?, confirmed_at = CASE WHEN ? = 1 THEN COALESCE(confirmed_at, ?) ELSE NULL END, closed_at = ? WHERE id = ? AND business_id = ?", [
+  await db.query("UPDATE orders SET status = ?, edited = 1, updated_at = ?, confirmed_at = CASE WHEN ? = 1 THEN COALESCE(confirmed_at, ?) ELSE NULL END, closed_at = ?, undo = NULL WHERE id = ? AND business_id = ?", [
     to, at, NOT_SOLD.includes(to) ? 0 : 1, at, isClosed(to) ? (o.closed_at ?? at) : null, id, business,
   ]);
   if (o.status !== to) {
-    if (!site) await tellSite(business, id);
+    if (!site) await tellSite(business, id, undo ? UNDO_MS : 0);
     await note(business, o.conversation_id, site ? "docket" : "you", `${site ? "Your website moved" : "Moved"} order #${o.number} to ${STAGE_LABEL[to].toLowerCase()}`);
   }
+  let quote: string | null = null;
   if (!NOT_SOLD.includes(to) && NOT_SOLD.includes(o.status)) {
     const q = await latestQuote(business, id), { rules } = await getSettings(business);
-    if (q) await db.query("UPDATE quotes SET status = 'accepted', accepted_at = COALESCE(accepted_at, ?) WHERE id = ? AND business_id = ? AND status = 'sent'", [at, q.id, business]);
+    if (q) quote = (await db.query<{ id: string }>("UPDATE quotes SET status = 'accepted', accepted_at = COALESCE(accepted_at, ?) WHERE id = ? AND business_id = ? AND status = 'sent' RETURNING id", [at, q.id, business]))[0]?.id ?? null;
     await planOrder(business, id, o.due, q ? prepDays(q.lines, rules) : rules.prepDays);
   }
+  if (undo && o.status !== to) {
+    const was: Before = { at: Date.now(), to, status: o.status, part: o.part, confirmed_at: o.confirmed_at, closed_at: o.closed_at, quote, owed: !!o.hook_due };
+    await db.query("UPDATE orders SET undo = ? WHERE id = ? AND business_id = ? AND status = ?", [JSON.stringify(was), id, business, to]);
+  }
+  return { ok: true };
+}
+
+/** Puts an order back exactly as it was before the last move, if nothing has happened to it since. */
+export async function undoMove(business: string, id: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const db = await getDb(), [o] = await db.query<{ undo: string | null; number: number; conversation_id: string }>("SELECT undo, number, conversation_id FROM orders WHERE id = ? AND business_id = ?", [id, business]);
+  if (!o) return { ok: false, status: 404, error: "That order wasn't found." };
+  const late = { ok: false, status: 409, error: "It's too late to undo. Move the order instead." } as const, was = o.undo ? (JSON.parse(o.undo) as Before) : null;
+  if (!was || Date.now() - was.at > 60_000) return late;
+  // Only one press counts, and only while the order is still where that move left it.
+  const [done] = await db.query("UPDATE orders SET status = ?, part = ?, confirmed_at = ?, closed_at = ?, updated_at = ?, undo = NULL WHERE id = ? AND business_id = ? AND undo = ? AND status = ? RETURNING id", [was.status, was.part, was.confirmed_at, was.closed_at, now(), id, business, o.undo, was.to]);
+  if (!done) return late;
+  if (was.quote) await db.query("UPDATE quotes SET status = 'sent', accepted_at = NULL WHERE id = ? AND business_id = ? AND status = 'accepted'", [was.quote, business]);
+  // Still waiting to be sent: then the website never hears of it. Already sent, or on its way: it is told the old stage again.
+  const [kept] = was.owed ? [] : await db.query("UPDATE orders SET hook_due = NULL WHERE id = ? AND site_status = ? AND hook_due <= ? RETURNING id", [id, was.status, new Date(Date.now() + UNDO_MS).toISOString()]);
+  if (!kept) await tellSite(business, id);
+  await note(business, o.conversation_id, "you", `Moved order #${o.number} to ${STAGE_LABEL[was.status].toLowerCase()}`);
   return { ok: true };
 }
 

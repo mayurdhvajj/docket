@@ -18,6 +18,7 @@ import { PriceList, type Listed } from "./PriceList";
 import { Shell } from "./Shell";
 import { SiteOrders } from "./SiteOrders";
 import { rich } from "@/lib/rich";
+import { Confirm } from "./Confirm";
 import { useTr } from "@/components/app/Frame";
 
 const input = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-[16px] font-normal";
@@ -64,7 +65,8 @@ function Catalogue({ items, onChange, ai }: { items: Item[]; onChange: (i: Item[
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
   const [reading, setReading] = useState(false), [found, setFound] = useState<Listed[] | null>(null);
-  const [removing, setRemoving] = useState("");
+  const [removing, setRemoving] = useState(""), [sure, setSure] = useState<Item | null>(null);
+  const remove = (i: Item) => { setRemoving(i.id); void run(() => api("/api/shop/items", "DELETE", { id: i.id }), "Removed.").then(() => setRemoving("")); };
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setEdit((d) => d && { ...d, [k]: e.target.value });
 
   async function run(work: () => Promise<{ items: Item[] }>, done: string) {
@@ -140,11 +142,12 @@ function Catalogue({ items, onChange, ai }: { items: Item[]; onChange: (i: Item[
                 <p className="text-[13.5px] leading-snug text-ink-3">{tr(`${inr(i.price)}, costs you ${inr(i.cost)}`)}{i.prep !== null && `, ${tr(`${plural(i.prep, "day")} to make`)}`}{i.needs && `. ${tr(`Needs ${i.needs}`)}`}</p>
               </div>
               <button type="button" aria-label={tr(`Edit ${i.name}`)} onClick={() => { setNote(null); setEdit({ id: i.id, name: i.name, price: String(i.price), cost: String(i.cost), prep: i.prep === null ? "" : String(i.prep), needs: i.needs ?? "", available: !!i.available }); }} className="grid h-11 w-11 shrink-0 place-items-center text-ink-3 hover:text-ink"><Pencil size={16} aria-hidden /></button>
-              <button type="button" aria-label={tr(`Remove ${i.name}`)} disabled={busy} onClick={() => { if (!window.confirm(tr(`Remove ${i.name} from your list?`))) return; setRemoving(i.id); void run(() => api("/api/shop/items", "DELETE", { id: i.id }), "Removed.").then(() => setRemoving("")); }} className="grid h-11 w-11 shrink-0 place-items-center text-ink-3 hover:text-bad">{removing === i.id ? <Working><span className="sr-only">{tr("Removing…")}</span></Working> : <Trash2 size={16} aria-hidden />}</button>
+              <button type="button" aria-label={tr(`Remove ${i.name}`)} disabled={busy} onClick={() => setSure(i)} className="grid h-11 w-11 shrink-0 place-items-center text-ink-3 hover:text-bad">{removing === i.id ? <Working><span className="sr-only">{tr("Removing…")}</span></Working> : <Trash2 size={16} aria-hidden />}</button>
             </li>
           ))}
         </ul>
       )}
+      {sure && <Confirm text={tr(`Remove ${sure.name} from your list?`)} yes={tr("Remove")} onYes={() => remove(sure)} onClose={() => setSure(null)} />}
     </section>
   );
 }

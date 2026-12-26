@@ -6,12 +6,12 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
+import { TRY } from "./Palette";
 import { openTalk, Shell } from "./Shell";
 import { useTr } from "./Frame";
 
 type Reply = { answer: string; orders: { number: number; chat: string; customer: string }[] };
 type Turn = { role: "user" | "assistant"; content: string; orders?: Reply["orders"] };
-const TRY = ["Who should I reply to first?", "Which payments are still pending?", "What is due this week?", "How much did I confirm this month, and at what margin?"];
 
 /** "#1003" becomes a link to that customer's chat. */
 function Answer({ t }: { t: Turn }) {

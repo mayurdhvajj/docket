@@ -3,6 +3,7 @@
 import { Pencil, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
+import { DatePicker } from "@/components/Pick";
 import { Working } from "@/components/Working";
 import { api, dueDay } from "@/lib/client";
 import { inr } from "@/lib/format";
@@ -104,7 +105,7 @@ export function OrderPanel({ chat, thread, adding, start, onClose, onSaved }: { 
         <label className="block">{tr("What they want")}<input value={form.product} onChange={set("product")} maxLength={200} required className={cx(input, "h-11")} /></label>
         <div className="grid grid-cols-[2fr_3fr] gap-3">
           <label className="block">{tr("Quantity")}<input {...money} max={1_000_000} value={form.quantity} onChange={set("quantity")} className={cx(input, "h-11")} /></label>
-          <label className="block">{tr("Needed by")}<input type="date" value={form.due} onChange={set("due")} className={cx(input, "h-11 min-w-0")} /></label>
+          <label className="block min-w-0">{tr("Needed by")}<DatePicker label={tr("Needed by")} value={form.due} onChange={(due) => set("due")({ target: { value: due } })} className={cx(input, "!flex h-11 min-w-0")} /></label>
         </div>
         <label className="block">{tr("Sizes, colours and details")}<textarea rows={4} value={form.details} onChange={set("details")} maxLength={2000} className={cx(input, "py-2.5 leading-snug")} /></label>
         <label className="block">{tr("Deliver to")}<textarea rows={2} value={form.address} onChange={set("address")} maxLength={500} className={cx(input, "py-2.5 leading-snug")} /></label>
@@ -125,7 +126,7 @@ export function OrderPanel({ chat, thread, adding, start, onClose, onSaved }: { 
       <div className="shrink-0 border-t border-line p-4">
         {note && <p role={note.bad ? "alert" : "status"} className={cx("mb-2.5 text-[14px] leading-snug", note.bad ? "text-bad" : "text-ink-2")}>{tr(note.text)}</p>}
         {writing ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button form="order" disabled={!!busy || (!draft && !!order?.edited)} className={cx(act.base, act.dark, "flex-1")}>{busy === "save" ? <Working>{tr("Saving…")}</Working> : tr("Save order")}</button>
             {order && <button type="button" onClick={() => { setDraft(null); setEditing(false); setNote(null); }} disabled={!!busy} className={cx(act.base, act.line)}>{tr("Cancel")}</button>}
           </div>

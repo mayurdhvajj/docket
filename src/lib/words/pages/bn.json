@@ -225,5 +225,15 @@
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "গ্রাহক হ্যাঁ বললেই ডেলিভারির তারিখ থেকে পিছিয়ে গুনে কাজের তালিকা তৈরি হয়।",
  "Can I connect my WhatsApp number today?": "আমি কি আজই আমার WhatsApp নম্বর যুক্ত করতে পারি?",
  "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "হ্যাঁ, তবে এখন আমরা পাইলটের মাধ্যমে প্রতিটি দোকান নিজেরা সেট করে দিই। Meta আগে আমাদের ব্যবসা যাচাই করছে, তারপর Docket-কে Tech Provider হিসেবে অনুমোদন দিতে হবে। তারপর যেকোনো দোকান নিজের নম্বর নিজেই যুক্ত করতে পারবে।",
- "For developers": "ডেভেলপারদের জন্য"
+ "Documentation": "ডকুমেন্টেশন",
+ "Read the docs": "বিস্তারিত পড়ুন",
+ "Where your orders come from.": "আপনার অর্ডার কোথা থেকে আসে।",
+ "What works today, and what doesn't yet.": "আজ কী কাজ করে, আর কী এখনও করে না।",
+ "Works now": "এখন চালু",
+ "Partly works": "কিছুটা চালু",
+ "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "আপনার ওয়েবসাইটের অর্ডার Docket-এ আসে। Docket-এ অবস্থা বদলালে ওয়েবসাইটেও সেটাই দেখায়।",
+ "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket চ্যাট, ছবি আর ভয়েস নোট পড়ে, অর্ডার পূরণ করে আর উত্তর দেয়।",
+ "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "আপনি এখনও নিজে নিজের নম্বর জুড়তে পারবেন না। Meta অনুমোদন দেওয়া পর্যন্ত আমরা প্রতিটি দোকান নিজেরা সেট করে দিই।",
+ "Docket can't read or answer Instagram messages yet.": "Docket এখনও Instagram-এর মেসেজ পড়তে বা উত্তর দিতে পারে না।",
+ "Docket can't read orders sent by email yet.": "Docket এখনও ইমেলে আসা অর্ডার পড়তে পারে না।"
 }

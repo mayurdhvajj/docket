@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Languages, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { Select } from "@/components/Pick";
 import { btn, cx, wrap } from "./styles";
 import { keepLang, useTr } from "@/components/app/Frame";
 import { HOME_SECTIONS, LANGS, SITE_PAGES, sitePath, type Lang } from "@/lib/tr";
@@ -44,13 +45,9 @@ export function Nav() {
         </nav>
         <div className="flex items-center gap-2">
           {hasLangs && (
-            <label className="relative flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface text-[15px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink hover:border-ink/30 sm:px-4">
-              <Languages size={17} aria-hidden />
-              <span aria-hidden className="max-sm:hidden">{LANGS[tr.lang]}</span>
-              <select aria-label={tr("Language")} value={tr.lang} onChange={(e) => { const l = e.target.value as Lang; keepLang(l); router.push(sitePath(l, here), { scroll: false }); }} className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full text-[16px] text-ink opacity-0">
-                {Object.entries(LANGS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-              </select>
-            </label>
+            <Select right label={tr("Language")} value={tr.lang} onChange={(l) => { keepLang(l); router.push(sitePath(l, here), { scroll: false }); }} options={(Object.entries(LANGS) as [Lang, string][]).map(([value, label]) => ({ value, label, lang: value }))} className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface text-[15px] hover:border-ink/30 sm:px-4">
+              <Languages size={17} aria-hidden /><span className="max-sm:hidden">{LANGS[tr.lang]}</span>
+            </Select>
           )}
           <SiteLink href="/waitlist" className={cx(btn.base, btn.primary, "h-11 px-4 text-[15px] max-[359px]:hidden sm:px-5")}>{tr("Join waitlist")}</SiteLink>
           <button

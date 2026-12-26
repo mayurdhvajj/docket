@@ -1,4 +1,5 @@
 import type { HOME_SECTIONS } from "@/lib/tr";
+import { Channels } from "./Channels";
 import { Hero } from "./Hero";
 import { Languages } from "./Languages";
 import { Nav } from "./Nav";
@@ -21,6 +22,7 @@ export function OnePage({ at }: { at?: (typeof HOME_SECTIONS)[number] }) {
         <Problem />
         <HowItWorks />
         <Modes />
+        <Channels />
         <Features />
         <Languages />
         <QuoteEngine />

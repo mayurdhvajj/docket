@@ -225,5 +225,15 @@
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ਗਾਹਕ ਦੇ ਹਾਂ ਕਹਿੰਦੇ ਹੀ, ਡਿਲੀਵਰੀ ਦੀ ਤਾਰੀਖ਼ ਤੋਂ ਪਿੱਛੇ ਗਿਣ ਕੇ ਕੰਮਾਂ ਦੀ ਲਿਸਟ ਬਣ ਜਾਂਦੀ ਹੈ।",
  "Can I connect my WhatsApp number today?": "ਕੀ ਮੈਂ ਅੱਜ ਆਪਣਾ WhatsApp ਨੰਬਰ ਜੋੜ ਸਕਦਾ/ਸਕਦੀ ਹਾਂ?",
  "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ਹਾਂ, ਪਰ ਫ਼ਿਲਹਾਲ ਅਸੀਂ ਪਾਇਲਟ ਰਾਹੀਂ ਹਰ ਦੁਕਾਨ ਆਪ ਸੈੱਟ ਕਰਦੇ ਹਾਂ। Meta ਪਹਿਲਾਂ ਸਾਡੇ ਕਾਰੋਬਾਰ ਦੀ ਜਾਂਚ ਕਰ ਰਿਹਾ ਹੈ, ਫਿਰ ਉਸਨੇ Docket ਨੂੰ Tech Provider ਵਜੋਂ ਮਨਜ਼ੂਰੀ ਦੇਣੀ ਹੈ। ਉਸ ਤੋਂ ਬਾਅਦ ਕੋਈ ਵੀ ਦੁਕਾਨ ਆਪਣਾ ਨੰਬਰ ਆਪ ਜੋੜ ਸਕੇਗੀ।",
- "For developers": "ਡਿਵੈਲਪਰਾਂ ਲਈ"
+ "Documentation": "ਡਾਕੂਮੈਂਟੇਸ਼ਨ",
+ "Read the docs": "ਪੂਰੀ ਜਾਣਕਾਰੀ ਪੜ੍ਹੋ",
+ "Where your orders come from.": "ਤੁਹਾਡੇ ਆਰਡਰ ਕਿੱਥੋਂ ਆਉਂਦੇ ਹਨ।",
+ "What works today, and what doesn't yet.": "ਅੱਜ ਕੀ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਕੀ ਅਜੇ ਨਹੀਂ।",
+ "Works now": "ਹੁਣ ਚਾਲੂ ਹੈ",
+ "Partly works": "ਕੁਝ ਹਿੱਸਾ ਚਾਲੂ ਹੈ",
+ "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ਤੁਹਾਡੀ ਵੈੱਬਸਾਈਟ ਦੇ ਆਰਡਰ Docket ਵਿੱਚ ਆਉਂਦੇ ਹਨ। Docket ਵਿੱਚ ਸਥਿਤੀ ਬਦਲੋ, ਤਾਂ ਵੈੱਬਸਾਈਟ ਤੇ ਵੀ ਉਹੀ ਦਿਸਦੀ ਹੈ।",
+ "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ਚੈਟ, ਫ਼ੋਟੋ ਅਤੇ ਵੌਇਸ ਨੋਟ ਪੜ੍ਹਦਾ ਹੈ, ਆਰਡਰ ਭਰਦਾ ਹੈ ਅਤੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ।",
+ "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "ਤੁਸੀਂ ਅਜੇ ਆਪਣਾ ਨੰਬਰ ਆਪ ਨਹੀਂ ਜੋੜ ਸਕਦੇ। Meta ਦੀ ਮਨਜ਼ੂਰੀ ਮਿਲਣ ਤੱਕ ਅਸੀਂ ਹਰ ਦੁਕਾਨ ਆਪ ਸੈੱਟ ਕਰਦੇ ਹਾਂ।",
+ "Docket can't read or answer Instagram messages yet.": "Docket ਅਜੇ Instagram ਦੇ ਮੈਸੇਜ ਨਾ ਪੜ੍ਹ ਸਕਦਾ ਹੈ, ਨਾ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹੈ।",
+ "Docket can't read orders sent by email yet.": "Docket ਅਜੇ ਈਮੇਲ ਤੇ ਆਏ ਆਰਡਰ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ।"
 }

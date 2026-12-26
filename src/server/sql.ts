@@ -139,6 +139,7 @@ const ADDED: [table: string, column: string][] = [
   ["orders", "hook_due TEXT"], // when to next tell the website about a change. Null when it knows
   ["orders", "hook_tries INTEGER"],
   ["orders", "site_status TEXT"], // the status the website last knew
+  ["orders", "undo TEXT"], // how the order was before the last move, for the Undo button
   ["orders", "external_id TEXT"], // the website's own order number. Null for orders from a chat
 ];
 // These need the columns above. The first two stop two servers from adding the same enquiry or website order twice.

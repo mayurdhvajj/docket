@@ -295,7 +295,7 @@ export function Footer() {
   const tr = siteTr();
   const cols: { title: string; links: [string, string][] }[] = [
     { title: tr("Product"), links: [["/product", tr("Product tour")], ["/how-it-works", tr("How it works")], ["/features", tr("Features")], ["/demo", tr("Live demo")], ["/try", tr("Quote calculator")], ["/pricing", tr("Pricing")], ["/faq", tr("FAQ")]] },
-    { title: tr("Company"), links: [["/contact", tr("Contact")], ["/waitlist", tr("Join the waitlist")], ["/developers", tr("For developers")]] },
+    { title: tr("Company"), links: [["/contact", tr("Contact")], ["/waitlist", tr("Join the waitlist")], ["/developers", tr("Documentation")]] },
     { title: tr("Legal"), links: [["/privacy", tr("Privacy policy")], ["/terms", tr("Terms of service")], ["/refunds", tr("Cancellations & refunds")], ["/data-deletion", tr("Data deletion")]] },
   ];
   return (

@@ -4,10 +4,11 @@ import { Bell, BookOpen, FileText, Inbox as InboxIcon, Languages, LayoutDashboar
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { LogoMark } from "@/components/Logo";
+import { Select } from "@/components/Pick";
 import { api, usePoll } from "@/lib/client";
 import { MODES, type Mode } from "@/lib/desk";
 import { initials } from "@/lib/format";
@@ -17,6 +18,7 @@ import { LANGS, type Lang, sitePath } from "@/lib/tr";
 import { act, Bar, Tag } from "./bits";
 import { useChooseLang, useFrame, useTr } from "./Frame";
 import { NewOrder } from "./NewOrder";
+import { Palette } from "./Palette";
 
 const Voice = dynamic(() => import("./Voice"), { ssr: false });
 /** Opens the voice assistant from anywhere inside the app. */
@@ -52,20 +54,18 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
   const logout = () => { setLeaving(true); api("/api/auth/logout", "POST").then(() => leaveTo(sitePath(tr.lang, demo ? "/demo" : "/login")), (e: Error) => { setError(e.message); setLeaving(false); }); };
   const problem = notice || error;
 
-  const search = useRef<HTMLInputElement>(null);
+  const [finding, setFinding] = useState(false);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (search.current?.offsetParent) search.current.focus(); else router.push("/ask"); } };
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) setFinding(true); } };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [router]);
-  function ask(e: FormEvent) {
-    e.preventDefault();
-    const q = search.current?.value.trim();
+  }, []);
+  const ask = useCallback((q: string) => {
     // Handed over in this tab, so questions don't end up in web addresses.
-    if (q) sessionStorage.setItem("docket-ask", q);
+    sessionStorage.setItem("docket-ask", q);
     if (path === "/ask") window.dispatchEvent(new Event("docket-ask")); else router.push("/ask");
-    if (search.current) search.current.value = "";
-  }
+  }, [path, router]);
+  const add = useCallback(() => setAdding(true), []), found = useCallback(() => setFinding(false), []), screens = useMemo(() => [...(demo ? [PHONE] : []), ...MAIN, ...AI], [demo]);
 
   const link = (n: NavItem) => {
     const on = path === n.href;
@@ -105,13 +105,13 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
         <header className={cx("flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2.5 md:gap-3 md:px-6 md:py-3", focus && "max-lg:hidden")}>
           <Link href="/dashboard" aria-label={tr("Home")} className="hidden sm:block md:hidden"><LogoMark size={26} /></Link>
           <div className="min-w-0 flex-1"><h1 suppressHydrationWarning className="truncate font-display text-[18px] font-semibold leading-tight sm:text-[20px] tracking-[-0.02em]">{title}</h1><p className="truncate text-[13px] text-ink-3 max-md:hidden">{sub}</p></div>
-          <form onSubmit={ask} className="hidden w-[300px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-ink-3 focus-within:border-ink/40 lg:flex">
-            <Search size={15} aria-hidden /><input ref={search} aria-label={tr("Ask Docket")} maxLength={2000} placeholder={tr("Ask Docket: “which payments are pending?”")} className="h-9 min-w-0 flex-1 text-ellipsis bg-transparent text-[13.5px] text-ink outline-none" /><kbd className="rounded border border-line bg-surface px-1.5 font-sans text-[11px]">Ctrl K</kbd>
-          </form>
+          <button type="button" onClick={() => setFinding(true)} aria-haspopup="dialog" className="hidden h-10 w-[300px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-left text-[13.5px] text-ink-3 hover:border-ink/30 lg:flex">
+            <Search size={15} aria-hidden className="shrink-0" /><span className="min-w-0 flex-1 truncate">{tr("Search orders and customers, or ask a question")}</span><kbd className="rounded border border-line bg-surface px-1.5 font-sans text-[11px]">Ctrl K</kbd>
+          </button>
           {info.talk && now !== "off" && <button type="button" onClick={openTalk} aria-label={tr("Talk to Docket")} className={cx(act.base, act.accent, "max-md:w-10 max-md:!px-0")}><Mic size={16} aria-hidden /><span className="max-md:hidden">{tr("Talk")}</span></button>}
-          <Link href="/ask" aria-label={tr("Ask Docket")} className={cx(act.base, act.line, "w-10 !px-0 lg:hidden", info.talk && now !== "off" && "max-md:hidden")}><Search size={16} aria-hidden /></Link>
+          <button type="button" onClick={() => setFinding(true)} aria-label={tr("Search")} aria-haspopup="dialog" className={cx(act.base, act.line, "w-10 !px-0 lg:hidden", info.talk && now !== "off" && "max-[420px]:hidden")}><Search size={16} aria-hidden /></button>
           <Link href="/inbox?show=you" aria-label={info.needs ? tr(`${info.needs} waiting for you`) : tr("Nothing is waiting for you")} className={cx(act.base, act.line, "relative w-10 !px-0 max-md:hidden")}><Bell size={16} aria-hidden />{info.needs > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-surface" />}</Link>
-          <span className={cx(act.base, act.line, "relative !px-0 max-md:w-10 md:!px-3 focus-within:outline-2")}><Languages size={16} aria-hidden /><span aria-hidden className="max-xl:hidden">{LANGS[tr.lang]}</span><select aria-label="Language, भाषा, ભાષા" value={tr.lang} onChange={(e) => choose(e.target.value as Lang)} className="absolute inset-0 w-full cursor-pointer opacity-0">{Object.entries(LANGS).map(([k, name]) => <option key={k} value={k} lang={k}>{name}</option>)}</select></span>
+          <Select right label="Language, भाषा, ભાષા" value={tr.lang} onChange={choose} options={(Object.entries(LANGS) as [Lang, string][]).map(([value, label]) => ({ value, label, lang: value }))} className={cx(act.base, act.line, "!px-0 max-md:w-10 md:!px-3")}><Languages size={16} aria-hidden /><span className="max-xl:hidden">{LANGS[tr.lang]}</span></Select>
           <button onClick={() => setAdding(true)} aria-label={tr("New order")} className={cx(act.base, act.dark, "max-md:w-10 max-md:!px-0")}><Plus size={16} aria-hidden /><span className="max-md:hidden">{tr("New order")}</span></button>
           <button onClick={logout} disabled={leaving} aria-label={leave} className="grid h-10 w-8 place-items-center text-ink-2 md:hidden">{leaving ? <Working><span className="sr-only">{leave}</span></Working> : <LogOut size={17} aria-hidden />}</button>
         </header>
@@ -126,6 +126,7 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
         })}
       </nav>
       {talking && <Voice onClose={() => setTalking(false)} />}
+      {finding && <Palette screens={screens} talk={info.talk && now !== "off"} onAsk={ask} onNew={add} onTalk={openTalk} onClose={found} />}
       {adding && <NewOrder onClose={() => setAdding(false)} />}
     </div>
   );

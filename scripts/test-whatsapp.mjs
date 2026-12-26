@@ -1070,6 +1070,12 @@ const checks = {
       const move = async (id, status) => assert.equal((await call(`/api/orders/${id}`, "PATCH", { status })).status, 200), a = await place("W1");
       for (const status of ["making", "shipped", "out_for_delivery", "delivered", "returned"]) { await move(a, status); await until(status, () => mine.get("W1") === status); }
       assert.equal(got.at(-1).was, "delivered"); assert.equal((await call(`/api/orders/${a}`, "PATCH", { paid: 500 })).status, 200); await until("the payment", () => got.at(-1).paid === 500);
+      // a move from the board waits a moment, so Undo can stop it before the website hears
+      const u = await place("W8"), step = async (body, want = 200) => assert.equal((await call(`/api/orders/${u}`, "PATCH", body)).status, want), seen = got.length, was = async () => { const o = (await call("/api/orders")).data.orders.find((x) => x.id === u); return o.status; };
+      await step({ undo: true }, 409); await step({ status: "shipped", pause: true }); await call("/api/frame"); await step({ undo: true }); assert.equal(await was(), "confirmed"); await step({ undo: true }, 409);
+      await new Promise((r) => setTimeout(r, 7600)); await call("/api/frame"); await new Promise((r) => setTimeout(r, 300)); assert.equal(got.length, seen, "the website heard of a move that was undone");
+      const [dates] = await change("SELECT confirmed_at, closed_at FROM orders WHERE id = ?", [u]) ?? []; await step({ status: "cancelled", pause: true }); assert.equal(got.length, seen); await until("after the pause", async () => { await new Promise((r) => setTimeout(r, 100)); return mine.get("W8") === "cancelled"; });
+      await step({ undo: true }); await until("undone late", () => mine.get("W8") === "confirmed"); if (dates) assert.deepEqual((await change("SELECT confirmed_at, closed_at FROM orders WHERE id = ?", [u]))[0], dates);
       // a chat order has none of the website's stages
       const chatty = (await call("/api/orders")).data.orders.find((o) => !o.external_id && o.total); assert.equal((await call(`/api/orders/${chatty.id}`, "PATCH", { status: "shipped" })).status, 409);
       // cancelled by the customer: Docket follows, and doesn't send it back
@@ -1098,6 +1104,8 @@ const checks = {
     const given = async (from, body) => {
       const start = heard.length, id = ++n; await hook(text("wamid.pv" + id, from, body + " q" + id, { user: "IN.pv" + id, name: "Asker " + id }));
       const facts = await until("the answer for " + body, () => heard.slice(start).find((h) => h.raw.includes("<facts>") && h.raw.includes("q" + id)));
+      // Let everything about this person finish, so nothing of theirs is counted for the next one.
+      for (let seen = -1, still = 0; still < 8; ) { still = heard.length === seen ? still + 1 : 0; seen = heard.length; await new Promise((r) => setTimeout(r, 100)); }
       return ["zebra", "walrus", "ostrich"].filter((w) => heard.slice(start).some((h) => h.raw.includes(w))).join() + (facts.raw.includes("must send us its order number") ? "?" : "");
     };
     try {

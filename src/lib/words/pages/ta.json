@@ -225,5 +225,15 @@
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "வாடிக்கையாளர் சரி என்றதும், டெலிவரி தேதியிலிருந்து பின்னோக்கிக் கணக்கிட்ட வேலைப் பட்டியல் தயாராகும்.",
  "Can I connect my WhatsApp number today?": "இன்றே என் WhatsApp எண்ணை இணைக்க முடியுமா?",
  "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "முடியும், ஆனால் இப்போதைக்கு பைலட் மூலம் ஒவ்வொரு கடையையும் நாங்களே அமைத்துத் தருகிறோம். Meta முதலில் எங்கள் தொழிலைச் சரிபார்க்கிறது, பிறகு Docket-ஐ Tech Provider ஆக அனுமதிக்க வேண்டும். அதன் பிறகு எந்தக் கடையும் தன் எண்ணைத் தானே இணைக்கலாம்.",
- "For developers": "டெவலப்பர்களுக்கு"
+ "Documentation": "ஆவணங்கள்",
+ "Read the docs": "முழு விவரம் படிக்கவும்",
+ "Where your orders come from.": "உங்கள் ஆர்டர்கள் எங்கிருந்து வருகின்றன.",
+ "What works today, and what doesn't yet.": "இன்று எது வேலை செய்கிறது, எது இன்னும் இல்லை.",
+ "Works now": "இப்போது வேலை செய்கிறது",
+ "Partly works": "ஒரு பகுதி வேலை செய்கிறது",
+ "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "உங்கள் வெப்சைட் ஆர்டர்கள் Docket-க்கு வரும். Docket-இல் நிலையை மாற்றினால், வெப்சைட்டிலும் அது தெரியும்.",
+ "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket சாட், போட்டோ, வாய்ஸ் நோட் ஆகியவற்றைப் படித்து, ஆர்டரை நிரப்பி, பதிலளிக்கும்.",
+ "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "உங்கள் எண்ணை நீங்களே இணைக்க இன்னும் முடியாது. Meta அனுமதி தரும் வரை, ஒவ்வொரு கடையையும் நாங்களே அமைத்துத் தருகிறோம்.",
+ "Docket can't read or answer Instagram messages yet.": "Docket-ஆல் இன்னும் Instagram மெசேஜ்களைப் படிக்கவோ பதிலளிக்கவோ முடியாது.",
+ "Docket can't read orders sent by email yet.": "Docket-ஆல் இன்னும் ஈமெயிலில் வரும் ஆர்டர்களைப் படிக்க முடியாது."
 }

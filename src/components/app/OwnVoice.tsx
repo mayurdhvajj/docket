@@ -3,6 +3,7 @@
 import { Mic, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { btn, cx } from "@/components/landing/styles";
+import { Select } from "@/components/Pick";
 import { Working } from "@/components/Working";
 import { api, sendForm } from "@/lib/client";
 import { toWav, useRecorder } from "@/lib/media";
@@ -93,12 +94,12 @@ function Add({ ai, saved, onDone, onCancel }: { ai: boolean; saved: State["saved
   }
   return (
     <form onSubmit={save} className="mt-4 space-y-4 border-t border-line pt-4">
-      {saved.length > 0 && <label className="block max-w-md text-[14px] font-medium">{tr("Which voice?")}<select value={from} onChange={(e) => { setFrom(e.target.value); setAgreed(false); setError(""); }} className={field}>{saved.map((v) => <option key={v.id} value={v.id}>{tr(`${v.name}, saved in your Sarvam account`)}</option>)}<option value="record">{tr("Record a new one")}</option></select></label>}
+      {saved.length > 0 && <label className="block max-w-md text-[14px] font-medium">{tr("Which voice?")}<Select label={tr("Which voice?")} value={from} onChange={(v) => { setFrom(v); setAgreed(false); setError(""); }} options={[...saved.map((v) => ({ value: v.id, label: tr(`${v.name}, saved in your Sarvam account`) })), { value: "record", label: tr("Record a new one") }]} className={cx(field, "!flex")} /></label>}
       {record && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-[14px] font-medium">{tr("Whose voice is it?")}<input value={name} required maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={tr("Your name")} className={field} /></label>
-            <label className="block text-[14px] font-medium">{tr("Language you'll speak")}<select value={language} onChange={(e) => { setLanguage(e.target.value as Language); setClip(null); }} className={field}>{Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></label>
+            <label className="block text-[14px] font-medium">{tr("Language you'll speak")}<Select label={tr("Language you'll speak")} value={language} onChange={(v) => { setLanguage(v); setClip(null); }} options={(Object.entries(LANGUAGES) as [Language, string][]).map(([value, v]) => ({ value, label: tr(v) }))} className={cx(field, "!flex")} /></label>
           </div>
           <div className="rounded-xl bg-bg-2 px-4 py-3.5">
             <p className="text-[13px] text-ink-3">{read ? tr("Read this out, the way you talk to customers") : tr(`Talk to a customer in ${LANGUAGES[language]} for 10 to 15 seconds: greet them, and say their order has started`)}</p>

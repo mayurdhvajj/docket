@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cx } from "@/components/landing/styles";
+import { Select } from "@/components/Pick";
 import { Working } from "@/components/Working";
 import { api } from "@/lib/client";
 import { checks, lowest, sums, type Item, type Line, type Quote, type Settings } from "@/lib/desk";
@@ -62,10 +63,7 @@ export function QuoteEditor({ chat, order, quote, submit = "Prepare message", ca
       {rows.map((r, n) => (
         <div key={r.key} className="space-y-2 rounded-xl border border-line-2 p-2.5">
           <div className="flex gap-2">
-            <select aria-label={tr(`Item ${n + 1}`)} value={r.item} onChange={(e) => change(r.key, { item: e.target.value })} className={cx(field, "flex-1")}>
-              {shop.items.map((i) => <option key={i.id} value={i.id}>{i.name}, {inr(i.price)}</option>)}
-              <option value={OWN}>{tr("Something else")}</option>
-            </select>
+            <Select label={tr(`Item ${n + 1}`)} value={r.item} onChange={(item) => change(r.key, { item })} options={[...shop.items.map((i) => ({ value: i.id, label: `${i.name}, ${inr(i.price)}` })), { value: OWN, label: tr("Something else") }]} className={cx(field, "flex-1")} />
             <input aria-label={tr(`Quantity of item ${n + 1}`)} type="number" min={1} value={r.quantity} onChange={(e) => change(r.key, { quantity: e.target.value })} className={cx(field, "!w-20")} />
             {rows.length > 1 && <button type="button" aria-label={tr(`Remove item ${n + 1}`)} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className="grid h-10 w-8 shrink-0 place-items-center text-ink-3 hover:text-bad"><X size={16} aria-hidden /></button>}
           </div>
