@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, BookOpen, FileText, Inbox as InboxIcon, LayoutDashboard, LogOut, Package, Plus, Search, Settings, Smartphone, Store } from "lucide-react";
+import { Bell, BookOpen, FileText, Inbox as InboxIcon, LayoutDashboard, LogOut, Mic, Package, Plus, Search, Settings, Smartphone, Store } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -15,6 +16,10 @@ import type { FrameInfo } from "@/lib/orders";
 import { act, Bar, Tag } from "./bits";
 import { useFrame } from "./Frame";
 import { NewOrder } from "./NewOrder";
+
+const Voice = dynamic(() => import("./Voice"), { ssr: false });
+/** Opens the voice assistant from anywhere inside the app. */
+export const openTalk = () => window.dispatchEvent(new Event("docket-talk"));
 
 const MAIN = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -40,7 +45,8 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
   const refresh = useCallback(async () => { try { setInfo(await api<FrameInfo>("/api/frame")); } catch { /* the screen itself says when we're offline */ } }, []);
   usePoll(refresh, 15_000);
   const { demo } = info, now = mode ?? info.mode, leave = demo ? "End demo" : "Log out";
-  const [error, setError] = useState(""), [leaving, setLeaving] = useState(false), [adding, setAdding] = useState(false);
+  const [error, setError] = useState(""), [leaving, setLeaving] = useState(false), [adding, setAdding] = useState(false), [talking, setTalking] = useState(false);
+  useEffect(() => { const go = () => setTalking(true); window.addEventListener("docket-talk", go); return () => window.removeEventListener("docket-talk", go); }, []);
   const logout = () => { setLeaving(true); api("/api/auth/logout", "POST").then(() => leaveTo(demo ? "/demo" : "/login"), (e: Error) => { setError(e.message); setLeaving(false); }); };
   const problem = notice || error;
 
@@ -100,7 +106,8 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
           <form onSubmit={ask} className="hidden w-[300px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-ink-3 focus-within:border-ink/40 lg:flex">
             <Search size={15} aria-hidden /><input ref={search} aria-label="Ask Docket" maxLength={2000} placeholder="Ask Docket: “which payments are pending?”" className="h-9 min-w-0 flex-1 text-ellipsis bg-transparent text-[13.5px] text-ink outline-none" /><kbd className="rounded border border-line bg-surface px-1.5 font-sans text-[11px]">Ctrl K</kbd>
           </form>
-          <Link href="/ask" aria-label="Ask Docket" className={cx(act.base, act.line, "w-10 !px-0 lg:hidden")}><Search size={16} aria-hidden /></Link>
+          {info.talk && now !== "off" && <button type="button" onClick={openTalk} aria-label="Talk to Docket" className={cx(act.base, act.accent, "max-md:w-10 max-md:!px-0")}><Mic size={16} aria-hidden /><span className="max-md:hidden">Talk</span></button>}
+          <Link href="/ask" aria-label="Ask Docket" className={cx(act.base, act.line, "w-10 !px-0 lg:hidden", info.talk && now !== "off" && "max-md:hidden")}><Search size={16} aria-hidden /></Link>
           <Link href="/inbox?show=you" aria-label={info.needs ? `${info.needs} waiting for you` : "Nothing is waiting for you"} className={cx(act.base, act.line, "relative w-10 !px-0")}><Bell size={16} aria-hidden />{info.needs > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-surface" />}</Link>
           <button onClick={() => setAdding(true)} aria-label="New order" className={cx(act.base, act.dark, "max-md:w-10 max-md:!px-0")}><Plus size={16} aria-hidden /><span className="max-md:hidden">New order</span></button>
           <button onClick={logout} disabled={leaving} aria-label={leave} className="grid h-10 w-8 place-items-center text-ink-2 md:hidden">{leaving ? <Working><span className="sr-only">{leave}</span></Working> : <LogOut size={17} aria-hidden />}</button>
@@ -115,6 +122,7 @@ export function Shell({ business, title, sub, notice, focus, mode, children }: {
           return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cx("relative flex h-14 flex-col items-center justify-center gap-0.5 text-[12px]", on ? "font-medium text-accent-ink" : "text-ink-2")}><n.icon size={20} aria-hidden />{n.label}{n.count && info[n.count] > 0 && <span aria-hidden className="absolute left-1/2 top-2 ml-1.5 h-2 w-2 rounded-full bg-accent" />}</Link>;
         })}
       </nav>
+      {talking && <Voice onClose={() => setTalking(false)} />}
       {adding && <NewOrder onClose={() => setAdding(false)} />}
     </div>
   );

@@ -10,6 +10,7 @@ import { inr, plural } from "@/lib/format";
 import { STAGE_LABEL, summary, type Overview } from "@/lib/orders";
 import type { Mode } from "@/lib/desk";
 import { act, Bar, panel, Spark, Tag } from "./bits";
+import { CatchUp } from "./CatchUp";
 import { ModePicker } from "./ModePicker";
 import { Shell } from "./Shell";
 
@@ -59,6 +60,7 @@ export function Home({ business, initial, now, mode: start, canAi }: { business:
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
         <div className="mx-auto max-w-6xl space-y-4">
           <Briefing o={o} />
+          {mode !== "off" && <CatchUp />}
 
           <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
             {cards.map((c) => (

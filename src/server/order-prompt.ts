@@ -319,7 +319,7 @@ export function cleanAnswers(o: Record<string, unknown> | null, facts: string) {
   return { ...sorted(done), done };
 }
 export const sorted = (done: { ask: string; answer: string | null }[]) => ({ answer: [...new Set(done.flatMap((d) => d.answer ?? []))].join(" ") || null, open: done.filter((d) => !d.answer).map((d) => d.ask).slice(0, 3), asked: done.length });
-const westernDigits = (s: string) => s.normalize("NFKC").replace(/\p{Nd}/gu, (c) => { let n = c.codePointAt(0)!; while (/\p{Nd}/u.test(String.fromCodePoint(n - 1)) && c.codePointAt(0)! - n < 9) n--; return String(c.codePointAt(0)! - n); }).replace(/(?<=\d),(?=\d)/g, "");
+export const westernDigits = (s: string) => s.normalize("NFKC").replace(/\p{Nd}/gu, (c) => { let n = c.codePointAt(0)!; while (/\p{Nd}/u.test(String.fromCodePoint(n - 1)) && c.codePointAt(0)! - n < 9) n--; return String(c.codePointAt(0)! - n); }).replace(/(?<=\d),(?=\d)/g, "");
 /** An answer may only contain numbers that are in the facts, and no links. A second check that doesn't rely on AI. */
 export function safeAnswer(v: unknown, facts: string): string | null {
   const a = typeof v === "string" ? v.trim() : "";

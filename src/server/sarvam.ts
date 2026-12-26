@@ -9,7 +9,7 @@ import { INTENTS, asksPrice, isSure, settled, weigh, type Intent } from "@/lib/d
 import { splitVoice } from "./ogg";
 import { agreedSplit, apartRequest, answerRequest, askedRequest, careOf, reallyAsked, supported, supportRequest, sorted, type Asked, asSecond, asksFor, cleanAnswers, cleanList, cleanMatch, decisionRequest, filesGiven, givenRequest, languageOf, matchRequest, orderRequest, parseAnswer, PRICE_LIST, splitRequest, stillOpen, unsureRequest, type Known, type Listed, type Piece, type Sellable } from "./order-prompt";
 
-const key = () => process.env.SARVAM_API_KEY?.trim() || process.env.sarvam_api_key?.trim() || "";
+export const key = () => process.env.SARVAM_API_KEY?.trim() || process.env.sarvam_api_key?.trim() || "";
 export const hasAi = () => !!key();
 
 function base() {

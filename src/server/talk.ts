@@ -9,6 +9,7 @@ import type { User } from "./auth";
 import { indiaDay } from "./day";
 import { AiError } from "./sarvam";
 import { ask, type Turn } from "./ask";
+import { shopBrief, type Waiting } from "./brief";
 import { getDb } from "./sql";
 
 const env = (k: string) => process.env[k]?.trim() ?? "";
@@ -29,7 +30,8 @@ const fingerprint = (code: string) => createHash("sha256").update(code).digest("
 /** Order numbers as they are said: "order 1005", not "#1005". */
 const spoken = (answer: string) => answer.replace(/(\borders?\s+)#(\d+)/gi, "$1$2").replace(/(^|[.!?]\s+)?(?:order\s*)?#(\d+)/gi, (_, start: string | undefined, n: string) => (start === undefined ? "order " : `${start}Order `) + n);
 
-export type Opened = { url: string; code: string; seconds: number };
+/** `facts` goes to the assistant when it starts, so it can answer most questions at once. The names are only for the owner's own screen. */
+export type Opened = { url: string; code: string; seconds: number; facts: string; waiting: Waiting[]; people: { number: number; chat: string; customer: string }[] };
 export async function openCall(u: User): Promise<Opened | { error: string; status: number }> {
   const db = await getDb(), now = new Date(), today = indiaDay(now), seconds = u.demo ? LENGTH.demo : LENGTH.shop;
   const code = randomBytes(32).toString("base64url"), id = fingerprint(code);
@@ -43,6 +45,8 @@ export async function openCall(u: User): Promise<Opened | { error: string; statu
 
   const s = settings(), path = `/api/app-runtime/orgs/${encodeURIComponent(s.org)}/workspaces/${encodeURIComponent(s.workspace)}/apps/${encodeURIComponent(s.agent)}/url?interaction_type=call`;
   let status = 0, url = "";
+  const briefing = shopBrief(u.business_id);
+  briefing.catch(() => {}); // awaited below, after the address
   try {
     const r = await fetch(base() + path, { headers: { "X-API-Key": s.key }, cache: "no-store", signal: AbortSignal.timeout(15_000) });
     status = r.status;
@@ -53,10 +57,10 @@ export async function openCall(u: User): Promise<Opened | { error: string; statu
     console.error("[docket] Sarvam voice agent didn't open", status);
     throw new AiError(status === 401 || status === 403 ? "Sarvam didn't accept the voice agent's key. Check it on the server." : status === 404 ? "Sarvam couldn't find the voice agent. Check its ids, and that a version is saved." : "The call couldn't start. Please try again.");
   }
-  const u2 = new URL(url);
+  const brief = await briefing, u2 = new URL(url);
   // A random name for the caller. Sarvam doesn't need to know which shop it is.
   for (const [k, v] of Object.entries({ user_identifier: id.slice(0, 16), user_identifier_type: "custom", input_sample_rate: HERTZ.in, output_sample_rate: HERTZ.out, interaction_type: "call" })) u2.searchParams.set(k, String(v));
-  return { url: u2.toString(), code, seconds };
+  return { url: u2.toString(), code, seconds, facts: spoken(brief.text), waiting: brief.waiting, people: brief.people };
 }
 
 /** Whose call this is, or null when the code is wrong or the call is over. */

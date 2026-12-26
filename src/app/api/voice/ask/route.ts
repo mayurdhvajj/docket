@@ -11,8 +11,12 @@ const PATIENCE = 25_000;
 
 /** Called by Sarvam's voice agent during a call: { transcript } or { question }, with the call's code in the x-docket-call header. Always answers with something it can say. */
 export async function POST(req: NextRequest) {
-  const call = await callFor(req.headers.get("x-docket-call") ?? "");
-  if (!call) return json({ error: "Unknown call" }, 401);
+  const code = req.headers.get("x-docket-call") ?? "", call = await callFor(code);
+  if (!call) {
+    // Says what to fix in the agent's tool, without writing the code down.
+    console.error("[docket] refused a question from a call:", !code ? "no x-docket-call header" : code.length === 43 ? "the call is over or unknown" : "the header isn't linked to the docket_call variable");
+    return json({ error: "Unknown call" }, 401);
+  }
   const { question, transcript } = heardIn((await readText(req, 100_000)) ?? "");
   if (!question && !transcript) return json({ answer: "I didn't catch the question. Could you say it again?" });
   if (!(await aiOn(call.business_id))) return json({ answer: "AI help is switched off for this shop." });

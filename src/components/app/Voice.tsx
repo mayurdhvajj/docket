@@ -1,0 +1,103 @@
+"use client";
+
+// Talk to Docket: a full-screen voice assistant. Speak, hear the answer, see it written with links to the orders. Loaded only when it's opened.
+
+import { Mic, MicOff, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { cx } from "@/components/landing/styles";
+import { LogoMark } from "@/components/Logo";
+import { startCall, type Call, type CallState } from "@/lib/call";
+import { api } from "@/lib/client";
+import { act } from "./bits";
+
+type Started = { url: string; code: string; seconds: number; facts: string; waiting: { chat: string; who: string; what: string }[]; people: { number: number; chat: string; customer: string }[] };
+type Turn = { role: "user" | "assistant"; text: string };
+const DOING: Record<CallState, string> = { connecting: "Getting your shop ready…", listening: "I'm listening", looking: "Looking it up…", speaking: "Tap to interrupt" };
+const TRY = ["Who should I reply to?", "Which payments are pending?", "What is due this week?"];
+
+/** "order 1003" becomes a link with the customer's name. The name is added here, on the owner's screen. The assistant never gets it. */
+function Said({ text, people }: { text: string; people: Started["people"] }) {
+  return <>{text.split(/((?:orders?\s+|#)\d{3,7}|(?<=\D)\d{4}(?!\d))/gi).map((part, i) => {
+    const o = people.find((x) => String(x.number) === /\d+$/.exec(part)?.[0]);
+    return i % 2 && o ? <Link key={i} href={`/inbox?c=${o.chat}`} className="font-medium underline decoration-accent underline-offset-4">{part} ({o.customer})</Link> : part;
+  })}</>;
+}
+
+export default function Voice({ onClose }: { onClose: () => void }) {
+  const [state, setState] = useState<CallState | null>("connecting");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [shop, setShop] = useState<Pick<Started, "waiting" | "people">>({ waiting: [], people: [] });
+  const [problem, setProblem] = useState("");
+  const [muted, setMuted] = useState(false);
+  const call = useRef<Call | null>(null), gone = useRef(false), ring = useRef<HTMLSpanElement>(null), end = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
+
+  async function start() {
+    setProblem(""); setMuted(false); setState("connecting");
+    const c = await startCall(async () => { const s = await api<Started>("/api/voice/start", "POST"); if (!gone.current) setShop({ waiting: s.waiting, people: s.people }); return s; }, {
+      onState: (s) => { if (!gone.current) setState(s); },
+      onSaid: (t) => { if (!gone.current) setTurns((all) => [...all, t]); },
+      onEnd: (p) => { if (gone.current) return; setState(null); if (p) setProblem(p); },
+    });
+    call.current = c;
+    if (gone.current) c.stop(); // closed while the browser was asking for the microphone
+  }
+  const begin = useEffectEvent(() => void start()), close = useEffectEvent(onClose);
+  useEffect(() => {
+    gone.current = false;
+    box.current?.focus();
+    const t = setTimeout(begin), key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", key);
+    return () => { gone.current = true; clearTimeout(t); window.removeEventListener("keydown", key); call.current?.stop(); };
+  }, []);
+  // The ring follows whoever is speaking.
+  useEffect(() => {
+    if (!state || state === "connecting") return;
+    let id = 0, size = 0;
+    const draw = () => { size += ((call.current?.level() ?? 0) - size) * 0.25; if (ring.current) ring.current.style.transform = `scale(${1 + size * 0.45})`; id = requestAnimationFrame(draw); };
+    id = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(id);
+  }, [state]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
+
+  const press = () => { if (!state) void start(); else if (state === "speaking") call.current?.hush(); };
+  const doing = !state ? "Tap to talk again" : muted && state === "listening" ? "Microphone off" : DOING[state];
+  return (
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Talk to Docket" onClick={(e) => { if ((e.target as Element).closest("a")) onClose(); }} className="fixed inset-0 z-50 flex flex-col bg-bg pb-[env(safe-area-inset-bottom)] outline-none">
+      <div className="flex shrink-0 items-center justify-between px-4 py-3 md:px-6">
+        <span className="flex items-center gap-2 text-[15px] font-semibold"><LogoMark size={24} />Talk to Docket</span>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface hover:border-ink/30"><X size={18} aria-hidden /></button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5">
+        <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-end py-4">
+          {!turns.length && <div className="my-auto text-center"><p className="font-display text-[24px] font-semibold tracking-[-0.02em] sm:text-[28px]">Ask about your shop</p><ul className="mt-3 space-y-1 text-[16px] text-ink-3">{TRY.map((t) => <li key={t}>“{t}”</li>)}</ul></div>}
+          <ol aria-live="polite" className="space-y-4">
+            {turns.map((t, i) => <li key={i} className={t.role === "user" ? "text-[15.5px] text-ink-3" : cx("leading-relaxed [overflow-wrap:anywhere]", i === turns.length - 1 ? "text-[20px] sm:text-[22px]" : "text-[17px] text-ink-2")}>{t.role === "user" ? <><span className="sr-only">You: </span>{t.text}</> : <Said text={t.text} people={shop.people} />}</li>)}
+          </ol>
+          <div ref={end} />
+        </div>
+      </div>
+
+      <div className="shrink-0 px-5 pb-6 pt-2 text-center">
+        {problem && <p role="alert" className="mx-auto mb-3 max-w-md text-[14.5px] text-bad">{problem}</p>}
+        <div className="flex items-center justify-center gap-7">
+          <button type="button" aria-pressed={muted} aria-label={muted ? "Turn the microphone on" : "Turn the microphone off"} disabled={!state || state === "connecting"} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className={cx("grid h-12 w-12 place-items-center rounded-full border disabled:opacity-40", muted ? "border-ink bg-ink text-white" : "border-line bg-surface")}>{muted ? <MicOff size={19} aria-hidden /> : <Mic size={19} aria-hidden />}</button>
+          <span className="relative grid h-32 w-32 place-items-center">
+            <span ref={ring} aria-hidden className="absolute inset-2 rounded-full bg-accent-soft motion-reduce:!transform-none" />
+            <button type="button" onClick={press} aria-label={!state ? "Talk again" : state === "speaking" ? "Interrupt" : doing} className={cx("relative grid h-24 w-24 place-items-center rounded-full text-white transition-colors", !state || state === "connecting" ? "bg-ink-3" : "bg-accent")}><Mic size={34} aria-hidden /></button>
+          </span>
+          <button type="button" onClick={onClose} aria-label="End" className="grid h-12 w-12 place-items-center rounded-full border border-line bg-surface"><X size={19} aria-hidden /></button>
+        </div>
+        <p role="status" className="mt-2 text-[15px] font-medium">{doing}</p>
+        {shop.waiting.length > 0 && (
+          <div className="mx-auto mt-4 max-w-2xl">
+            <p className="mb-2 text-[13px] text-ink-3">Waiting for you</p>
+            <ul className="flex justify-center gap-2 max-sm:flex-col">{shop.waiting.slice(0, 3).map((w, i) => <li key={w.chat} className={cx("min-w-0 sm:flex-1", i > 1 && "max-sm:hidden")}><Link href={`/inbox?c=${w.chat}`} className={cx(act.line, "block rounded-xl px-3 py-2 text-left")}><b className="block truncate text-[14px] font-semibold">{w.who}</b><span className="block truncate text-[13px] text-ink-3">{w.what}</span></Link></li>)}</ul>
+          </div>
+        )}
+        <p className="mt-4 text-[13px] text-ink-3">Your voice goes to Sarvam AI. <Link href="/ask" className="underline underline-offset-4">Type instead</Link></p>
+      </div>
+    </div>
+  );
+}

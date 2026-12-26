@@ -2,7 +2,9 @@
 
 **From chat to checkout. The smarter way to manage orders.**
 
-Docket turns WhatsApp chats into orders for small custom-order shops in India: T-shirts, cakes, mugs, gifts.
+Many small businesses in India don't get their orders from a checkout page. They get them in messages: WhatsApp, Instagram, a voice note, a photo of what someone wants. Then one person has to reply to everyone, work out prices, remember who paid, and get every order out on time.
+
+Docket does that job with them. It reads the messages, turns them into orders, replies in the customer's language, and keeps track of prices, payments and dates until the order is delivered. The owner decides what it may do alone.
 
 **[Try the live demo](https://www.mydocket.store/demo)** (no login) | [Watch the video](https://youtu.be/PO5ilZ-Q2yY) (1:23) | [Website](https://www.mydocket.store)
 
@@ -12,11 +14,30 @@ Made for the Sarvam Year End Hackathon, **Open Initiative** track.
 
 ![The demo: the customer asks for a lower price in the chat, and the shop's side shows the order, the new price and the profit](docs/demo-price.jpg)
 
-## What shop owners put off
+## The problem
 
-Replying to a long voice note. Working out a price. Chasing a missing address. Checking if the money came. Each is a small job, so it waits until the evening, and by then the customer may have gone elsewhere.
+Think of someone who sells printed T-shirts, cakes, gifts or decorations. On a normal day they:
 
-Docket does these jobs when the message arrives. It understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. It asks for what is missing, prices the order from the shop's own costs, answers questions and confirms the order. It stops and asks the owner when money rules, feelings or anything sensitive is involved.
+- **reply to everyone**, on more than one app, in more than one language, often late at night
+- **find the order inside the chat**: the quantity is in one message, the date in another, the address in a voice note
+- **work out a price** without losing money on it
+- **remember what was promised**: who paid half, whose order is due on Friday, who never answered
+
+None of it is hard. There is just too much of it, so it gets put off. A reply that waits until the evening is often an order that went to someone else.
+
+Docket keeps all of it in one place:
+
+| Before | With Docket |
+| --- | --- |
+| Orders hidden in long chats | Every order on a board, from enquiry to delivered |
+| The same questions, answered every day | Answered from the shop's own notes. New ones are asked once and remembered |
+| Prices worked out by hand | Worked out from the shop's own costs, never below its minimum profit |
+| "Did they pay?" | What is paid and what is still to come, for every order |
+| "Who was I supposed to reply to?" | Ask out loud, or let Docket pick the three things to do first |
+
+**Where messages come from today:** WhatsApp works now, through Meta's official API. Instagram, email and website orders are next. They will use the same inbox, orders and rules.
+
+It understands English and ten Indian languages: Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia, also when they are typed in English letters. When money rules, feelings or anything sensitive come up, it stops and asks the owner.
 
 ## Try it in two minutes
 
@@ -27,6 +48,7 @@ Open the [demo](https://www.mydocket.store/demo) and press **Start the demo**. Y
 3. **Ask for a discount.** The price drops, but never below the shop's minimum profit.
 4. **Say yes.** The order is confirmed and the shop gets a to-do list.
 5. **Say you've paid.** Docket doesn't take your word for it. It asks the owner to check the money first.
+6. **Open Home and press "What should I do first?"** The Catch up agent reads what is waiting and picks three things.
 
 ![After "Payment done", Docket asks the owner to check their account before replying](docs/demo-payment.jpg)
 
@@ -37,12 +59,18 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 - **It replies in the owner's own voice.** Record 15 seconds, and a customer who sends a voice note hears the shop owner answer, in their language.
 - **It checks its answers before sending.** Every answer is compared with the shop's own notes. If they don't support it, the owner is asked instead.
 - **The owner never answers the same question twice.** When the notes don't cover something, the owner answers once and presses **Send and remember**. Docket uses that answer for the next customer, in their language.
+- **You can talk to it.** Press one button and ask "who should I reply to?" or "kitna paisa aana baaki hai?". It answers out loud from the shop's real orders, and the screen links to the customers it means.
+- **It tells you where to start.** An agent goes through everything that is waiting, reads the chats it needs, and picks three things, with the message already written. Nothing is sent until the owner taps Send.
 - **AI never decides a price.** AI reads and writes the words. Plain code works out every price, discount and profit.
 - **The owner chooses how much it does**, from drafts only to handling whole orders.
 
 | Orders by stage | What needs the owner today |
 | --- | --- |
 | ![Orders on a board, from new enquiry to delivered](docs/orders.jpg) | ![The home screen, with pending payments, profit and what needs attention](docs/home.jpg) |
+
+| Talk to Docket | Catch up |
+| --- | --- |
+| ![The voice screen, answering which payments are pending with links to both customers](docs/talk.jpg) | ![Three things to do first, one with a payment message ready to send](docs/catch-up.jpg) |
 
 The shop and customers in these pictures are samples. WhatsApp works today. Instagram, email and website orders are planned.
 
@@ -68,25 +96,46 @@ The shop and customers in these pictures are samples. WhatsApp works today. Inst
 - **Payments**: a customer saying "paid" never marks an order paid. Only the owner can.
 - **Tasks** counted back from the delivery date once an order is confirmed.
 - **Ask Docket**: questions like "which payments are pending?", answered from look-ups that our code counts.
-- **Talk to Docket**: ask the same questions out loud on a live call and hear the answer. It can only look things up. The button appears once the voice agent's settings are on the server.
+- **Talk to Docket**: a voice assistant on every screen. Ask about messages, replies, orders, payments and dates in your own language. It can only look things up. The button appears once the voice agent's settings are on the server.
+- **Catch up**: the three things to do first, chosen by a Sarvam Cowork agent, with messages ready to check and send.
 - **Pause or take over** any chat, and a history of who did what: Docket, the owner or the customer.
 - **Live demo**: each visitor gets a private sample shop that runs the same code and the same AI. It never touches WhatsApp, has limits on messages and AI use, closes after 24 hours, and is deleted when a later visitor starts a demo.
 - **Home and Orders** screens: who is waiting, what is due, and every order by stage.
 
-## How it uses Sarvam AI
+## How it uses Sarvam AI, and why each part is needed
 
-| Sarvam product | Used for | Code |
-| --- | --- | --- |
-| **Saaras** (`saaras:v4`) | Writes out voice notes in the language they were spoken in. Longer notes are split without re-encoding, because the instant API takes 30 seconds at a time | `src/server/sarvam.ts`, `src/server/ogg.ts` |
-| **Sarvam 105B** (`sarvam-105b`) | Reads the chat and fills in the order, matches it to the catalogue, answers questions from the shop's notes, and picks look-ups for Ask Docket | `src/server/order-prompt.ts`, `src/server/ask.ts` |
-| **Sarvam Prism** (`sarvam-prism`) | Tells what kind of message it is, how much it needs a person, whether the customer has given each thing an item needs, and whether the shop's notes support an answer | `src/server/order-prompt.ts` |
-| **Mayura** (`mayura:v1`) | Translates replies, in the customer's script or in English letters | `src/server/sarvam.ts` |
-| **Bulbul** (`bulbul:v4-flash`) | Answers a voice note with a voice note in the customer's language, after the written reply | `src/server/voice.ts` |
-| **Voice cloning** (Content Studio, `/voices/create` and `/voices/clone`) | Speaks voice replies in the shop owner's own voice. If it can't, Bulbul does | `src/server/shop-voice.ts`, `src/server/voice.ts`, `src/components/app/OwnVoice.tsx` |
-| **Document AI** (Extract) | Reads a photo or PDF of a price list into catalogue items for the owner to check | `src/server/sarvam.ts`, `src/components/app/PriceList.tsx` |
-| **Voice Agents** (Samvaad) | A live call with the shop owner. For every question the agent asks Docket, which looks it up in that shop's own orders | `src/lib/call.ts`, `src/server/talk.ts`, `src/app/api/voice/` |
-| **Dictate** (`/v2/dictate`) | The owner speaks a reply or shop notes instead of typing. It knows the shop's item names | `src/app/api/dictate/route.ts` |
-| **Token Factory** (`deepseekv4.1-flash-1214`) | An open model as a second reader. It takes over when Sarvam 105B is slow, busy or returns nothing, gives a second opinion when Prism isn't sure what a message means, and looks for an answer in the shop's notes before the owner is asked | `src/server/sarvam.ts`, `src/server/order-prompt.ts` |
+An order in a chat passes through many small jobs: hear it, understand it, price it, answer it, follow it up. Each one needs something different, so each Sarvam product below has one job. The last column says what the shop would lose without it.
+
+| Job | Sarvam product | What it does in Docket | Without it |
+| --- | --- | --- | --- |
+| **Hear the customer** | **Saaras** (`saaras:v4`) | Writes out voice notes in the language they were spoken in. Long notes are split without re-encoding, because the instant API takes 30 seconds at a time | Orders sent by voice would wait until the owner could listen to them |
+| **Understand the order** | **Sarvam 105B** (`sarvam-105b`) | Reads the whole chat, fills in the order, matches it to the catalogue, answers from the shop's notes, and picks look-ups for typed questions | The owner would copy every order out of the chat by hand |
+| **Decide if it's safe to act** | **Sarvam Prism** (`sarvam-prism`) | Says what kind of message it is, how much it needs a person, and whether the shop's notes really support an answer, each with a probability | Docket couldn't tell a simple question from a complaint, so nothing could be sent without the owner |
+| **Never leave a chat hanging** | **Token Factory** (`deepseekv4.1-flash-1214`) | Takes over when 105B is slow or returns nothing, gives a second opinion when Prism isn't sure, and answers spoken questions in about a second | Some chats would get no reply, and the voice assistant would go silent for several seconds |
+| **Reply in their language** | **Mayura** (`mayura:v1`) | Puts replies in the customer's language, in their script or in English letters | Customers would get English back when they wrote in Gujarati |
+| **Answer a voice with a voice** | **Bulbul** (`bulbul:v4-flash`) | Reads the reply out as a voice note, after the written one | Someone who sent a voice note, perhaps because reading or typing is hard, would only get text |
+| **Sound like the shop** | **Voice cloning** (Content Studio) | Speaks those replies in the owner's own voice, with their permission | Regular customers would hear a stranger |
+| **Get started quickly** | **Document AI** (Extract) | Turns a photo or PDF of a price list into catalogue items to check | The owner would type in every item and price before Docket could quote anything |
+| **Write with busy hands** | **Dictate** (`/v2/dictate`) | The owner speaks a reply or shop notes. It knows the shop's item names | Replies would wait until the owner could sit down and type |
+| **Ask while working** | **Voice Agents** (Samvaad) | The voice assistant. It starts with a summary of the shop made by our code, and asks Docket for anything else | The owner would stop packing to look through chats and orders |
+| **Know where to start** | **Cowork** (Managed Agents) | The Catch up agent. It gets everything that was put off, decides which chats to read, reads them through a function in Docket, picks three things and writes the messages | The list of waiting things would only get longer, and choosing where to start is what people put off |
+
+Where to find each one in the code:
+
+| Product | Code |
+| --- | --- |
+| Saaras, Mayura, Document AI | `src/server/sarvam.ts`, `src/server/ogg.ts`, `src/components/app/PriceList.tsx` |
+| Sarvam 105B, Prism, Token Factory | `src/server/order-prompt.ts`, `src/server/sarvam.ts`, `src/server/ask.ts` |
+| Bulbul, voice cloning | `src/server/voice.ts`, `src/server/shop-voice.ts`, `src/components/app/OwnVoice.tsx` |
+| Dictate | `src/app/api/dictate/route.ts` |
+| Voice Agents | `src/lib/call.ts`, `src/server/talk.ts`, `src/server/brief.ts`, `src/app/api/voice/`, `src/components/app/Voice.tsx` |
+| Cowork | `src/server/cowork.ts`, `src/server/catchup.ts`, `src/app/api/catchup/`, `src/components/app/CatchUp.tsx` |
+
+### Why Catch up is an agent and not one more prompt
+
+A single prompt would need every chat pasted in, every time. The agent first sees only a list of facts, then decides which chats are worth opening, and asks Docket for those. It lives in Sarvam Cowork with its own saved instructions, and Docket makes it from code the first time it's used, so there is nothing to set up.
+
+It is also kept on a short lead. Our code finds what is waiting and works out every amount. A message with a number that isn't in the facts, a discount, a promise of a refund or a link is thrown away, and Docket's own wording is used. If the agent can't be reached, the owner still gets the list.
 
 Docket also uses Sarvam's language identification, to tell Hindi from Marathi before reading a reply out.
 
@@ -98,7 +147,8 @@ The owner stays in charge:
 - Answers to questions may only contain numbers that are in the shop's notes or price list. Otherwise the owner is asked.
 - Messages with card numbers, Aadhaar, PAN or one-time codes are not sent to AI.
 - Just before sending, Docket checks again that nobody has replied and nothing has changed.
-- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's questions in Ask Docket, calls with Docket, dictated clips and price lists.
+- Customer names and phone numbers from WhatsApp are not sent to Sarvam. The words of the chat and the voice notes are, and so are the owner's typed and spoken questions, dictated clips and price lists. The voice assistant says "order 1005", and the owner's own screen adds the name.
+- Each talk with the voice assistant has its own secret code, tied to one shop. A wrong or expired code gets no answer.
 
 ### Why two readers
 
@@ -119,6 +169,15 @@ You need Node.js 24, a [Sarvam API key](https://indus.sarvam.ai/key-management) 
 5. In Meta's WhatsApp webhook settings, enter `https://YOUR-ADDRESS/api/webhooks/whatsapp` and your verify token, then subscribe to **messages**. Meta needs a public https address, so use a deployed copy or a tunnel.
 6. Open **Shop**, add your items, prices and rules, and choose a mode. Start with Copilot.
 
+### Switch on Talk to Docket
+
+Catch up needs no setup. The voice assistant needs an agent in [Sarvam Voice Agents](https://indus.sarvam.ai/samvaad):
+
+1. **Variables:** `docket_call` (default `none`, not sent to the LLM) and `shop_today` (default `none`, sent to the LLM).
+2. **Tools:** an HTTP tool `ask_docket`, POST to `https://YOUR-ADDRESS/api/voice/ask`, with the header `x-docket-call` linked to `docket_call`, a body field `question` that the agent fills in, and `answer` as the response.
+3. **Instructions:** the text in [`docs/voice-agent.md`](docs/voice-agent.md).
+4. Commit the agent, then add `SARVAM_VOICE_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` to the server.
+
 ### Put it online
 
 Import the repository in Vercel, add the variables from `.env.example`, set `DATABASE_URL` to a Postgres database (Neon works), and deploy. The tables are created on first use.
@@ -129,7 +188,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 58 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 59 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

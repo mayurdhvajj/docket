@@ -84,13 +84,13 @@ export async function createDemo(ip: string): Promise<Result<{ user: string }>> 
     );
     return id;
   };
-  const a = await chat("Sample: Neha", 50), b = await chat("Sample: Farhan", 28), c = await chat("Sample: Ritu", 3);
-  await says(a, false, "Need 40 keychains with our cafe logo by this week", 50); await says(a, true, "Thank you! Your order is confirmed.", 49, true);
-  await says(b, false, "12 mugs please, same design as the photo I sent", 28); await says(b, true, "Thank you! Your order is confirmed.", 27, true);
+  const a = await chat("Sample: Neha", 50), b = await chat("Sample: Farhan", 23), c = await chat("Sample: Ritu", 3);
+  await says(a, false, "Need 40 keychains with our cafe logo by this week", 50); await says(a, true, "Thank you! Your order is confirmed.", 49, true); await says(a, false, "Great, looking forward to seeing them", 22); await says(a, true, "Thank you! We'll message you when they're ready.", 21.9, true);
+  await says(b, false, "12 mugs please, same design as the photo I sent", 23); await says(b, true, "Thank you! Your order is confirmed.", 22, true);
   await says(c, false, "The print on my T-shirt came off after one wash. Very disappointed.", 3);
   await db.query("UPDATE conversations SET draft = ? WHERE id = ?", [JSON.stringify({ text: "", action: "hold", quote: null, reason: "Is unhappy about something", sticky: true, at: at(3) }), c]);
   const o = await order(a, 1001, "making", "acrylic keychains", 40, 3700, 1850, addDays(today, 2), 49);
-  await order(b, 1002, "confirmed", "printed mugs", 12, 2980, 0, addDays(today, 6), 27);
+  await order(b, 1002, "confirmed", "printed mugs", 12, 2980, 0, addDays(today, 6), 22);
   await db.query("INSERT INTO tasks (id, business_id, order_id, title, due) VALUES (?, ?, ?, 'Check quality and pack', ?)", [randomUUID(), business, o, addDays(today, 1)]);
   // One new enquiry with a detail missing, and one quote above the shop's limit, so it waits for the owner.
   const d = await chat("Sample: Priya", 5), e = await chat("Sample: Karan", 2);

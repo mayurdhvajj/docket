@@ -4,7 +4,7 @@
 export type CallState = "connecting" | "listening" | "looking" | "speaking";
 type Said = { role: "user" | "assistant"; text: string };
 type Handlers = { onState: (s: CallState) => void; onSaid: (s: Said) => void; /** `problem` is null when the call simply ended. */ onEnd: (problem: string | null) => void };
-export type Call = { stop: () => void; mute: (on: boolean) => void };
+export type Call = { stop: () => void; mute: (on: boolean) => void; /** Stops what is being said, without ending. */ hush: () => void; /** How loud it is now, from 0 to 1: the assistant while it speaks, otherwise the microphone. */ level: () => number };
 
 const IN = 16_000, OUT = 22_050, CHUNK = 480; // 30 ms of sound at a time
 const CAPTURE = `registerProcessor("capture", class extends AudioWorkletProcessor { process(i) { const c = i[0]?.[0]; if (c) this.port.postMessage(c.slice(0)); return true; } });`;
@@ -19,7 +19,7 @@ function toSound(text: string): Float32Array<ArrayBuffer> {
 }
 
 /** Must start from a press. Asks for the microphone first, so saying no to it doesn't use up a call. */
-export async function startCall(open: () => Promise<{ url: string; code: string; seconds: number }>, on: Handlers): Promise<Call> {
+export async function startCall(open: () => Promise<{ url: string; code: string; seconds: number; facts: string }>, on: Handlers): Promise<Call> {
   const ctx = new AudioContext();
   let mic: MediaStream | null = null, ws: WebSocket | null = null, over = false, muted = false, state = "", next = 0;
   let quiet: ReturnType<typeof setTimeout> | undefined, limit: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +35,14 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
     on.onEnd(problem);
   };
   const send = (type: string, more: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, origin: "client", timestamp: Date.now() / 1000, ...more })); };
-  const call: Call = { stop: () => end(), mute: (x) => { muted = x; } };
+  const heard = ctx.createAnalyser(), told = ctx.createAnalyser(), wave = new Uint8Array(heard.fftSize = told.fftSize = 512);
+  const level = () => {
+    if (over || (muted && state !== "speaking")) return 0;
+    (state === "speaking" ? told : heard).getByteTimeDomainData(wave);
+    return Math.min(1, Math.sqrt(wave.reduce((s, x) => s + ((x - 128) / 128) ** 2, 0) / wave.length) * 4);
+  };
+  const hush = () => { for (const p of playing) p.stop(); playing.clear(); next = 0; clearTimeout(quiet); };
+  const call: Call = { stop: () => end(), mute: (x) => { muted = x; }, hush: () => { hush(); set("listening"); }, level };
 
   set("connecting");
   try {
@@ -44,14 +51,14 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
     catch { throw new Error("Docket can't hear you. Allow the microphone, or type instead."); }
     const file = URL.createObjectURL(new Blob([CAPTURE], { type: "application/javascript" }));
     await ctx.audioWorklet.addModule(file).finally(() => URL.revokeObjectURL(file));
-    const { url, code, seconds } = await open();
+    const { url, code, seconds, facts } = await open();
     if (over) return call;
 
     // Microphone: brought down to 16,000 samples a second and sent in small pieces.
     const source = ctx.createMediaStreamSource(mic), tap = new AudioWorkletNode(ctx, "capture"), silent = ctx.createGain(), step = ctx.sampleRate / IN;
     let at = 0, last = 0, ready = false, piece = new DataView(new ArrayBuffer(CHUNK * 2)), n = 0;
     tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
-      if (!ready || over) return;
+      if (ws?.readyState !== WebSocket.OPEN || over) return;
       for (; at < data.length; at += step) {
         const i = Math.floor(at), a = i ? data[i - 1] : last, x = muted ? 0 : a + (data[i] - a) * (at - i);
         piece.setInt16(n++ * 2, Math.max(-1, Math.min(1, x)) * 32767, true);
@@ -61,9 +68,10 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
       last = data[data.length - 1];
     };
     silent.gain.value = 0;
+    source.connect(heard);
+    told.connect(ctx.destination);
     source.connect(tap).connect(silent).connect(ctx.destination);
 
-    const hush = () => { for (const p of playing) p.stop(); playing.clear(); next = 0; clearTimeout(quiet); };
     /** Back to listening once everything received has been heard. */
     const settle = (then: () => void) => { clearTimeout(quiet); quiet = setTimeout(then, Math.max(0, next - ctx.currentTime) * 1000 + 200); };
     const play = (sound: Float32Array<ArrayBuffer>) => {
@@ -71,7 +79,7 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
       const b = ctx.createBuffer(1, sound.length, OUT), s = ctx.createBufferSource();
       b.copyToChannel(sound, 0);
       s.buffer = b;
-      s.connect(ctx.destination);
+      s.connect(told);
       s.onended = () => playing.delete(s);
       playing.add(s);
       next = Math.max(next, ctx.currentTime);
@@ -83,7 +91,8 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
 
     ws = new WebSocket(url);
     const wait = setTimeout(() => { if (!ready) end("The call couldn't connect. Please try again."); }, 15_000);
-    ws.onopen = () => send("client.action.interaction_start", { agent_variables: { docket_call: code } });
+    // Sarvam says it's connected only once it hears the microphone, so sound is sent from the start, not after "connected".
+    ws.onopen = () => send("client.action.interaction_start", { agent_variables: { docket_call: code, shop_today: facts } });
     ws.onmessage = (e) => {
       if (over || typeof e.data !== "string") return;
       let m: { type?: string; event_id?: string; audio_base64?: string; role?: string; content?: string };

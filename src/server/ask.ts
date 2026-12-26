@@ -4,11 +4,13 @@ import "server-only";
 // Look-ups return order numbers, never customer names or phone numbers. The screen turns "#1003" into a link with the name.
 
 import { DEFAULT_RULES, sums, type Line, type Rules } from "@/lib/desk";
+import { shopBrief } from "./brief";
 import { isClosed, missing, STAGE_LABEL, STAGES, summary, type OrderCard } from "@/lib/orders";
 import { indiaDay } from "./day";
 import { getSettings } from "./desk";
 import { latestQuote } from "./quotes";
 import { listOrders } from "./orders";
+import { asSecond } from "./order-prompt";
 import { AiError, chatCompletion } from "./sarvam";
 import { getDb } from "./sql";
 
@@ -19,6 +21,7 @@ const TOOLS = [
     stage: { type: "string", enum: [...STAGES, "open", "in_progress"], description: "open means not delivered or cancelled; in_progress means confirmed, making or ready" },
     due_from: date("Earliest delivery date"), due_to: date("Latest delivery date"), unpaid: { type: "boolean", description: "Only confirmed orders with money still to come" }, search: { type: "string", description: "Words in the customer's name, product, details or address, or an order number" },
   }),
+  fn("shop_now", "Who is waiting for a reply and what they wrote, what needs the owner, payments to collect, orders and jobs due soon. Use it for questions about messages, customers, replies, or what to do next.", {}),
   fn("sales_summary", "Confirmed orders, their value, quotes sent and accepted, average margin and the best-selling products between two dates.", { from: date("First day"), to: date("Last day") }, ["from", "to"]),
   fn("workload", "For each day between two dates: how many orders are due and which tasks are planned. Use it for questions about capacity.", { from: date("First day"), to: date("Last day") }, ["from", "to"]),
   fn("price_for_margin", "Works out the price an order needs for a wanted margin, and its margin now.", { order_number: { type: "integer" }, margin: { type: "number", description: "Wanted margin in percent" } }, ["order_number", "margin"]),
@@ -35,6 +38,7 @@ async function run(business: string, name: string, a: Record<string, unknown>): 
     const { rules, mode } = await getSettings(business);
     return { minimum_margin_percent: rules.minMargin, maximum_discount_percent: rules.maxDiscount, advance_percent: rules.advance, days_to_prepare: rules.prepDays, quotes_above_this_need_the_owner: rules.approveAbove, delivery_charge: rules.delivery, mode };
   }
+  if (name === "shop_now") return (await shopBrief(business)).text;
   const orders = await listOrders(business);
   if (name === "find_orders") {
     const from = day(a.due_from), to = day(a.due_to), words = typeof a.search === "string" ? a.search.toLowerCase().replace(/^#/, "").split(/\s+/).filter(Boolean) : [];
@@ -79,7 +83,9 @@ async function run(business: string, name: string, a: Record<string, unknown>): 
 }
 
 const ALOUD = `
-- Your answer is read out loud on a call. Use one to three short sentences, no lists. Give the total first, then at most three orders.`;
+- Your answer is read out loud on a call. Use one to three short sentences, no lists. Give the total first, then at most three orders.
+- Speak the language of the owner's last question, in its own script. For Hinglish, answer in simple Hindi.
+- Below is the shop right now. When it has the answer, use it and don't look anything up. Look up only what it doesn't have.`;
 const system = (now: Date) => `You are Docket, helping the owner of a small custom-order shop in India with questions about their own orders.
 
 - Today is ${now.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" })}, ${indiaDay(now)}. Weeks start on Monday.
@@ -92,10 +98,13 @@ const system = (now: Date) => `You are Docket, helping the owner of a small cust
 export type Turn = { role: "user" | "assistant"; content: string };
 /** `aloud` keeps the answer short enough to listen to. */
 export async function ask(business: string, turns: Turn[], aloud = false): Promise<{ answer: string; orders: { number: number; chat: string; customer: string }[] }> {
-  const messages: object[] = [{ role: "system", content: system(new Date()) + (aloud ? ALOUD : "") }, ...turns];
+  const now = aloud ? (await shopBrief(business)).text : "";
+  const messages: object[] = [{ role: "system", content: system(new Date()) + (aloud ? `${ALOUD}\n\n${now}` : "") }, ...(aloud ? turns.map((t, i) => (i === turns.length - 1 ? { ...t, content: `${t.content}\n\n(Answer in the language of this question, whatever was spoken before.)` } : t)) : turns)];
   for (let i = 0; i < 5; i++) {
     // On the last round it has to answer with what it has.
-    const m = await chatCompletion({ model: "sarvam-105b", temperature: 0, max_tokens: 3000, reasoning_effort: "low", messages, ...(i < 4 ? { tools: TOOLS, tool_choice: i ? "auto" : "required" } : {}) });
+    const body = { model: "sarvam-105b", temperature: 0, max_tokens: 3000, reasoning_effort: "low", messages, ...(i < 4 ? { tools: TOOLS, tool_choice: i || aloud ? "auto" : "required" } : {}) };
+    // Nobody likes silence on the line, so the quick model answers out loud. 105B steps in when it can't.
+    const m = aloud ? await chatCompletion(asSecond(body), 8_000).catch(() => chatCompletion(body)) : await chatCompletion(body);
     if (!m) break;
     if (!m.tool_calls?.length) {
       const answer = m.content?.trim();

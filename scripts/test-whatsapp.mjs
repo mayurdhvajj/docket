@@ -69,7 +69,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [], agentGone = false;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [], agentGone = false, coworkSays = () => [], coworkDown = false, coworkStep = 0;
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -77,6 +77,17 @@ const sarvam = createServer(async (req, res) => {
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
   if (!aiWorks) return out(429, { error: { code: "insufficient_quota_error", message: "secret detail" } });
   if (req.url.startsWith("/api/app-runtime/")) return agentGone ? out(404, { detail: "secret detail" }) : out(200, { url: "ws://127.0.0.1:9/call?signature=abc", reference_id: "r" });
+  if (/^\/(v2\/agents|v1\/conversations|v1\/responses)/.test(req.url)) {
+    if (coworkDown) return out(500, { error: { message: "secret detail" } });
+    const job = () => JSON.parse(heard.findLast((h) => h.url === "/v1/responses").raw).message.parts[0].text;
+    if (req.url.startsWith("/v2/agents")) return out(200, req.method === "GET" ? { data: [] } : { id: "ag1" });
+    if (req.url === "/v1/conversations") { coworkStep = 0; return out(200, { id: "s1" }); }
+    if (req.url === "/v1/responses") return out(200, { responseId: "r1" });
+    if (req.url.endsWith("/tool-results")) { coworkStep = 1; return out(200, { responseId: "r1" }); }
+    if (req.url.endsWith("/status")) return out(200, coworkStep ? { status: "completed" } : { status: "requires_action", requiredActions: ["T1", "T99"].map((ref) => ({ type: "function_call", requestId: "q1", toolCallId: "c" + ref, name: "read_chat", arguments: { ref } })) });
+    if (req.method === "DELETE") return res.writeHead(204).end();
+    return out(200, { output: [{ role: "user", parts: [{ type: "text", text: "{}" }] }, { role: "assistant", parts: [{ type: "text", text: JSON.stringify({ steps: coworkSays(job()) }) }] }] });
+  }
   if (req.url === "/speech-to-text") return out(200, { transcript: "अट्ठाईस टी-शर्ट चाहिए", language_code: "hi-IN" });
   if (req.url === "/voices") return out(200, { status: "success", data: { items: [{ id: "svc-studio", name: "nandita", status: "active" }, { id: "svc-other", name: "docket-someone-else", status: "active" }], total: 2 } });
   if (req.url === "/voices/create") return muffled ? out(422, { error: { code: "VALIDATION_FAILED", message: "secret detail", failed_checks: ["snr"] } }) : out(200, { status: "success", data: { voice_id: "svc-made", status: "saved" } });
@@ -542,6 +553,7 @@ const checks = {
     { const mine = cookie; cookie = ""; assert.equal((await call("/api/voice/start", "POST")).status, 401); cookie = mine; }
     const a = await call("/api/voice/start", "POST"); assert.equal(a.status, 200); assert.equal(a.data.code.length, 43); assert.equal(a.data.seconds, 180);
     const asked = heard.findLast((h) => h.url.startsWith("/api/app-runtime/")); assert.equal(asked.voiceKey, VOICE_KEY); assert(asked.url.includes("/orgs/org1/workspaces/ws1/apps/agent1/url"));
+    assert(a.data.facts.includes("Payments still to come")); const ours = a.data.facts.replace(/"[^\n]*"/g, ""); for (const c of await chats()) if (c.name) assert(!ours.includes(c.name), `the name ${c.name} is in the facts: ${a.data.facts.split("\n").find((l) => l.includes(c.name))}`); assert(!a.data.facts.includes("91970"));
     assert(!JSON.stringify(a.data).includes(VOICE_KEY)); assert(a.data.url.includes("signature=abc") && a.data.url.includes("interaction_type=call"));
     assert.equal((await sql("SELECT id FROM voice_calls WHERE id = ?", [a.data.code])).length, 0, "the code itself was saved");
 
@@ -574,6 +586,42 @@ const checks = {
     cookie = demo; for (let i = 0; i < 3; i++) got.push(await call("/api/voice/start", "POST")); cookie = mine;
     assert.deepEqual(got.map((x) => x.status), [200, 200, 429]); assert.equal(got[0].data.seconds, 120);
     await sql("DELETE FROM voice_calls WHERE business_id = 'b9'", []); await sql("DELETE FROM businesses WHERE id = 'b9'", []);
+  },
+  async "Catch up picks from this shop only, and never sends or invents anything"() {
+    const now = Date.now(), at = (h) => new Date(now - h * 3_600_000).toISOString(), [own] = await sql("SELECT business_id AS id, password_hash FROM users WHERE email = 'owner@example.com'", []), [{ id: ch }] = await sql("SELECT id FROM channels WHERE business_id = ?", [own.id]), owner = cookie;
+    // An order confirmed yesterday with money still to come, and another shop's order that must never show up.
+    const put = async (biz, chan, id, number, name, words) => {
+      await sql("INSERT INTO conversations (id, business_id, channel_id, wa_user_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", [id, biz, chan, id, name, at(30)]);
+      for (const [d, body, h] of [["in", words, 23], ["out", "Confirmed!", 22]]) await sql("INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, sent_at, received_at) VALUES (?, ?, ?, ?, ?, ?, 'text', ?, ?, ?)", [randomUUID(), biz, chan, id, "cu" + id + d, d, body, at(h), at(h)]);
+      await sql("INSERT INTO orders (id, business_id, conversation_id, number, status, product, quantity, total, paid, edited, created_at, updated_at, confirmed_at) VALUES (?, ?, ?, ?, 'making', 'lamps', 7, 777, 77, 1, ?, ?, ?)", ["o" + id, biz, id, number, at(30), at(30), at(29)]);
+    };
+    await sql("INSERT INTO businesses (id, name, created_at, ai_mode) VALUES ('b8', 'Elsewhere', ?, 'copilot')", [at(0)]); await sql("INSERT INTO channels (id, business_id, phone_number_id, waba_id, created_at) VALUES ('c8', 'b8', '800000000000001', '8', ?)", [at(0)]);
+    await sql("INSERT INTO users (id, business_id, email, password_hash, created_at) VALUES ('u8', 'b8', 'eight@example.com', ?, ?)", [own.password_hash, at(0)]);
+    await put("b8", "c8", "cu1", 9001, "Zubin Lampwala", "7 lamps, call me on 9876543210 or zubin@example.com"); await put(own.id, ch, "cu2", 9002, "Otherperson", "their secret lamps");
+    cookie = (await call("/api/auth/login", "POST", { email: "eight@example.com", password: "correct horse battery" })).cookie;
+    { const mine = cookie; cookie = ""; assert.equal((await call("/api/catchup", "POST")).status, 401); cookie = mine; }
+    assert.equal((await call("/api/catchup", "POST", undefined, { origin: "https://evil.example" })).status, 403);
+    await setMode("off"); assert.equal((await call("/api/catchup", "POST")).status, 409); await setMode("copilot");
+
+    const from = heard.length, sent = sends().length, ref = (job) => /(T\d+) \[payment\] Order #9001/.exec(job)[1];
+    coworkSays = (job) => [{ ref: "T99", title: "x", why: "x", reply: "x" }, { ref: ref(job), title: "Ask for the money", why: "₹700 is still to come.", reply: "Hello! ₹700 is still to be paid for order #9001." }, { ref: ref(job), title: "again", why: "", reply: "" }];
+    const good = await call("/api/catchup", "POST"); assert.equal(good.status, 200); assert.equal(good.data.by, "agent"); assert.equal(good.data.steps.length, 1);
+    assert.equal(good.data.steps[0].message, "Hello! ₹700 is still to be paid for order #9001."); assert.equal(good.data.steps[0].who, "Zubin Lampwala"); assert.equal(good.data.steps[0].open, true);
+    const all = heard.slice(from).map((h) => h.url + h.raw).join("\n");
+    for (const no of ["Zubin", "9876543210", "zubin@", "Otherperson", "their secret", "9002"]) assert(!all.includes(no), no + " went to the agent");
+    const read = JSON.parse(heard.slice(from).find((h) => h.url.endsWith("/tool-results")).raw); assert.equal(read.results.length, 2); assert(read.results[1].output.includes("no such ref"));
+    assert.equal(sends().length, sent, "it sent something by itself");
+
+    // Made-up figures, discounts and copies of the customer's words are swapped for Docket's own message.
+    for (const bad of ["Hello! ₹650 is still to be paid.", "₹700 is due, with a discount if you pay today", "Hello! ₹७०१ is due", "Pay ₹700 at www.example.com"]) {
+      coworkSays = (job) => [{ ref: ref(job), title: "Collect ₹999", why: "It has been 45 days.", reply: bad }];
+      await sql("DELETE FROM attempts WHERE name LIKE 'catchup:%'", []);
+      const [s] = (await call("/api/catchup", "POST")).data.steps; assert(s.message.startsWith("Hello! A small reminder: ₹700"), bad); assert(!s.title.includes("999")); assert(!s.why.includes("45 days"));
+    }
+    coworkDown = true; const down = await call("/api/catchup", "POST"); coworkDown = false; assert.equal(down.status, 200); assert.equal(down.data.by, "docket"); assert(down.data.steps.length); assert(!down.raw?.includes("secret detail"));
+    let last = 200; for (let i = 0; i < 8 && last === 200; i++) last = (await call("/api/catchup", "POST")).status; assert.equal(last, 429);
+    for (const id of ["cu1", "cu2"]) { await sql("DELETE FROM orders WHERE conversation_id = ?", [id]); await sql("DELETE FROM messages WHERE conversation_id = ?", [id]); await sql("DELETE FROM conversations WHERE id = ?", [id]); }
+    await sql("DELETE FROM channels WHERE id = 'c8'", []); await sql("DELETE FROM sessions WHERE user_id = 'u8'", []); await sql("DELETE FROM users WHERE id = 'u8'", []); await sql("DELETE FROM businesses WHERE id = 'b8'", []); cookie = owner;
   },
   async "one business can't see or answer another's chats"() {
     const now = new Date().toISOString();
