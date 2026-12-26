@@ -8,7 +8,7 @@ import { getSettings } from "./desk";
 import { openOrders } from "./orders";
 import { historyOf, latestQuote, tasksFor } from "./quotes";
 import { getDb } from "./sql";
-import { fillTemplate, listTemplates, sendTemplate, sendText, WhatsAppError } from "./whatsapp";
+import { fillTemplate, isSite, listTemplates, sendTemplate, sendText, WhatsAppError } from "./whatsapp";
 
 export async function listConversations(business: string): Promise<ConversationItem[]> {
   const db = await getDb();
@@ -26,13 +26,13 @@ export async function listConversations(business: string): Promise<ConversationI
   });
 }
 
-export type Conv = { id: string; channel_id: string; name: string | null; phone: string | null; wa_user_id: string | null; phone_number_id: string; waba_id: string; ai_paused: number | null; draft: string | null };
+export type Conv = { id: string; channel_id: string; name: string | null; phone: string | null; wa_user_id: string | null; phone_number_id: string; waba_id: string; ai_paused: number | null; draft: string | null; email: string | null };
 
 export async function find(business: string, id: string): Promise<Conv | undefined> {
   const db = await getDb();
   return (
     await db.query<Conv>(
-      `SELECT c.id, c.channel_id, c.name, c.phone, c.wa_user_id, c.ai_paused, c.draft, ch.phone_number_id, ch.waba_id
+      `SELECT c.id, c.channel_id, c.name, c.phone, c.wa_user_id, c.ai_paused, c.draft, c.email, ch.phone_number_id, ch.waba_id
        FROM conversations c JOIN channels ch ON ch.id = c.channel_id WHERE c.id = ? AND c.business_id = ?`,
       [id, business],
     )
@@ -61,13 +61,14 @@ export async function getThread(business: string, id: string): Promise<Thread | 
     error: m.error ?? status_error,
     status: m.direction === "in" ? "" : (status ?? (wamid ? "accepted" : m.error ? "failed" : Date.now() - Date.parse(m.at) > 60_000 ? "unknown" : "sending")),
   }));
-  const [closes, open, { mode, rules }, history] = await Promise.all([closesAt(id), openOrders(business, id), getSettings(business), historyOf(business, id)]);
+  const site = isSite(c.phone_number_id);
+  const [closes, open, { mode, rules }, history] = await Promise.all([closesAt(id), openOrders(business, id, site), getSettings(business), historyOf(business, id)]);
   const orders = await Promise.all(open.map(async (order) => {
     const [quote, tasks] = await Promise.all([latestQuote(business, order.id), tasksFor(business, order.id)]);
     return { order, quote, tasks, advance: order.total ? Math.ceil((order.total * rules.advance) / 100) : 0 };
   }));
   const { order, quote, tasks, advance } = orders[0] ?? { order: null, quote: null, tasks: [], advance: 0 };
-  return { id: c.id, name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off", mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, orders, history, advance };
+  return { id: c.id, name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off" && !site, mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, orders, history, advance, site: site ? { email: c.email } : null };
 }
 
 /** Marks everything up to the newest message the person has actually seen. */
@@ -77,6 +78,7 @@ export async function markRead(business: string, id: string, upTo: string) {
 
 export type Result = { ok: true } | { ok: false; status: number; error: string };
 const fail = (status: number, error: string): Result => ({ ok: false, status, error });
+const noChat = () => fail(409, "This order was placed on your website, so there's no chat to reply in.");
 
 /**
  * Saves the message first, then sends it. `messageId` comes from the browser and is used once,
@@ -113,6 +115,7 @@ export async function reply(business: string, id: string, messageId: string, tex
   if (body.length > MAX_TEXT) return fail(400, `WhatsApp allows up to ${MAX_TEXT} characters.`);
   const c = await find(business, id);
   if (!c) return fail(404, "That conversation wasn't found.");
+  if (isSite(c.phone_number_id)) return noChat();
   const closes = await closesAt(id);
   if (!closes || Date.parse(closes) <= Date.now()) return fail(409, "It's been more than 24 hours since the customer's last message. Send a template instead.");
   return deliver(c, business, messageId, "text", body, () => sendText(c.phone_number_id, c, body), byAi);
@@ -120,12 +123,13 @@ export async function reply(business: string, id: string, messageId: string, tex
 
 export async function templatesFor(business: string, id: string) {
   const c = await find(business, id);
-  return c ? listTemplates(c.waba_id) : null;
+  return !c ? null : isSite(c.phone_number_id) ? [] : listTemplates(c.waba_id);
 }
 
 export async function replyWithTemplate(business: string, id: string, messageId: string, name: string, language: string, values: string[]): Promise<Result> {
   const c = await find(business, id);
   if (!c) return fail(404, "That conversation wasn't found.");
+  if (isSite(c.phone_number_id)) return noChat();
   let t;
   try {
     t = (await listTemplates(c.waba_id)).find((x) => x.name === name && x.language === language);

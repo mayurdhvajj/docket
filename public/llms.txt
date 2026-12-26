@@ -1,0 +1,8 @@
+# Docket
+
+> Order management for small shops that sell in chats and on their own website.
+
+## Docs
+
+- [Connect a website to Docket](https://www.mydocket.store/developers.md): send orders, receive status changes, bring in older orders. Everything needed to add it to a website
+- [docket.mjs](https://www.mydocket.store/docket.mjs): the helper file, with types in its comments

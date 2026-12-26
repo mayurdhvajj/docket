@@ -7,7 +7,7 @@ import { cx } from "@/components/landing/styles";
 import { LogoMark } from "@/components/Logo";
 import { api, dueDay, usePoll } from "@/lib/client";
 import { inr, plural } from "@/lib/format";
-import { STAGE_LABEL, summary, type Overview } from "@/lib/orders";
+import { isMade, STAGE_LABEL, summary, type Overview } from "@/lib/orders";
 import type { Mode } from "@/lib/desk";
 import { when, type Lang } from "@/lib/tr";
 import { act, Bar, panel, Spark, Tag } from "./bits";
@@ -104,11 +104,11 @@ export function Home({ business, initial, now, mode: start, canAi }: { business:
               <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-[15.5px] font-semibold"><Truck size={17} aria-hidden className="text-ink-3" />{tr("Going out in the next 2 days")}</h2><span className="text-[13.5px] text-ink-3">{tr(plural(o.due.length, "order"))}</span></div>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {o.due.map((d) => {
-                  const pct = d.status === "ready" ? 100 : d.tasks ? (d.tasks_done / d.tasks) * 100 : 0;
+                  const pct = isMade(d.status) ? 100 : d.tasks ? (d.tasks_done / d.tasks) * 100 : 0;
                   return (
                     <li key={d.id}>
                       <Link href={`${chat(d.conversation_id)}&o=${d.number}`} className="block rounded-xl border border-line-2 bg-bg p-3 transition-colors hover:border-ink/25">
-                        <span className="flex items-center justify-between gap-2 text-[13px] text-ink-3"><span>#{d.number}, <span suppressHydrationWarning>{dueDay(d.due!, tr.lang)}</span></span><Tag tone={d.status === "ready" ? "ok" : d.status === "confirmed" ? "warn" : "neutral"}>{d.status === "confirmed" ? tr("Not started") : tr(STAGE_LABEL[d.status])}</Tag></span>
+                        <span className="flex items-center justify-between gap-2 text-[13px] text-ink-3"><span>#{d.number}, <span suppressHydrationWarning>{dueDay(d.due!, tr.lang)}</span></span><Tag tone={isMade(d.status) ? "ok" : d.status === "confirmed" ? "warn" : "neutral"}>{d.status === "confirmed" ? tr("Not started") : tr(STAGE_LABEL[d.status])}</Tag></span>
                         <b className="mt-1.5 block truncate text-[14.5px] font-semibold">{d.customer}</b>
                         <span className="block truncate text-[13.5px] text-ink-3">{tr(summary(d))}</span>
                         <span className="mt-2.5 block"><Bar pct={pct} tone={pct < 50 ? "warn" : "ok"} /></span>

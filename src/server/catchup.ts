@@ -5,7 +5,7 @@ import "server-only";
 
 import { inr } from "@/lib/format";
 import { addDays } from "@/lib/desk";
-import { isClosed, missing, summary, type OrderCard } from "@/lib/orders";
+import { isClosed, isMade, isSold, missing, summary, type OrderCard } from "@/lib/orders";
 import type { Lang } from "@/lib/tr";
 import { ago, nameless, needsOwner, recentChats, safeWords, type Chat } from "./brief";
 import { giveJob, type AgentSpec } from "./cowork";
@@ -39,8 +39,8 @@ export async function putOff(business: string): Promise<Item[]> {
   };
   for (const o of orders.filter((x) => !isClosed(x.status) || x.status === "delivered")) {
     if (busy.has(o.conversation_id)) continue;
-    const c = last.get(o.conversation_id), sold = ["confirmed", "making", "ready"].includes(o.status), left = (o.total ?? 0) - o.paid;
-    if (sold && o.due && o.due < today && o.status !== "ready") say(o, "late", `It was due ${o.due} and isn't ready.`, "Late order", "");
+    const c = last.get(o.conversation_id), sold = isSold(o.status) && !isClosed(o.status), left = (o.total ?? 0) - o.paid;
+    if (sold && o.due && o.due < today && !isMade(o.status)) say(o, "late", `It was due ${o.due} and isn't ready.`, "Late order", "");
     else if (o.status === "confirmed" && o.due && o.due <= soon) say(o, "start", `It is due ${o.due} and hasn't been started.`, "Start this order", "");
     else if ((sold || o.status === "delivered") && left > 0 && quiet(c, 20)) say(o, "payment", `The price is ${inr(o.total ?? 0)}, ${inr(o.paid)} is received and ${inr(left)} is still to come. The last message was ${ago(c!.at)}.`, `Ask for ${inr(left)}`, `Hello! A small reminder: ${inr(left)} is still to be paid for order #${o.number} (${summary(o)}). Thank you!`);
     else if (o.status === "quoted" && quiet(c, 4)) say(o, "follow_up", `A price of ${inr(o.total ?? 0)} was sent ${ago(c!.at)} and the customer hasn't answered.`, "No answer to your price", `Hello! Did you get a chance to look at the price for order #${o.number}? Tell us if you'd like to change anything.`);

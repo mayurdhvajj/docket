@@ -15,8 +15,8 @@ export default function Page() {
           <li>We delete your account, catalogue, conversations, orders and connection tokens within 30 days, and email you when it&apos;s done. Records the law requires us to keep (such as invoices) are kept only as long as required.</li>
         </ol>
 
-        <h2>If you messaged a business that uses Docket</h2>
-        <p>Your messages belong to that business. Ask the business to delete your conversation, or <Link href="/contact">email us</Link> with the business name and the WhatsApp number or Instagram username you used. We will forward your request to the business and help it delete the data from Docket.</p>
+        <h2>If you messaged or ordered from a business that uses Docket</h2>
+        <p>Your messages and orders belong to that business. Ask the business to delete them, or <Link href="/contact">email us</Link> with the business name and the WhatsApp number or Instagram username you used, or the email or phone number on your website order. We will forward your request to the business and help it delete the data from Docket.</p>
 
         <h2>If you joined our waitlist or signed up on this website</h2>
         <p><Link href="/contact">Email us</Link> from the same email, or mention the WhatsApp number you used, and we will delete your details.</p>

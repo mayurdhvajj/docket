@@ -59,12 +59,12 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 | Ten Indian languages and English, for customers, owners and the website | **Works**. See [the notes](#in-11-languages) |
 | Any shop connecting its own WhatsApp number | **Set up by hand for now**, through the [pilot](https://www.mydocket.store/waitlist). See below |
 | Instagram DMs | **Coming soon** |
-| Orders from a shop's website | **Coming soon** |
+| Orders from a shop's website | **Works**, for any website with a server. See [how to connect one](public/developers.md) |
 | Email | **Coming soon** |
 
 **Why shops can't connect WhatsApp by themselves yet.** Meta lets a product connect other businesses' numbers only after approving it as a Tech Provider. That comes after Meta has verified our business, and that check is under way. We'll apply as a Tech Provider as soon as it's done. Until then we set up each shop by hand. Once it's approved, any shop will be able to connect its own number.
 
-Instagram, website and email orders will use the same inbox, orders and rules.
+Instagram and email orders will use the same inbox, orders and rules.
 
 ## The first shop: Tadaa
 

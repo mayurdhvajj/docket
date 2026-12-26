@@ -3,10 +3,16 @@
 import type { Draft, Mode, Quote } from "./desk";
 import type { Lang } from "./tr";
 
-export const STAGES = ["new", "quoted", "confirmed", "making", "ready", "delivered", "cancelled"] as const;
+export const STAGES = ["new", "quoted", "confirmed", "making", "ready", "shipped", "out_for_delivery", "delivered", "cancelled", "returned"] as const;
 export type Stage = (typeof STAGES)[number];
-export const STAGE_LABEL: Record<Stage, string> = { new: "New enquiry", quoted: "Quote sent", confirmed: "Confirmed", making: "Making", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled" };
-export const isClosed = (s: Stage) => s === "delivered" || s === "cancelled";
+export const STAGE_LABEL: Record<Stage, string> = { new: "New enquiry", quoted: "Quote sent", confirmed: "Confirmed", making: "Making", ready: "Ready", shipped: "Shipped", out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
+/** Stages that only orders from a website have. A chat order goes from ready to delivered. */
+export const SITE_ONLY: Stage[] = ["shipped", "out_for_delivery", "returned"];
+export const isClosed = (s: Stage) => s === "delivered" || s === "cancelled" || s === "returned";
+/** Agreed, and not called off since. */
+export const isSold = (s: Stage) => !["new", "quoted", "cancelled", "returned"].includes(s);
+/** Nothing is left to make. */
+export const isMade = (s: Stage) => s === "ready" || s === "shipped" || s === "out_for_delivery" || s === "delivered";
 
 /** What an order says. AI can suggest these from the chat; the owner checks and saves them. */
 export type OrderFields = {
@@ -19,14 +25,14 @@ export type OrderFields = {
   budget: number | null;
   address: string | null;
 };
-export type Order = OrderFields & { id: string; conversation_id: string; number: number; status: Stage; total: number | null; /** Money the owner has seen arrive. */ paid: number; edited: number; updated_at: string };
+export type Order = OrderFields & { id: string; conversation_id: string; number: number; status: Stage; total: number | null; /** Money the owner has seen arrive. */ paid: number; edited: number; updated_at: string; /** The website's own order number, or null if it came from a chat. */ external_id: string | null; /** What the customer filled in for a website order: who a gift is for, a message, a photo link. Told to nobody but the shop and that customer. */ personal: string | null };
 export type OrderCard = Order & { customer: string; /** Tasks planned for this order, and how many are done. */ tasks: number; tasks_done: number };
 
 /** "28 × T-shirts". A single item needs no count. */
 export const summary = (o: OrderFields) => `${o.quantity && o.quantity > 1 ? `${o.quantity} × ` : ""}${o.product ?? "Not clear yet"}`;
 
-export const missing = (o: OrderFields) =>
-  ([["product", "product"], ["quantity", "quantity"], ["due", "delivery date"], ["address", "address"]] as const).filter(([k]) => o[k] === null || o[k] === "").map(([, label]) => label);
+export const missing = (o: OrderFields & { external_id?: string | null }) =>
+  (o.external_id ? [] : [["product", "product"], ["quantity", "quantity"], ["due", "delivery date"], ["address", "address"]] as const).filter(([k]) => o[k] === null || o[k] === "").map(([, label]) => label);
 
 export type Attention = { id: string; chat: string; who: string; what: string; tone: "bad" | "warn" | "neutral" };
 export type Overview = {

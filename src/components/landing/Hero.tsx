@@ -88,7 +88,7 @@ export function Hero() {
           <li className="flex items-center gap-2"><ChannelBadge ch="whatsapp" size={20} />{tr("WhatsApp Business")}</li>
           <li className="flex items-center gap-2"><ChannelBadge ch="instagram" size={20} /><span>{tr("Instagram DMs")}<Soon /></span></li>
           <li className="flex items-center gap-2"><ChannelBadge ch="email" size={20} /><span>{tr("Email")}<Soon /></span></li>
-          <li className="flex items-center gap-2"><ChannelBadge ch="website" size={20} /><span>{tr("Your website")}<Soon /></span></li>
+          <li className="flex items-center gap-2"><ChannelBadge ch="website" size={20} />{tr("Your website")}</li>
         </ul>
       </div>
     </section>

@@ -100,7 +100,9 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
-  const [showOrder, setShowOrder] = useState(useSearchParams().get("order") === "1");
+  const params = useSearchParams(), writing = params.get("order") === "1";
+  // On smaller screens the order covers the chat. `side` opens it to read, `order` to fill it in.
+  const [showOrder, setShowOrder] = useState(writing || params.get("side") === "1");
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef("");
 
@@ -128,7 +130,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
   useEffect(() => {
     if (atEnd.current) box.current?.scrollTo(0, box.current.scrollHeight);
   }, [last]);
-  const [adding] = useState(showOrder), start = Number(useSearchParams().get("o")) || undefined;
+  const [adding] = useState(writing), start = Number(useSearchParams().get("o")) || undefined;
 
   const [pausing, setPausing] = useState(false);
   async function pause() {
@@ -144,15 +146,16 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
     <div className={cx("h-full min-w-0 flex-1 flex-col", showOrder ? "hidden xl:flex" : "flex")}>
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-4">
         <button onClick={onBack} aria-label={tr("Back to conversations")} className="grid h-11 w-11 place-items-center lg:hidden"><ArrowLeft size={20} /></button>
-        <span className="max-sm:hidden"><ChannelBadge ch="whatsapp" size={22} /></span>
+        <span className="max-sm:hidden"><ChannelBadge ch={thread?.site ? "website" : "whatsapp"} size={22} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15.5px] font-semibold leading-tight">{thread ? who(thread) : tr("Loading…")}</h2>
-          {thread && <p className="truncate text-[13.5px] text-ink-3">{thread.name && thread.phone && <span className="max-sm:hidden">+{thread.phone}, </span>}{thread.mode === "off" ? tr("AI is off") : thread.paused ? tr("AI is paused here") : tr(MODES[thread.mode].name)}</p>}
+          {thread && <p className="truncate text-[13.5px] text-ink-3">{thread.name && thread.phone && <span className="max-sm:hidden">+{thread.phone}, </span>}{thread.site ? tr("From your website") : thread.mode === "off" ? tr("AI is off") : thread.paused ? tr("AI is paused here") : tr(MODES[thread.mode].name)}</p>}
         </div>
         {thread?.ai && <button onClick={pause} disabled={pausing} className={cx(button.base, thread.paused ? button.dark : button.line)}>{pausing ? <Working>{thread.paused ? tr("Resuming…") : tr("Pausing…")}</Working> : thread.paused ? tr("Resume AI") : tr("Pause AI")}</button>}
         {thread && <button onClick={() => setShowOrder(true)} className={cx(button.base, button.line, "xl:hidden")}>{thread.order ? tr(`Order #${thread.order.number}`) : tr("Add order")}</button>}
       </div>
       <div ref={box} onScroll={(e) => { const b = e.currentTarget; atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }} className="min-h-0 flex-1 overflow-y-auto bg-bg-2 px-4 py-5 md:px-6">
+        {thread?.site && <SiteCustomer phone={thread.phone} email={thread.site.email} />}
         <ol className="mx-auto flex max-w-3xl flex-col gap-2">
           {thread?.messages.map((m, i, all) => (
             <li key={m.id} className="flex flex-col">
@@ -164,7 +167,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
         </ol>
       </div>
       {error && <p role="alert" className="shrink-0 bg-bad-soft px-4 py-2 text-[14px] text-bad md:px-6">{tr(error)}</p>}
-      {thread && (
+      {thread && !thread.site && (
         <div className="shrink-0 border-t border-line bg-surface px-3 py-3 md:px-6">
           <div className="mx-auto max-w-3xl">
             {free ? <Reply id={id} closesAt={thread.closesAt!} ai={thread.ai} suggested={suggestion(thread)} onSent={sent} /> : <TemplateReply id={id} onSent={sent} />}
@@ -178,6 +181,18 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
       </aside>
     )}
     </div>
+  );
+}
+
+/** Someone who ordered on the shop's website. There is no chat, only ways to reach them. */
+function SiteCustomer({ phone, email }: { phone: string | null; email: string | null }) {
+  const tr = useTr();
+  const link = "block py-1.5 font-medium underline decoration-accent underline-offset-4 [overflow-wrap:anywhere]";
+  return (
+    <section className="mx-auto max-w-md rounded-2xl border border-line bg-surface p-5 text-[15px] leading-relaxed">
+      <p>{tr("This order was placed on your website, so there is no chat here.")}</p>
+      {(phone || email) && <div className="mt-2">{phone && <a href={`tel:+${phone}`} className={link}>+{phone}</a>}{email && <a href={`mailto:${email}`} className={link}>{email}</a>}</div>}
+    </section>
   );
 }
 

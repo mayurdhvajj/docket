@@ -985,7 +985,7 @@ const checks = {
   },
   async "the new screens' figures match the orders and messages behind them"() {
     const orders = (await call("/api/orders")).data.orders, o = (await call("/api/overview")).data, f = (await call("/api/frame")).data, quotes = (await call("/api/quotes")).data.quotes;
-    const sold = orders.filter((x) => !["new", "quoted", "cancelled"].includes(x.status));
+    const sold = orders.filter((x) => !["new", "quoted", "cancelled", "returned"].includes(x.status));
     assert.equal(o.owed.amount, sold.reduce((a, x) => a + Math.max(0, (x.total ?? 0) - x.paid), 0)); assert.equal(o.open.count, orders.filter((x) => x.status === "quoted").length);
     assert(o.replies.docket > 0 && o.replies.docket <= o.replies.all && o.enquiries.length === 7 && o.enquiries.reduce((a, n) => a + n) > 0);
     assert(o.profit.total > 0 && o.profit.margin > 0); assert(sold.some((x) => x.tasks === 4 && x.tasks_done >= 1), "task counts");
@@ -993,6 +993,123 @@ const checks = {
     const chats = (await call("/api/inbox")).data.conversations; assert.equal(f.needs, chats.filter((x) => x.needs).length); assert(f.byDocket <= f.replies && f.byDocket > 0);
     for (const p of ["/quotes", "/rules", "/orders", "/shop"]) assert.equal((await call(p)).status, 200, p);
     for (const p of ["/api/quotes", "/api/frame"]) assert.equal((await fetch(URL_ + p)).status, 401, p);
+  },
+  async "a shop's website sends orders, once each, and can only see its own"() {
+    const owner = cookie, { Docket } = await import("../public/docket.mjs"), was = sends().length, before = (await chats()).length;
+    const raw = async (key, body, id) => { const r = await fetch(`${URL_}/api/v1/orders${id ? "/" + id : ""}`, { method: body ? "POST" : "GET", headers: { ...(key ? { authorization: "Bearer " + key } : {}), "content-type": "application/json" }, body: body && (typeof body === "string" ? body : JSON.stringify(body)) }); return { status: r.status, data: await r.json() }; };
+    assert.equal((await call("/api/shop/key")).data.key, null);
+    assert.equal((await call("/api/shop/key", "POST", undefined, { origin: "https://evil.example" })).status, 403);
+    cookie = ""; assert.equal((await call("/api/shop/key", "POST")).status, 401); cookie = owner;
+    const { secret, key } = (await call("/api/shop/key", "POST")).data;
+    assert.match(secret, /^dk_[\w-]{43}$/); assert.equal(key.end, secret.slice(-4)); assert(!JSON.stringify((await call("/api/shop/key")).data).includes(secret), "the key is shown again");
+    assert(!JSON.stringify(await sql("SELECT * FROM businesses", [])).includes(secret), "the key itself is saved");
+    const good = { id: "WEB 10/42%", customer: { name: "Site Asha", phone: "098765 43210", email: "Asha@Example.com" }, items: [{ name: "Photo mug", quantity: 3, options: "Blue" }], total: 899.6, paid: true, due: day(9), address: "Pune" };
+    for (const k of ["", "dk_" + "x".repeat(43), secret + "x"]) assert.equal((await raw(k, good)).status, 401);
+    for (const [bad, why] of [[{ id: "" }, /^id/], [{ customer: {} }, /name/], [{ customer: { name: "A", phone: "12" } }, /phone/], [{ customer: { name: "A", email: "x" } }, /email/], [{ items: [] }, /items/], [{ items: [null] }, /items\[0\]/], [{ items: [{ name: "x", quantity: 1.5 }] }, /quantity/], [{ total: "899" }, /total/], [{ total: 0 }, /total/], [{ paid: -1 }, /paid/], [{ due: "2027-02-31" }, /due/]]) {
+      const r = await raw(secret, { ...good, ...bad }); assert.equal(r.status, 400, JSON.stringify(bad)); assert.match(r.data.error, why);
+    }
+    for (const junk of ["{", "null", "[]", "5"]) assert.equal((await raw(secret, junk)).status, 400, junk);
+    // the same order sent many times at once is one order
+    const all = await Promise.all(Array.from({ length: 6 }, () => raw(secret, good)));
+    assert.deepEqual(all.map((r) => r.status).sort(), [200, 200, 200, 200, 200, 201]); assert.equal(new Set(all.map((r) => r.data.order.number)).size, 1);
+    const several = await Promise.all(["a", "b", "c", "d"].map((id) => raw(secret, { id, customer: { name: "Site " + id }, items: [{ name: "Cake" }, { name: "Candle", quantity: 2 }], total: 500 })));
+    assert(several.every((r) => r.status === 201)); assert.equal(new Set(several.map((r) => r.data.order.number)).size, 4);
+    // the helper, and what the owner sees
+    const shop = new Docket(secret, { url: URL_ + "/" }), made = await shop.getOrder(good.id);
+    assert.deepEqual({ ...made, number: 0 }, { id: good.id, number: 0, status: "confirmed", total: 900, paid: 900, due: day(9) });
+    assert.equal((await shop.createOrder({ ...good, total: 5 })).total, 900, "sending it again changed it");
+    await assert.rejects(shop.getOrder("nope"), (e) => e.status === 404); await assert.rejects(shop.createOrder({ id: 1 }), (e) => e.status === 400 && /name/.test(e.message)); assert.throws(() => new Docket(""));
+    const cards = (await call("/api/orders")).data.orders, card = cards.find((o) => o.external_id === good.id);
+    assert.equal(card.customer, "Site Asha"); assert(card.tasks > 0, "no tasks were planned"); assert.equal(cards.find((o) => o.external_id === "a").product, "1 × Cake, 2 × Candle");
+    assert.equal((await chats()).length, before, "a website order is in the inbox");
+    const t = await thread(card.conversation_id); assert.equal(t.phone, "919876543210"); assert.deepEqual(t.site, { email: "asha@example.com" }); assert.equal(t.ai, false); assert.equal(t.order.details, "Blue"); assert.match(t.history.at(-1).what, /on your website/);
+    // nobody can be messaged from it
+    assert.equal((await call(`/api/inbox/${card.conversation_id}`, "POST", { messageId: randomUUID(), text: "hi" })).status, 409);
+    assert.equal((await call(`/api/inbox/${card.conversation_id}`, "POST", { messageId: randomUUID(), template: "hello_world", language: "en_US", values: [] })).status, 409); assert.equal(sends().length, was);
+    // the website follows it, and it can still be opened once delivered
+    for (const status of ["making", "delivered"]) { assert.equal((await call(`/api/orders/${card.id}`, "PATCH", { status })).status, 200); assert.equal((await shop.getOrder(good.id)).status, status); }
+    assert.equal((await thread(card.conversation_id)).order.number, card.number);
+    // the same customer again joins their other orders
+    await shop.createOrder({ ...good, id: 77, customer: { name: "Site Asha", phone: "+91 98765 43210" }, paid: 200 });
+    const again = (await call("/api/orders")).data.orders.find((o) => o.external_id === "77"); assert.equal(again.conversation_id, card.conversation_id); assert.equal(again.paid, 200); assert.equal((await thread(card.conversation_id)).site.email, "asha@example.com");
+    // another shop's key sees none of this, and can use the same order number
+    cookie = ""; const r = await call("/api/demo", "POST", undefined, { "x-forwarded-for": "10.9.9.42" }); assert.equal(r.status, 200); cookie = r.cookie;
+    const other = new Docket((await call("/api/shop/key", "POST")).data.secret, { url: URL_ }); await assert.rejects(other.getOrder(good.id), (e) => e.status === 404); assert.equal((await other.createOrder({ ...good, total: 70 })).total, 70);
+    cookie = owner; assert.equal((await shop.getOrder(good.id)).total, 900);
+    // a new key replaces the old one, and turning it off closes the door
+    const next = (await call("/api/shop/key", "POST")).data.secret; assert.equal((await raw(secret, good)).status, 401); assert.equal((await raw(next, good)).status, 200);
+    assert.equal((await call("/api/shop/key", "DELETE")).data.key, null); assert.equal((await raw(next, good)).status, 401);
+  },
+  async "a change in Docket reaches the shop's website, and one there reaches Docket"() {
+    const { Docket } = await import("../public/docket.mjs"), { secret } = (await call("/api/shop/key", "POST")).data, shop = new Docket(secret, { url: URL_ });
+    // the shop's website: its own orders and statuses, and the helper's webhook
+    const mine = new Map(), got = []; let down = false, older = [];
+    const route = shop.webhook({
+      async order(o, was) { got.push({ ...o, was }); if (down) throw new Error("the website is down"); if (mine.get(o.id) === "cancelled" && was !== "cancelled") return { status: "cancelled" }; mine.set(o.id, o.status); },
+      async orders(cursor) { const from = Number(cursor ?? 0); return { orders: older.slice(from, from + 2), next: from + 2 < older.length ? String(from + 2) : null }; },
+    });
+    const site = createServer(async (req, res) => { let raw = ""; for await (const c of req) raw += c; const r = await route(new Request("http://x" + req.url, { method: "POST", body: raw, headers: { "docket-signature": req.headers["docket-signature"] ?? "" } })); res.writeHead(req.url === "/gone" ? 404 : r.status).end(await r.text()); });
+    await new Promise((r) => site.listen(FIRST + 3, "127.0.0.1", r)); const at = `http://127.0.0.1:${FIRST + 3}/api/docket`, link = (url) => call("/api/shop/site", "PUT", { url }), quiet = console.error;
+    try {
+      // only a public https address, or this computer while testing
+      for (const url of ["", null].slice(1).concat(["http://example.com/x", "https://10.0.0.1/x", "https://169.254.169.254/latest", "https://[::1]/x", "https://user:pw@example.com/", "https://example.com:8443/", "ftp://example.com", "nonsense"])) assert.equal((await link(url)).status, 400, String(url));
+      assert.match((await link(at.replace("/api/docket", "/gone"))).data.error, /404/); assert.equal((await call("/api/shop/site")).data.url, null);
+      assert.equal((await call("/api/shop/site", "PUT", { url: at }, { origin: "https://evil.example" })).status, 403); assert.equal((await call("/api/shop/site", "POST", {})).status, 502);
+      assert.equal((await link(at)).data.url, at); console.error = () => {};
+      assert.equal((await fetch(at, { method: "POST", body: '{"type":"order.updated"}' })).status, 401); // not signed by Docket
+      // older orders: their own dates and stages, and none counted as this month's sales
+      const before = (await call("/api/overview")).data, who = { name: "Old Ravi", email: "ravi@example.com" }, old = (id, status, extra) => ({ id, status, customer: who, items: [{ name: "Old box" }], total: 700, paid: true, placed_at: "2025-03-04T05:06:07Z", ...extra });
+      older = [old("o1", "delivered"), old("o2", "returned"), old("o3", "nonsense"), old("o4", "shipped"), old("o5", "confirmed")];
+      const bring = async () => { const all = { added: 0, updated: 0, skipped: [] }; for (let cursor = null; ;) { const r = (await call("/api/shop/site", "POST", { cursor })).data; all.added += r.added; all.updated += r.updated; all.skipped.push(...r.skipped); if (!(cursor = r.next)) return all; } };
+      const first = await bring(); assert.equal(first.added, 4); assert.equal(first.skipped.length, 1); assert.match(first.skipped[0], /^o3: status/); assert.equal((await bring()).added, 0, "added twice");
+      const cards = (await call("/api/orders")).data.orders, card = (id) => cards.find((o) => o.external_id === id); assert.deepEqual(["o1", "o2", "o4", "o5"].map((id) => card(id).status), ["delivered", "returned", "shipped", "confirmed"]);
+      assert.equal(card("o1").tasks, 0); const after = (await call("/api/overview")).data; assert.equal(after.monthTotal, before.monthTotal); assert.equal(got.length, 0, "the website was told what it had just said");
+      older[3].status = "cancelled"; assert.equal((await bring()).updated, 1); assert.equal((await shop.getOrder("o4")).status, "cancelled"); // a message that got lost
+      // a new order, moved in Docket
+      const place = async (id) => { mine.set(id, "confirmed"); await shop.createOrder({ id, customer: { name: "Site Meera", email: "meera@example.com" }, items: [{ name: "Gift box", personal: { "Who's it for": "Maa", "Empty": "" } }], total: 999.5, paid: true }); return (await call("/api/orders")).data.orders.find((o) => o.external_id === id).id; };
+      const move = async (id, status) => assert.equal((await call(`/api/orders/${id}`, "PATCH", { status })).status, 200), a = await place("W1");
+      for (const status of ["making", "shipped", "out_for_delivery", "delivered", "returned"]) { await move(a, status); await until(status, () => mine.get("W1") === status); }
+      assert.equal(got.at(-1).was, "delivered"); assert.equal((await call(`/api/orders/${a}`, "PATCH", { paid: 500 })).status, 200); await until("the payment", () => got.at(-1).paid === 500);
+      // a chat order has none of the website's stages
+      const chatty = (await call("/api/orders")).data.orders.find((o) => !o.external_id && o.total); assert.equal((await call(`/api/orders/${chatty.id}`, "PATCH", { status: "shipped" })).status, 409);
+      // cancelled by the customer: Docket follows, and doesn't send it back
+      const b = await place("W2"), n = got.length; mine.set("W2", "cancelled"); assert.equal((await shop.updateOrder("W2", { status: "cancelled" })).status, "cancelled"); await call("/api/frame"); await new Promise((r) => setTimeout(r, 400)); assert.equal(got.length, n);
+      await assert.rejects(shop.updateOrder("W2", { status: "new" }), (e) => e.status === 400); await assert.rejects(shop.updateOrder("W2", {}), (e) => e.status === 400); await assert.rejects(shop.updateOrder("W9", { status: "ready" }), (e) => e.status === 404);
+      // the owner may take it back up, and that is not mistaken for a new cancellation
+      await move(b, "confirmed"); await until("taken back up", () => mine.get("W2") === "confirmed"); assert.equal((await shop.getOrder("W2")).status, "confirmed");
+      // the customer cancelled but Docket never heard: the website's answer wins
+      mine.set("W2", "cancelled"); await move(b, "ready"); await until("cancelled here too", async () => (await shop.getOrder("W2")).status === "cancelled");
+      // the website is down: Docket says so, and tries again
+      const c = await place("W3"); down = true; await move(c, "shipped"); await until("the note", async () => /500/.test((await call("/api/shop/site")).data.error ?? "")); assert.equal(mine.get("W3"), "confirmed");
+      down = false; await change("UPDATE orders SET hook_due = ? WHERE id = ?", [new Date().toISOString(), c]); await call("/api/frame"); await until("the second try", () => mine.get("W3") === "shipped"); await until("the note goes", async () => (await call("/api/shop/site")).data.error === null);
+      // products without what they cost the shop
+      const products = await shop.getProducts(); assert(products.length && products.every((p) => Object.keys(p).sort().join() === "days,id,name,needs,price"));
+      // turned off
+      assert.equal((await link("")).data.url, null); const m = got.length; await move(c, "delivered"); await new Promise((r) => setTimeout(r, 400)); assert.equal(got.length, m);
+    } finally { console.error = quiet; site.close(); }
+  },
+  async "someone on WhatsApp only hears about a website order that is theirs"() {
+    const { Docket } = await import("../public/docket.mjs"), shop = new Docket((await call("/api/shop/key", "POST")).data.secret, { url: URL_ }), uuid = randomUUID(), was = [order, match, kind, answer];
+    const add = (id, customer, secret) => shop.createOrder({ id, customer: { name: "Buyer", ...customer }, items: [{ name: "Secret box", personal: { "Message on the card": secret } }], total: 800, paid: true, address: "1 " + secret + " Lane" });
+    await add("PV-1", { phone: "9811100001", email: "one@example.com" }, "zebra"); await add("PV-2", { phone: "9811100002", email: "two@example.com" }, "walrus"); await add(uuid, { email: "three@example.com" }, "ostrich");
+    await setMode("auto"); order = {}; match = { items: [], other: [], still_needed: [] }; kind = { intent: "question", sure: 0.95, care: 0.1, asks: 0.95 }; answer = "Yes, we do.";
+    let n = 0;
+    /** Which of the three orders AI was given to answer this person with. */
+    const given = async (from, body) => {
+      const start = heard.length, id = ++n; await hook(text("wamid.pv" + id, from, body + " q" + id, { user: "IN.pv" + id, name: "Asker " + id }));
+      const facts = await until("the answer for " + body, () => heard.slice(start).find((h) => h.raw.includes("<facts>") && h.raw.includes("q" + id)));
+      return ["zebra", "walrus", "ostrich"].filter((w) => heard.slice(start).some((h) => h.raw.includes(w))).join() + (facts.raw.includes("must send us its order number") ? "?" : "");
+    };
+    try {
+      assert.equal(await given("919811100001", "Where is my order?"), "zebra"); // their own number
+      assert.equal(await given("919877700001", "Where is order PV-1?"), "?"); // a number that can be guessed
+      assert.equal(await given("919877700002", "Order for two@example.com or 98111 00002?"), "?"); // details anyone may know
+      assert.equal(await given("919877700003", "Where is PV-2? I used two@example.com"), "walrus");
+      assert.equal(await given("919877700004", "Where is pv-2? phone +91 98111 00002"), "walrus");
+      assert.equal(await given("919877700005", "PV-2, one@example.com"), "?"); // someone else's email
+      assert.equal(await given("919877700006", `Where is #${uuid.slice(0, 8).toUpperCase()}?`), "ostrich");
+      assert.equal(await given("919877700007", "PV-22 or XPV-1, one@example.com"), "?");
+    } finally { [order, match, kind, answer] = was; await call("/api/shop/key", "DELETE"); }
   },
   async "password guessing is slowed down"() {
     let last;
@@ -1020,7 +1137,7 @@ let log = "";
 await new Promise((r) => meta.listen(META, "127.0.0.1", r));
 await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
-  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, SARVAM_VOICE_KEY: VOICE_KEY, SARVAM_ORG_ID: "org1", SARVAM_WORKSPACE_ID: "ws1", SARVAM_AGENT_ID: "agent1", DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
+  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, SARVAM_VOICE_KEY: VOICE_KEY, SARVAM_ORG_ID: "org1", SARVAM_WORKSPACE_ID: "ws1", SARVAM_AGENT_ID: "agent1", DOCKET_LOCAL_SITES: "1", DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
 });
 for (const s of [app.stdout, app.stderr]) s.on("data", (d) => (log += d));
 let failed = 0;

@@ -84,9 +84,9 @@ export function OrderPanel({ chat, thread, adding, start, onClose, onSaved }: { 
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
         <div className="min-w-0">
           <h3 className="text-[15.5px] font-semibold leading-tight">{order ? tr(`Order #${order.number}`) : tr("New order")}</h3>
-          <p className="truncate text-[13px] text-ink-3">{!order ? tr("Not saved yet") : order.edited ? tr("Checked by you") : order.status === "new" ? tr("Filled in by AI, please check") : tr("Filled in by AI")}</p>
+          <p className="truncate text-[13px] text-ink-3">{!order ? tr("Not saved yet") : order.external_id ? tr("From your website") : order.edited ? tr("Checked by you") : order.status === "new" ? tr("Filled in by AI, please check") : tr("Filled in by AI")}</p>
         </div>
-        {order && <span className="ml-auto"><Tag tone={order.status === "new" || order.status === "quoted" ? "warn" : order.status === "cancelled" ? "bad" : "ok"}>{tr(STAGE_LABEL[order.status])}</Tag></span>}
+        {order && <span className="ml-auto"><Tag tone={order.status === "new" || order.status === "quoted" ? "warn" : order.status === "cancelled" || order.status === "returned" ? "bad" : "ok"}>{tr(STAGE_LABEL[order.status])}</Tag></span>}
         <button type="button" onClick={onClose} aria-label={tr("Close order")} className="grid h-11 w-11 place-items-center xl:hidden"><X size={20} aria-hidden /></button>
       </div>
       {orders.length > 0 && (
@@ -142,8 +142,8 @@ export function OrderPanel({ chat, thread, adding, start, onClose, onSaved }: { 
 
 function Details({ order: o, gaps }: { order: Order; gaps: string[] }) {
   const tr = useTr();
-  const rows: [string, string | null][] = [["Product", o.product], ["Quantity", o.quantity ? tr(`${o.quantity.toLocaleString("en-IN")} ${o.quantity === 1 ? "piece" : "pieces"}`) : null], ["Budget", o.budget ? tr(`Up to ${inr(o.budget)}`) : null], ["Deliver by", o.due && dueDay(o.due, tr.lang)], ["Price", o.total ? inr(o.total) : null]];
-  const long: [string, string | null][] = [["Details", o.details], ["Deliver to", o.address]];
+  const rows: [string, string | null][] = [["Product", o.product], ["Quantity", o.quantity ? tr(`${o.quantity.toLocaleString("en-IN")} ${o.quantity === 1 ? "piece" : "pieces"}`) : null], ["Budget", o.budget ? tr(`Up to ${inr(o.budget)}`) : null], ["Deliver by", o.due && dueDay(o.due, tr.lang)], ["Price", o.total ? inr(o.total) : null], ["Website order", o.external_id]];
+  const long: [string, string | null][] = [["Details", o.details], ["Deliver to", o.address], ["Filled in by the customer", o.personal]];
   return (
     <section aria-label={tr("Order details")} className="border-b border-line px-4 pb-4 pt-2">
       <dl className="divide-y divide-line-2 text-[13.5px]">

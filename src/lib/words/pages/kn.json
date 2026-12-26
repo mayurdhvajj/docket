@@ -80,7 +80,7 @@
  "Asking from WhatsApp.": "WhatsApp ನಿಂದಲೇ ಕೇಳುವುದು.",
  "You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK.": "Docket ತಾನಾಗಿ ಎಷ್ಟು ಮಾಡಬೇಕೆಂದು ನೀವೇ ನಿರ್ಧರಿಸುತ್ತೀರಿ. ಕನಿಷ್ಠ ಲಾಭ, ಗರಿಷ್ಠ ರಿಯಾಯಿತಿ, ಅಡ್ವಾನ್ಸ್, ಎಷ್ಟು ದಿನ ಬೇಕು ಎಂದು ಇಡಿ. ದೊಡ್ಡ ಆರ್ಡರ್‌ಗಳು ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯಬಹುದು.",
  "Website orders": "ವೆಬ್‌ಸೈಟ್ ಆರ್ಡರ್",
- "Connect your website to Docket, so the orders placed there show up next to your chat orders.": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅನ್ನು Docket ಗೆ ಜೋಡಿಸಿ, ಅಲ್ಲಿನ ಆರ್ಡರ್‌ಗಳೂ ಚಾಟ್ ಆರ್ಡರ್‌ಗಳ ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತವೆ.",
+ "Connect your website to Docket, so the orders placed there show up next to your chat orders. Change an order's status in Docket and your website shows it too.": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅನ್ನು Docket ಗೆ ಜೋಡಿಸಿ, ಅಲ್ಲಿನ ಆರ್ಡರ್‌ಗಳೂ ಚಾಟ್ ಆರ್ಡರ್‌ಗಳ ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತವೆ. Docket ನಲ್ಲಿ ಆರ್ಡರ್‌ನ ಸ್ಥಿತಿ ಬದಲಿಸಿದರೆ, ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೂ ಅದೇ ಕಾಣುತ್ತದೆ.",
  "Reports": "ವರದಿಗಳು",
  "Which products sell best, which earn you the least, and why customers didn't buy.": "ಯಾವುದು ಹೆಚ್ಚು ಮಾರಾಟವಾಗುತ್ತದೆ, ಯಾವುದರಲ್ಲಿ ಕಡಿಮೆ ಗಳಿಕೆ, ಗ್ರಾಹಕರು ಏಕೆ ಕೊಳ್ಳಲಿಲ್ಲ.",
  "What Docket does for you.": "Docket ನಿಮಗಾಗಿ ಏನು ಮಾಡುತ್ತದೆ.",
@@ -132,7 +132,7 @@
  "Do my customers need to download anything?": "ನನ್ನ ಗ್ರಾಹಕರು ಏನಾದರೂ ಡೌನ್‌ಲೋಡ್ ಮಾಡಬೇಕೇ?",
  "No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.": "ಇಲ್ಲ. ಇಂದಿನಂತೆ WhatsApp ಬಳಸುತ್ತಾರೆ. Instagram ಮತ್ತು ಇಮೇಲ್ ಶೀಘ್ರದಲ್ಲಿ ಬರಲಿವೆ. ನೀವು ಬೆಲೆಯ ಲಿಂಕ್ ಕಳುಹಿಸಿದರೆ, ಅದು ಯಾವ ಬ್ರೌಸರ್‌ನಲ್ಲಾದರೂ ಲಾಗಿನ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.",
  "Can it manage orders from my website?": "ನನ್ನ ವೆಬ್‌ಸೈಟ್ ಆರ್ಡರ್ ಅನ್ನು ಇದು ನಿಭಾಯಿಸುತ್ತದೆಯೇ?",
- "Not yet, but we plan to add it. You'll be able to connect your website to Docket, so its orders show up in the same place as your WhatsApp orders. If you need this, tell us when you join.": "ಇನ್ನೂ ಇಲ್ಲ, ಆದರೆ ಸೇರಿಸಲಿದ್ದೇವೆ. ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅನ್ನು Docket ಗೆ ಜೋಡಿಸಬಹುದು, ಆಗ ಅದರ ಆರ್ಡರ್‌ಗಳು WhatsApp ಆರ್ಡರ್‌ಗಳೊಂದಿಗೆ ಒಂದೇ ಕಡೆ ಕಾಣುತ್ತವೆ. ನಿಮಗೆ ಇದು ಬೇಕಿದ್ದರೆ ಸೇರುವಾಗ ತಿಳಿಸಿ.",
+ "Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.": "ಹೌದು. ವೆಬ್‌ಸೈಟ್ ಆರ್ಡರ್‌ಗಳು WhatsApp ಆರ್ಡರ್‌ಗಳೊಂದಿಗೆ ಒಂದೇ ಕಡೆ ಕಾಣುತ್ತವೆ. Docket ನಲ್ಲಿ ಆರ್ಡರ್‌ನ ಸ್ಥಿತಿ ಬದಲಿಸಿದರೆ, ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೂ ಅದೇ ಕಾಣುತ್ತದೆ. ನಿಮ್ಮ ಡೆವಲಪರ್ ನಮ್ಮ ಡೆವಲಪರ್ ಮಾರ್ಗದರ್ಶಿ ನೋಡಿ ಇದನ್ನು ವೆಬ್‌ಸೈಟ್‌ನ ಸರ್ವರ್‌ಗೆ ಒಮ್ಮೆ ಸೇರಿಸುತ್ತಾರೆ.",
  "Will the AI send messages without me knowing?": "ನನಗೆ ತಿಳಿಯದಂತೆ AI ಮೆಸೇಜ್ ಕಳುಹಿಸುತ್ತದೆಯೇ?",
  "Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.": "ನೀವು ಅನುಮತಿಸಿದರೆ ಮಾತ್ರ. Docket Copilot ಮೋಡ್‌ನಲ್ಲಿ ಶುರುವಾಗುತ್ತದೆ, ನೀವು ಕಳುಹಿಸಿ ಒತ್ತುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ನಂತರ ಹೆಚ್ಚು ಮಾಡಲು ಬಿಡಬಹುದು, ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು ಅಥವಾ ನೀವೇ ಉತ್ತರಿಸಬಹುದು.",
  "What happens when it isn't sure?": "ಅದಕ್ಕೆ ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ಏನಾಗುತ್ತದೆ?",
@@ -224,5 +224,6 @@
  "Getting it out on time": "ಸಮಯಕ್ಕೆ ಕಳುಹಿಸುವುದು",
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ಗ್ರಾಹಕರು ಒಪ್ಪಿದ ಕೂಡಲೇ, ಡೆಲಿವರಿ ದಿನಾಂಕದಿಂದ ಹಿಂದಕ್ಕೆ ಲೆಕ್ಕ ಹಾಕಿದ ಕೆಲಸಗಳ ಪಟ್ಟಿ ಸಿದ್ಧವಾಗುತ್ತದೆ.",
  "Can I connect my WhatsApp number today?": "ಇಂದೇ ನನ್ನ WhatsApp ನಂಬರ್ ಜೋಡಿಸಬಹುದೇ?",
- "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ಹೌದು, ಆದರೆ ಸದ್ಯಕ್ಕೆ ಪೈಲಟ್ ಮೂಲಕ ಪ್ರತಿ ಅಂಗಡಿಯನ್ನೂ ನಾವೇ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ. Meta ಮೊದಲು ನಮ್ಮ ವ್ಯವಹಾರವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ, ನಂತರ Docket ಅನ್ನು Tech Provider ಆಗಿ ಅನುಮೋದಿಸಬೇಕು. ಆಮೇಲೆ ಯಾವ ಅಂಗಡಿಯಾದರೂ ತನ್ನ ನಂಬರ್ ಅನ್ನು ತಾನೇ ಜೋಡಿಸಬಹುದು."
+ "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ಹೌದು, ಆದರೆ ಸದ್ಯಕ್ಕೆ ಪೈಲಟ್ ಮೂಲಕ ಪ್ರತಿ ಅಂಗಡಿಯನ್ನೂ ನಾವೇ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ. Meta ಮೊದಲು ನಮ್ಮ ವ್ಯವಹಾರವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ, ನಂತರ Docket ಅನ್ನು Tech Provider ಆಗಿ ಅನುಮೋದಿಸಬೇಕು. ಆಮೇಲೆ ಯಾವ ಅಂಗಡಿಯಾದರೂ ತನ್ನ ನಂಬರ್ ಅನ್ನು ತಾನೇ ಜೋಡಿಸಬಹುದು.",
+ "For developers": "ಡೆವಲಪರ್‌ಗಳಿಗೆ"
 }

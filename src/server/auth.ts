@@ -10,7 +10,7 @@ import { getDb } from "./sql";
 const COOKIE = "docket_session";
 const DAYS = 14;
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Compare two secrets without leaking where they differ. */
 export const safeEqual = (a: string, b: string) => timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)));

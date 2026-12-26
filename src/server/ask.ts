@@ -5,7 +5,7 @@ import "server-only";
 
 import { DEFAULT_RULES, sums, type Line, type Rules } from "@/lib/desk";
 import { shopBrief } from "./brief";
-import { isClosed, missing, STAGE_LABEL, STAGES, summary, type OrderCard } from "@/lib/orders";
+import { isClosed, isSold, missing, STAGE_LABEL, STAGES, summary, type OrderCard } from "@/lib/orders";
 import { indiaDay } from "./day";
 import { getSettings } from "./desk";
 import { latestQuote } from "./quotes";
@@ -18,7 +18,7 @@ const date = (d: string) => ({ type: "string", description: d + ", as yyyy-mm-dd
 const fn = (name: string, description: string, properties: object, required: string[] = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
 const TOOLS = [
   fn("find_orders", "Lists orders with their product, stage, delivery date, price and money received, plus the count and totals.", {
-    stage: { type: "string", enum: [...STAGES, "open", "in_progress"], description: "open means not delivered or cancelled; in_progress means confirmed, making or ready" },
+    stage: { type: "string", enum: [...STAGES, "open", "in_progress"], description: "open means not delivered, cancelled or returned; in_progress means agreed and not delivered yet" },
     due_from: date("Earliest delivery date"), due_to: date("Latest delivery date"), unpaid: { type: "boolean", description: "Only confirmed orders with money still to come" }, search: { type: "string", description: "Words in the customer's name, product, details or address, or an order number" },
   }),
   fn("shop_now", "Who is waiting for a reply and what they wrote, what needs the owner, payments to collect, orders and jobs due soon. Use it for questions about messages, customers, replies, or what to do next.", {}),
@@ -29,8 +29,8 @@ const TOOLS = [
 ];
 
 const day = (v: unknown) => (typeof v === "string" && /^20\d\d-\d\d-\d\d$/.test(v) ? v : null);
-const brief = (o: OrderCard) => ({ order: `#${o.number}`, what: summary(o), details: o.details?.slice(0, 160) ?? null, stage: STAGE_LABEL[o.status], due: o.due, price: o.total, received: o.paid, still_missing: o.status === "new" ? missing(o) : undefined });
-const sold = (o: OrderCard) => ["confirmed", "making", "ready", "delivered"].includes(o.status);
+const brief = (o: OrderCard) => ({ order: `#${o.number}`, what: summary(o), details: o.details?.slice(0, 160) ?? null, website_order: o.external_id ?? undefined, stage: STAGE_LABEL[o.status], due: o.due, price: o.total, received: o.paid, still_missing: o.status === "new" ? missing(o) : undefined });
+const sold = (o: OrderCard) => isSold(o.status);
 
 async function run(business: string, name: string, a: Record<string, unknown>): Promise<unknown> {
   const db = await getDb(), today = indiaDay(new Date());
@@ -43,12 +43,12 @@ async function run(business: string, name: string, a: Record<string, unknown>): 
   if (name === "find_orders") {
     const from = day(a.due_from), to = day(a.due_to), words = typeof a.search === "string" ? a.search.toLowerCase().replace(/^#/, "").split(/\s+/).filter(Boolean) : [];
     const hit = orders.filter((o) =>
-      (typeof a.stage !== "string" || (a.stage === "open" ? !isClosed(o.status) : a.stage === "in_progress" ? ["confirmed", "making", "ready"].includes(o.status) : o.status === a.stage)) &&
+      (typeof a.stage !== "string" || (a.stage === "open" ? !isClosed(o.status) : a.stage === "in_progress" ? sold(o) && !isClosed(o.status) : o.status === a.stage)) &&
       (!from || (!!o.due && o.due >= from)) && (!to || (!!o.due && o.due <= to)) &&
       (a.unpaid !== true || (sold(o) && (o.total ?? 0) > o.paid)) &&
-      words.every((w) => `${o.number} ${o.customer} ${o.product} ${o.details} ${o.address}`.toLowerCase().includes(w)));
+      words.every((w) => `${o.number} ${o.customer} ${o.product} ${o.details} ${o.address} ${o.external_id ?? ""} ${o.personal ?? ""}`.toLowerCase().includes(w)));
     const value = hit.reduce((s, o) => s + (o.total ?? 0), 0), received = hit.reduce((s, o) => s + o.paid, 0);
-    return { count: hit.length, total_price: value, total_received: received, still_to_come: hit.filter(sold).reduce((s, o) => s + Math.max(0, (o.total ?? 0) - o.paid), 0), orders: hit.slice(0, 25).map(brief), ...(hit.length > 25 ? { note: "Only the first 25 are listed" } : {}) };
+    return { count: hit.length, total_price: value, total_received: received, still_to_come: hit.filter(sold).reduce((s, o) => s + Math.max(0, (o.total ?? 0) - o.paid), 0), orders: hit.slice(0, 25).map((o) => ({ ...brief(o), ...(hit.length <= 3 && o.personal ? { filled_in_by_customer: o.personal.slice(0, 1_500) } : {}) })), ...(hit.length > 25 ? { note: "Only the first 25 are listed" } : {}) };
   }
   if (name === "price_for_margin") {
     const o = orders.find((x) => x.number === Number(a.order_number)), want = Number(a.margin);

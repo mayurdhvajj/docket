@@ -100,7 +100,7 @@ export function Features() {
     { g: tr("Running the shop"), items: [
       { t: tr("Ask Docket"), d: tr("Ask things like “Which payments are still pending?” or “What is due this week?” The answers come from your own orders."), soon: tr("Asking from WhatsApp.") },
       { t: tr("Your rules"), d: tr("You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK.") },
-      { t: tr("Website orders"), soon: tr("Connect your website to Docket, so the orders placed there show up next to your chat orders.") },
+      { t: tr("Website orders"), d: tr("Connect your website to Docket, so the orders placed there show up next to your chat orders. Change an order's status in Docket and your website shows it too.") },
       { t: tr("Reports"), soon: tr("Which products sell best, which earn you the least, and why customers didn't buy.") },
     ] },
   ];
@@ -245,7 +245,7 @@ export function Faq() {
   const qs = [
     [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.")],
     [tr("Can I connect my WhatsApp number today?"), tr("Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.")],
-    [tr("Can it manage orders from my website?"), tr("Not yet, but we plan to add it. You'll be able to connect your website to Docket, so its orders show up in the same place as your WhatsApp orders. If you need this, tell us when you join.")],
+    [tr("Can it manage orders from my website?"), tr("Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.")],
     [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],
     [tr("What happens when it isn't sure?"), tr("It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong.")],
     [tr("Can I keep my existing WhatsApp Business number?"), tr("Docket uses Meta's official WhatsApp Business service. Some accounts can keep using the WhatsApp Business app with the same number. We'll check yours with you when you join. You can also start with a separate test number.")],
@@ -295,7 +295,7 @@ export function Footer() {
   const tr = siteTr();
   const cols: { title: string; links: [string, string][] }[] = [
     { title: tr("Product"), links: [["/product", tr("Product tour")], ["/how-it-works", tr("How it works")], ["/features", tr("Features")], ["/demo", tr("Live demo")], ["/try", tr("Quote calculator")], ["/pricing", tr("Pricing")], ["/faq", tr("FAQ")]] },
-    { title: tr("Company"), links: [["/contact", tr("Contact")], ["/waitlist", tr("Join the waitlist")]] },
+    { title: tr("Company"), links: [["/contact", tr("Contact")], ["/waitlist", tr("Join the waitlist")], ["/developers", tr("For developers")]] },
     { title: tr("Legal"), links: [["/privacy", tr("Privacy policy")], ["/terms", tr("Terms of service")], ["/refunds", tr("Cancellations & refunds")], ["/data-deletion", tr("Data deletion")]] },
   ];
   return (

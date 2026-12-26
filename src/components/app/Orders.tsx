@@ -10,13 +10,13 @@ import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, dueDay, usePoll } from "@/lib/client";
 import { inr } from "@/lib/format";
-import { isClosed, missing, STAGE_LABEL, STAGES, summary, type OrderCard, type Stage } from "@/lib/orders";
+import { isClosed, isSold, missing, SITE_ONLY, STAGE_LABEL, STAGES, summary, type OrderCard, type Stage } from "@/lib/orders";
 import { Bar, Tag, type Tone } from "./bits";
 import { Shell } from "./Shell";
 import { useTr } from "./Frame";
 
-const COLUMNS = STAGES.filter((s) => s !== "cancelled");
-const sold = (o: OrderCard) => !["new", "quoted", "cancelled"].includes(o.status);
+const COLUMNS = STAGES.filter((s) => s !== "cancelled" && s !== "returned");
+const sold = (o: OrderCard) => isSold(o.status);
 // The column under the pointer wins. Near an edge, the one the card covers most.
 const under: CollisionDetection = (a) => { const hit = pointerWithin(a); return hit.length ? hit : rectIntersection(a); };
 const filter = "h-9 rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium hover:border-ink/30";
@@ -57,7 +57,8 @@ export function Orders({ business, initial, today }: { business: string; initial
     (when === "any" || (!!o.due && !isClosed(o.status) && (when === "late" ? o.due < today : o.due <= week))) &&
     (money === "all" || (sold(o) && !!o.total && (money === "paid") === (o.paid >= o.total))));
   const value = shown.filter((o) => !isClosed(o.status)).reduce((a, o) => a + (o.total ?? 0), 0);
-  const cancelled = shown.filter((o) => o.status === "cancelled"), lifted = orders.find((o) => o.id === held);
+  const columns = orders.some((o) => o.external_id) ? COLUMNS : COLUMNS.filter((s) => !SITE_ONLY.includes(s));
+  const cancelled = shown.filter((o) => o.status === "cancelled" || o.status === "returned"), lifted = orders.find((o) => o.id === held);
   const card = (o: OrderCard) => <Card key={o.id} o={o} today={today} saving={saving.includes(o.id)} onMove={(to) => move(o, to)} />;
 
   return (
@@ -78,7 +79,7 @@ export function Orders({ business, initial, today }: { business: string; initial
         >
           <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
             <div className="flex min-h-full gap-3">
-              {COLUMNS.map((s) => <Column key={s} stage={s} from={lifted?.status} count={shown.filter((o) => o.status === s).length}>{shown.filter((o) => o.status === s).map(card)}</Column>)}
+              {columns.map((s) => <Column key={s} stage={s} from={lifted?.status} count={shown.filter((o) => o.status === s).length}>{shown.filter((o) => o.status === s).map(card)}</Column>)}
             </div>
             {cancelled.length > 0 && (
               <details className="mt-5">
@@ -108,6 +109,7 @@ function Column({ stage, from, count, children }: { stage: Stage; from?: Stage; 
 
 const tagOf = (o: OrderCard, today: string): { tone: Tone; text: string } | null => {
   const gaps = missing(o);
+  if (o.status === "returned") return { tone: "neutral", text: "Returned" };
   if (!isClosed(o.status) && o.due && o.due < today) return { tone: "bad", text: "Late" };
   if (o.status === "new" && gaps.length) return { tone: "warn", text: `Needs ${gaps[0]}${gaps.length > 1 ? ` +${gaps.length - 1}` : ""}` };
   if (o.status === "new" && !o.total) return { tone: "neutral", text: "Ready to quote" };
@@ -138,11 +140,11 @@ function Card({ o, today, saving, onMove }: { o: OrderCard; today: string; savin
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: o.id, disabled: saving });
   return (
     <li ref={setNodeRef} {...listeners} data-order={o.number} className={cx("relative cursor-grab touch-manipulation select-none rounded-xl border bg-surface p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-[0_2px_8px_rgb(0_0_0/0.08)]", tagOf(o, today)?.tone === "bad" ? "border-bad/40" : "border-line", isDragging && "opacity-40", saving && "opacity-70")}>
-      <Face o={o} today={today} saving={saving} href={`/inbox?c=${o.conversation_id}&o=${o.number}`} />
+      <Face o={o} today={today} saving={saving} href={`/inbox?c=${o.conversation_id}&o=${o.number}${o.external_id ? "&side=1" : ""}`} />
       <span className="absolute right-1.5 top-1.5 z-10 flex items-center">
-        <ChannelBadge ch="whatsapp" size={17} />
+        <ChannelBadge ch={o.external_id ? "website" : "whatsapp"} size={17} />
         {/* The same move without dragging, for keyboards and screen readers. Also the way to cancel. */}
-        <span className="relative grid h-8 w-7 place-items-center rounded-md text-ink-3 focus-within:outline-2 hover:text-ink"><EllipsisVertical size={16} aria-hidden /><select aria-label={tr(`Move order ${o.number}`)} value={o.status} disabled={saving} onChange={(e) => onMove(e.target.value as Stage)} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} className="absolute inset-0 w-full opacity-0">{STAGES.map((s) => <option key={s} value={s}>{tr(STAGE_LABEL[s])}</option>)}</select></span>
+        <span className="relative grid h-8 w-7 place-items-center rounded-md text-ink-3 focus-within:outline-2 hover:text-ink"><EllipsisVertical size={16} aria-hidden /><select aria-label={tr(`Move order ${o.number}`)} value={o.status} disabled={saving} onChange={(e) => onMove(e.target.value as Stage)} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} className="absolute inset-0 w-full opacity-0">{STAGES.filter((s) => o.external_id || !SITE_ONLY.includes(s)).map((s) => <option key={s} value={s}>{tr(STAGE_LABEL[s])}</option>)}</select></span>
       </span>
     </li>
   );

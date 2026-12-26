@@ -123,15 +123,30 @@ const ADDED: [table: string, column: string][] = [
   ["businesses", "voice_name TEXT"],
   ["businesses", "voice_made INTEGER"], // 1 when Docket made it, so Docket also deletes it
   ["businesses", "voice_agreed TEXT"], // when the owner said they may use this voice
+  ["businesses", "site_key TEXT"], // fingerprint of the key the shop's website sends orders with
+  ["businesses", "site_key_end TEXT"],
+  ["businesses", "site_key_at TEXT"],
+  ["businesses", "site_url TEXT"], // where changes to website orders are sent
+  ["businesses", "site_error TEXT"], // why the last change didn't arrive
+  ["conversations", "email TEXT"], // only for customers from the shop's website
   ["conversations", "ai_paused INTEGER"],
   ["conversations", "draft TEXT"],
   ["messages", "by_ai INTEGER"],
   ["orders", "paid INTEGER"],
   ["orders", "since TEXT"], // when the messages about this order start, if it began while another was still open. Orders split from one message share it
   ["orders", "part INTEGER"], // tells apart the orders one customer is discussing at the same time, from 0
+  ["orders", "personal TEXT"], // what the customer filled in on the website, such as a gift message
+  ["orders", "hook_due TEXT"], // when to next tell the website about a change. Null when it knows
+  ["orders", "hook_tries INTEGER"],
+  ["orders", "site_status TEXT"], // the status the website last knew
+  ["orders", "external_id TEXT"], // the website's own order number. Null for orders from a chat
 ];
-// Needs the columns above. Stops two servers from adding the same enquiry twice.
-const LAST = `CREATE UNIQUE INDEX IF NOT EXISTS orders_part ON orders (conversation_id, COALESCE(part, 0)) WHERE closed_at IS NULL AND status IN ('new', 'quoted')`;
+// These need the columns above. The first two stop two servers from adding the same enquiry or website order twice.
+const LAST = [
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_part ON orders (conversation_id, COALESCE(part, 0)) WHERE closed_at IS NULL AND status IN ('new', 'quoted')`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_external ON orders (business_id, external_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS businesses_site_key ON businesses (site_key)`,
+];
 
 function postgres(url: string): Db {
   const u = new URL(url);
@@ -182,12 +197,12 @@ export function getDb(): Promise<Db> {
     if (db.kind === "postgres") {
       // Sent together, so a new server makes one trip to the database and either everything is created or nothing is.
       // The lock makes servers that start at the same moment take turns.
-      await db.query(["SELECT pg_advisory_xact_lock(7301)", ...SCHEMA, ...ADDED.map(([table, col]) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`), LAST].join(";\n"));
+      await db.query(["SELECT pg_advisory_xact_lock(7301)", ...SCHEMA, ...ADDED.map(([table, col]) => `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col}`), ...LAST].join(";\n"));
       return db;
     }
     for (const s of SCHEMA) await db.query(s);
     for (const [table, col] of ADDED) await db.query(`ALTER TABLE ${table} ADD COLUMN ${col}`).catch(() => {}); // already there
-    await db.query(LAST);
+    for (const s of LAST) await db.query(s);
     return db;
   })();
   ready.catch(() => (ready = undefined)); // try again on the next request

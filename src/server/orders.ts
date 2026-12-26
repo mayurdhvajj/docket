@@ -5,7 +5,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { prepDays, type Draft } from "@/lib/desk";
-import { isClosed, missing, STAGE_LABEL, type Attention, type Order, type OrderCard, type OrderFields, type Overview, type QuoteCard, type Stage } from "@/lib/orders";
+import { isClosed, isMade, missing, SITE_ONLY, STAGE_LABEL, type Attention, type Order, type OrderCard, type OrderFields, type Overview, type QuoteCard, type Stage } from "@/lib/orders";
 import { WINDOW_MS } from "@/lib/inbox";
 import { allowAttempt } from "./auth";
 import { indiaDay } from "./day";
@@ -16,9 +16,9 @@ import { finishTask, latestQuote, latestQuotes, note, planOrder } from "./quotes
 import { AiError, readOrder, type Reading } from "./sarvam";
 import { getDb } from "./sql";
 
-const COLS = "o.id, o.conversation_id, o.number, o.status, o.product, o.quantity, o.details, o.due, o.budget, o.address, o.total, COALESCE(o.paid, 0) AS paid, o.edited, o.updated_at";
+const COLS = "o.id, o.conversation_id, o.number, o.status, o.product, o.quantity, o.details, o.due, o.budget, o.address, o.total, COALESCE(o.paid, 0) AS paid, o.edited, o.updated_at, o.external_id, o.personal";
 const now = () => new Date().toISOString();
-const NOT_SOLD: Stage[] = ["new", "quoted", "cancelled"];
+const NOT_SOLD: Stage[] = ["new", "quoted", "cancelled", "returned"];
 
 /** Keeps one busy or abusive chat from using up the business's AI credits. */
 export async function allowAi(business: string) {
@@ -32,9 +32,9 @@ export async function allowAi(business: string) {
 
 /** Still being discussed. Anything later in the list of stages is agreed. */
 export const isEnquiry = (o: { status: Stage }) => o.status === "new" || o.status === "quoted";
-/** This customer's open orders. Those being discussed come first, then the newest. */
-export async function openOrders(business: string, conversation: string): Promise<Order[]> {
-  const all = await (await getDb()).query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? AND o.closed_at IS NULL ORDER BY o.number DESC LIMIT 20`, [conversation, business]);
+/** This customer's open orders, or with `closed` all of them. Those being discussed come first, then the newest. */
+export async function openOrders(business: string, conversation: string, closed = false): Promise<Order[]> {
+  const all = await (await getDb()).query<Order>(`SELECT ${COLS} FROM orders o WHERE o.conversation_id = ? AND o.business_id = ? ${closed ? "" : "AND o.closed_at IS NULL"} ORDER BY o.closed_at IS NOT NULL, o.number DESC LIMIT 20`, [conversation, business]);
   return [...all.filter(isEnquiry).reverse(), ...all.filter((o) => !isEnquiry(o))];
 }
 /** The order this chat is about now. */
@@ -184,16 +184,24 @@ export async function saveParts(business: string, conversation: string, parts: {
 export async function setPaid(business: string, id: string, paid: number) {
   const db = await getDb();
   const [o] = await db.query<{ conversation_id: string; number: number }>("UPDATE orders SET paid = ?, updated_at = ? WHERE id = ? AND business_id = ? RETURNING conversation_id, number", [paid, now(), id, business]);
+  if (o) await tellSite(business, id);
   if (o) await note(business, o.conversation_id, "you", `Money received for order #${o.number}: ₹${paid.toLocaleString("en-IN")}`);
   return !!o;
 }
 export { finishTask };
 
-export async function moveOrder(business: string, id: string, to: Stage): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+/** Marks a website order as changed here, so its website hears about it. Does nothing for other orders. */
+const tellSite = async (business: string, id: string) => {
+  await (await getDb()).query("UPDATE orders SET hook_due = ?, hook_tries = 0 WHERE id = ? AND business_id = ? AND external_id IS NOT NULL AND EXISTS (SELECT 1 FROM businesses b WHERE b.id = orders.business_id AND b.site_url IS NOT NULL)", [now(), id, business]);
+};
+
+/** `site` is set when the shop's website made the change, so it isn't told about it again. */
+export async function moveOrder(business: string, id: string, to: Stage, site = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const db = await getDb();
   const [o] = await db.query<Order & { closed_at: string | null }>(`SELECT ${COLS}, o.closed_at FROM orders o WHERE o.id = ? AND o.business_id = ?`, [id, business]);
   if (!o) return { ok: false, status: 404, error: "That order wasn't found." };
   if (!NOT_SOLD.includes(to) && !o.total) return { ok: false, status: 409, error: "Set the price in the order first." };
+  if (SITE_ONLY.includes(to) && !o.external_id) return { ok: false, status: 409, error: "Only orders from your website have this stage." };
   // Coming back to be discussed again, next to any others.
   if (isEnquiry({ status: to }) && (o.closed_at || !isEnquiry(o))) await db.query("UPDATE orders SET part = ? WHERE id = ? AND business_id = ?", [await nextPart(business, o.conversation_id), id, business]);
   const at = now();
@@ -201,7 +209,10 @@ export async function moveOrder(business: string, id: string, to: Stage): Promis
   await db.query("UPDATE orders SET status = ?, edited = 1, updated_at = ?, confirmed_at = CASE WHEN ? = 1 THEN COALESCE(confirmed_at, ?) ELSE NULL END, closed_at = ? WHERE id = ? AND business_id = ?", [
     to, at, NOT_SOLD.includes(to) ? 0 : 1, at, isClosed(to) ? (o.closed_at ?? at) : null, id, business,
   ]);
-  if (o.status !== to) await note(business, o.conversation_id, "you", `Moved order #${o.number} to ${STAGE_LABEL[to].toLowerCase()}`);
+  if (o.status !== to) {
+    if (!site) await tellSite(business, id);
+    await note(business, o.conversation_id, site ? "docket" : "you", `${site ? "Your website moved" : "Moved"} order #${o.number} to ${STAGE_LABEL[to].toLowerCase()}`);
+  }
   if (!NOT_SOLD.includes(to) && NOT_SOLD.includes(o.status)) {
     const q = await latestQuote(business, id), { rules } = await getSettings(business);
     if (q) await db.query("UPDATE quotes SET status = 'accepted', accepted_at = COALESCE(accepted_at, ?) WHERE id = ? AND business_id = ? AND status = 'sent'", [at, q.id, business]);
@@ -286,7 +297,7 @@ export async function overview(business: string): Promise<Overview> {
       [business, indiaDay(new Date(time + DAY))],
     ),
     db.query<{ day: string; ai: number; n: number }>("SELECT SUBSTR(sent_at, 1, 10) AS day, COALESCE(by_ai, 0) AS ai, CAST(COUNT(*) AS INTEGER) AS n FROM messages WHERE business_id = ? AND direction = 'out' AND error IS NULL AND sent_at > ? GROUP BY SUBSTR(sent_at, 1, 10), COALESCE(by_ai, 0)", [business, ago(7)]),
-    db.query<{ total: number; cost: number; accepted_at: string }>("SELECT q.total, q.cost, q.accepted_at FROM quotes q JOIN orders o ON o.id = q.order_id WHERE q.business_id = ? AND q.status = 'accepted' AND q.accepted_at > ? AND o.status NOT IN ('new', 'quoted', 'cancelled')", [business, ago(7)]),
+    db.query<{ total: number; cost: number; accepted_at: string }>("SELECT q.total, q.cost, q.accepted_at FROM quotes q JOIN orders o ON o.id = q.order_id WHERE q.business_id = ? AND q.status = 'accepted' AND q.accepted_at > ? AND o.status NOT IN ('new', 'quoted', 'cancelled', 'returned')", [business, ago(7)]),
   ]);
 
   const today = indiaDay(new Date(time)), soon = indiaDay(new Date(time + 2 * DAY));
@@ -302,12 +313,12 @@ export async function overview(business: string): Promise<Overview> {
     attention.push({ id: c.id, chat: c.id, who: c.who, what: d.reason ?? "A reply is ready for you to send", tone: d.sticky ? "bad" : d.reason ? "warn" : "neutral" });
   }
   attention.sort((a, b) => ["bad", "warn", "neutral"].indexOf(a.tone) - ["bad", "warn", "neutral"].indexOf(b.tone));
-  for (const o of made) if (o.due && o.due < today && o.status !== "ready") attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is past its delivery date`, tone: "bad" });
+  for (const o of made) if (o.due && o.due < today && !isMade(o.status)) attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is past its delivery date`, tone: "bad" });
   for (const c of waiting) {
     const left = c.last_in ? Date.parse(c.last_in) + WINDOW_MS - time : 0;
     if (left > 0 && left < 6 * 3_600_000) attention.push({ id: c.id, chat: c.id, who: c.who, what: `Free replies close in ${left < 3_600_000 ? "under an hour" : `${Math.floor(left / 3_600_000)} h`}`, tone: "warn" });
   }
-  for (const o of made) if (o.due && o.due >= today && o.due <= soon && o.status !== "ready") attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is due ${o.due === today ? "today" : "within 2 days"} and ${o.status === "making" ? "still being made" : "not started"}`, tone: "warn" });
+  for (const o of made) if (o.due && o.due >= today && o.due <= soon && !isMade(o.status)) attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `Order #${o.number} is due ${o.due === today ? "today" : "within 2 days"} and ${o.status === "making" ? "still being made" : "not started"}`, tone: "warn" });
   for (const o of open) if (o.status === "quoted" && !held.has(o.conversation_id)) {
     const c = chats.find((x) => x.id === o.conversation_id), hours = c ? (time - Date.parse(c.at)) / 3_600_000 : 0;
     if (c?.direction === "out" && hours >= 4) attention.push({ id: o.id, chat: o.conversation_id, who: o.customer, what: `No answer to your quote for ${hours < 48 ? `${Math.floor(hours)} h` : `${Math.floor(hours / 24)} days`}`, tone: "neutral" });
@@ -342,7 +353,7 @@ export async function overview(business: string): Promise<Overview> {
     owed: { amount: add(owing.map((o) => (o.total ?? 0) - o.paid)), customers: new Set(owing.map((o) => o.conversation_id)).size },
     profit: { total: profit, margin: sold ? (profit / sold) * 100 : null, days: week.map((d) => add(won.filter((q) => indiaDay(q.accepted_at) === d).map((q) => q.total - q.cost))) },
     open: { count: asked.length, worth: add(asked.map((o) => o.total ?? 0)) },
-    risk: made.filter((o) => o.due && o.due <= soon && o.status !== "ready").map((o) => ({ number: o.number, customer: o.customer })),
+    risk: made.filter((o) => o.due && o.due <= soon && !isMade(o.status)).map((o) => ({ number: o.number, customer: o.customer })),
     drafts: chats.filter((c) => c.draft && (JSON.parse(c.draft) as Draft).text).length,
   };
 }

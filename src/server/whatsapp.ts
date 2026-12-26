@@ -65,6 +65,10 @@ const to = (r: Recipient) => (r.phone ? { to: `+${r.phone}` } : { recipient: r.w
 /** A visitor's demo shop has no WhatsApp number. Its messages are kept in Docket and never reach Meta. */
 export const isDemo = (id: string) => id.startsWith("demo-");
 
+/** Orders from a shop's website sit in a channel of their own. There's nobody to message in it. */
+export const siteChannel = (business: string) => `website-${business}`;
+export const isSite = (id: string) => id.startsWith("website-");
+
 async function send(phoneNumberId: string, r: Recipient, content: object) {
   if (isDemo(phoneNumberId)) return `demo.${crypto.randomUUID()}`;
   const d = await graph<{ messages?: { id?: string }[] }>(`${phoneNumberId}/messages`, { messaging_product: "whatsapp", recipient_type: "individual", ...to(r), ...content });

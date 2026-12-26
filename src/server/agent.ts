@@ -18,6 +18,7 @@ import { adds, asksFor, customerSaid, hasSecret, isFile, sameNumbers, type Piece
 import { allowAi, isEnquiry, loadChat, madeTogether, openOrders, said, saveParts, saveReading, written, type Line as Message } from "./orders";
 import { confirmQuote, expired, makeQuote, markSent, note, quotesById, sentQuote } from "./quotes";
 import { answerFrom, classify, matchItems, needsSplit, readOrder, splitOrder, stillNeeded, translate } from "./sarvam";
+import { siteFacts } from "./site-orders";
 import { getDb } from "./sql";
 import { voiceReply } from "./voice";
 
@@ -198,6 +199,7 @@ async function handle(a: Arrived) {
 
   const agreed = !!before && !isEnquiry(before), older = mine.filter((o) => !isEnquiry(o)), yours = mine.some((o) => isEnquiry(o) && !!o.edited);
   const items = await listItems(business);
+  const site = await siteFacts(business, (await find(business, conversation))?.phone ?? null, rows.filter((r) => r.direction === "in").map((r) => r.transcript || r.body));
   const shopSaid = lastOut && said(lastOut), latest = fresh.map(said).join("\n").slice(-3000);
   const enquiries = mine.filter(isEnquiry), made = before && !agreed ? await madeTogether(business, conversation, before) : [];
   const look = async (from: Message[], text: string): Promise<Look> => {
@@ -228,7 +230,7 @@ async function handle(a: Arrived) {
   const { reading, match } = seenIn ?? { reading: null, match: null };
   const pieces = seenIn?.pieces ?? [], photo = fresh.some((r) => ["image", "video", "document"].includes(r.type));
   if (enquiries.length > 1 || made.length > 1 || (pieces.length > 1 && apart(pieces.map((p) => ({ ...p, product: "" }))))) {
-    return several(a, { mode, rules, about, items, kind, look: seenIn, enquiries, made, older, yours, photo, since, start: rows.reduce((t, r) => (r.received_at < t ? r.received_at : t), rows[0].received_at), upto, chat, latest, mine, first: !lastOut, voice: { language: reading?.language ?? kind.language, roman }, unheard: fresh.some((r) => r.type === "audio" && !r.transcript) });
+    return several(a, { mode, rules, about, items, site, kind, look: seenIn, enquiries, made, older, yours, photo, since, start: rows.reduce((t, r) => (r.received_at < t ? r.received_at : t), rows[0].received_at), upto, chat, latest, mine, first: !lastOut, voice: { language: reading?.language ?? kind.language, roman }, unheard: fresh.some((r) => r.type === "audio" && !r.transcript) });
   }
   // It sounded like several orders, but the pieces don't show how to divide them.
   if (seenIn && seenIn.split >= 0.7) vague = "Seems to want different dates or addresses. Check how to divide the order";
@@ -261,10 +263,10 @@ async function handle(a: Arrived) {
     older: (agreed && !since) || !older.length ? null : older.map((o) => `#${o.number}`).join(" or "), separate: known && kind.separate,
     askedTwice: history.length === 2 && history.every((h) => h.what.endsWith(asked)),
   });
-  await carryOut(a, plan, { first: !lastOut, order, lines, sent, rules, voice, gaps, asked, chat, latest, about, items, mine: order && !mine.some((o) => o.id === order.id) ? [order, ...mine] : mine, again: older.length > 0 });
+  await carryOut(a, plan, { first: !lastOut, order, lines, sent, rules, voice, gaps, asked, chat, latest, about, items, site, mine: order && !mine.some((o) => o.id === order.id) ? [order, ...mine] : mine, again: older.length > 0 });
 }
 
-type Around = { /** Nobody has answered them yet. */ first: boolean; order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[]; /** All their open orders. */ mine: Order[]; /** They had an agreed order before this one. */ again: boolean };
+type Around = { /** Nobody has answered them yet. */ first: boolean; order: Order | null; lines: Line[]; sent: Quote | null; rules: Rules; voice: Voice; gaps: string[]; asked: string; chat: string; latest: string; about: string; items: Item[]; /** All their open orders. */ mine: Order[]; /** What they may hear about orders from the shop's website. */ site: string[]; /** They had an agreed order before this one. */ again: boolean };
 async function carryOut(a: Arrived, plan: Plan, x: Around) {
   const { business, conversation } = a;
   if (plan.action === "none") { const d = await getDraft(business, conversation); if (!d?.sticky && !d?.keep) await clearDraft(business, conversation); return; }
@@ -284,14 +286,14 @@ async function carryOut(a: Arrived, plan: Plan, x: Around) {
 }
 
 /** Puts the answer to their question in front of the rest of the reply. */
-async function withAnswer(text: string, did: string, plan: Plan, x: Partial<Pick<Around, "order">> & Pick<Around, "about" | "items" | "rules" | "mine" | "chat" | "latest" | "voice">): Promise<[string, string, Plan]> {
+async function withAnswer(text: string, did: string, plan: Plan, x: Partial<Pick<Around, "order">> & Pick<Around, "about" | "items" | "rules" | "mine" | "site" | "chat" | "latest" | "voice">): Promise<[string, string, Plan]> {
     // The owner has to look at the order, but the question needn't wait for that.
     if (plan.action === "hold") plan = { action: "answer", auto: true, reason: null, discount: 0, sticky: false, answer: true, later: plan.reason ?? undefined };
     // Selling prices, days and what to send are public. Costs and margins stay here.
     const line = (i: Item) => `${i.name}: ${i.price} rupees each, takes ${i.prep ?? x.rules.prepDays} days to make before delivery${i.needs ? `, the customer must send: ${i.needs}` : ""}`;
     // The rules have already checked this date, and the quote states it.
     const by = plan.action === "quote" && plan.auto && x.order?.due && `We can deliver this order by ${date(x.order.due)}, the date the customer asked for.`;
-    const facts = [x.about, by, ...x.items.filter((i) => i.available).map(line), x.rules.delivery > 0 && `Delivery charge: ${x.rules.delivery} rupees per order`, ...x.mine.map((o) => `The customer's order #${o.number}, ${summary(o)}, is at this stage: ${STAGE_LABEL[o.status]}.`)].filter(Boolean).join("\n");
+    const facts = [x.about, by, ...x.items.filter((i) => i.available).map(line), x.rules.delivery > 0 && `Delivery charge: ${x.rules.delivery} rupees per order`, ...x.mine.map((o) => `The customer's order #${o.number}, ${summary(o)}, is at this stage: ${STAGE_LABEL[o.status]}.`), ...x.site].filter(Boolean).join("\n");
     const { answer, open, none } = await answerFrom(x.chat, x.latest, facts, plan.action === "quote" || plan.action === "ask", plan.action === "quote" && plan.discount > 0);
     const own = answer && (await speak(answer, x.voice));
     // Figures must come through the translation unchanged. If not, English is safer.
@@ -334,7 +336,7 @@ async function finish(a: Arrived, plan: Plan, { text, quotes, did, rules }: { te
 
 type Look = { reading: Awaited<ReturnType<typeof readOrder>>; match: Awaited<ReturnType<typeof matchItems>> | null; /** Null when the readings didn't agree. */ pieces: Piece[] | null; split: number };
 type Several = {
-  mode: "copilot" | "semi" | "auto"; rules: Rules; about: string; items: Item[]; kind: Awaited<ReturnType<typeof classify>>; look: Look | null; voice: Voice; mine: Order[];
+  mode: "copilot" | "semi" | "auto"; rules: Rules; about: string; items: Item[]; site: string[]; kind: Awaited<ReturnType<typeof classify>>; look: Look | null; voice: Voice; mine: Order[];
   /** Orders being discussed, all orders made from the same messages, and agreed ones. */
   enquiries: Order[]; made: Order[]; older: Order[];
   yours: boolean; photo: boolean; first: boolean; unheard: boolean; since: string | null; start: string; upto: string; chat: string; latest: string;

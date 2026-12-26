@@ -16,7 +16,7 @@ export default function Page() {
         <h2>1. Who we are, and our two roles</h2>
         <ul>
           <li><strong>For our own customers</strong> (businesses that sign up for Docket), we decide how their account data is used. We are the data fiduciary for it.</li>
-          <li><strong>For the end customers of those businesses</strong> (people who message a business on WhatsApp, Instagram or email), we process messages only on that business&apos;s instructions, to provide Docket to them. The business is responsible for that data; we act as its data processor. If you messaged a business, you can also contact that business directly about your data.</li>
+          <li><strong>For the end customers of those businesses</strong> (people who message a business on WhatsApp, Instagram or email, or order on its website), we process messages and orders only on that business&apos;s instructions, to provide Docket to them. The business is responsible for that data; we act as its data processor. If you messaged or ordered from a business, you can also contact that business directly about your data.</li>
         </ul>
 
         <h2>2. What we collect</h2>
@@ -25,7 +25,7 @@ export default function Page() {
           <li>Account details: name, business name, email, phone / WhatsApp number, city, and your login.</li>
           <li>Business data you add: product catalogue, costs, prices, suppliers, pricing rules, orders, payments you record and expenses.</li>
           <li>Your voice, only if you add it: a recording of 8 to 15 seconds goes to Sarvam AI, which keeps the voice so Docket can speak your replies. We keep its name and id, not the recording. When you remove it in Docket, we also ask Sarvam AI to delete it.</li>
-          <li>What you say on a call with Docket, only if you use Talk to Docket: your voice goes to Sarvam AI, along with a summary of your shop and Docket&apos;s answers. These can include order details, amounts and what customers wrote, but not the names or phone numbers saved in Docket. We don&apos;t keep the recording. We keep the last few questions and answers of a call, and delete them when the next call is started after two days.</li>
+          <li>What you say on a call with Docket, only if you use Talk to Docket: your voice goes to Sarvam AI, along with a summary of your shop and Docket&apos;s answers. These can include order details, amounts and what customers wrote, but not customers&apos; names or phone numbers, except any that customers wrote in an order. We don&apos;t keep the recording. We keep the last few questions and answers of a call, and delete them when the next call is started after two days.</li>
           <li>When you press &ldquo;What should I do first?&rdquo;: a list of what is waiting and the recent messages of the chats it needs go to an agent at Sarvam AI, without the names and phone numbers saved in Docket. We ask Sarvam AI to delete that session as soon as the answer is back.</li>
           <li>Connection details for WhatsApp and Instagram: account ids and access tokens issued by Meta. Tokens are stored on our servers only and never shown in the browser.</li>
         </ul>
@@ -35,7 +35,13 @@ export default function Page() {
           <li>The content of messages you send to that business (text, and notices that you sent a photo, voice note, document or location), message ids and delivery status.</li>
           <li>Order details you share: delivery address, PIN code, recipient name, personal messages, sizes, and payment references (such as a UPI reference number) you enter on a quote page.</li>
         </ul>
-        <h3>From website visitors</h3>
+        <h3>From people who order on the website of a business that uses Docket</h3>
+        <ul>
+          <li>If the business has connected its website, that website sends us your order: your name, phone number or email, delivery address, what you ordered and its price, how much is paid, its status, and what you filled in, such as who a gift is for or a message on a card. We don&apos;t receive card, UPI or bank details.</li>
+          <li>When the business changes the order in Docket, we send its new status and payment back to that website.</li>
+          <li>To answer a question about your order, from the business or from you on WhatsApp, its details can be sent to Sarvam AI. These can include what you filled in and, when you are the one asking, the delivery address, so a name or phone number written there is included. Docket only answers someone on WhatsApp about a website order if they write from its phone number, or give its order number and, unless that number is too random to guess, its phone number or email.</li>
+        </ul>
+        <h3>From visitors to our own website</h3>
         <ul>
           <li>If you try the live demo: the messages, photos and voice notes you send in it. They are read by AI models through Sarvam AI and are not sent to WhatsApp. The demo closes after 24 hours, and its contents are deleted when we next clear old demos. Please don&apos;t enter real personal details.</li>
           <li>What you enter in our waitlist or sign-up forms: name, business name, email, WhatsApp number, city, business type and any message.</li>
@@ -63,6 +69,7 @@ export default function Page() {
         <h2>5. Who we share it with</h2>
         <ul>
           <li><strong>Meta</strong>, to send and receive WhatsApp and Instagram messages on the business&apos;s behalf.</li>
+          <li><strong>The business&apos;s own website</strong>, if it is connected to Docket: the status of the orders placed there and how much is paid.</li>
           <li><strong>Service providers</strong> that host and run Docket (cloud hosting and database providers), bound to protect the data and use it only for us.</li>
           <li><strong>AI providers</strong>, only if a business turns on AI features that need them, and only under terms that do not allow them to train on the data.</li>
           <li><strong>Authorities</strong>, when the law requires it.</li>
@@ -80,7 +87,7 @@ export default function Page() {
         <p>Data is sent over encrypted connections (HTTPS). Access tokens and passwords are kept on the server only. Webhooks from Meta are checked with signatures so others cannot fake messages. Access to production data is limited to people who need it to run Docket.</p>
 
         <h2>8. Your rights</h2>
-        <p>Under the DPDP Act you can ask us to access, correct or erase your personal data, withdraw consent, and nominate someone to exercise these rights for you. To make a request, <Link href="/contact">contact us</Link>. For messages you sent to a business, we will pass your request to that business and help it respond. See also <Link href="/data-deletion">how to delete your data</Link>.</p>
+        <p>Under the DPDP Act you can ask us to access, correct or erase your personal data, withdraw consent, and nominate someone to exercise these rights for you. To make a request, <Link href="/contact">contact us</Link>. For messages you sent or orders you placed with a business, we will pass your request to that business and help it respond. See also <Link href="/data-deletion">how to delete your data</Link>.</p>
 
         <h2>9. Children</h2>
         <p>Docket is a business tool and is not meant for anyone under 18. We do not knowingly collect children&apos;s data for our own purposes.</p>

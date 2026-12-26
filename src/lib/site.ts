@@ -11,5 +11,5 @@ export const SITE = {
   city: "India",
   /** Grievance officer under India's DPDP Act. Leave empty to show only the business name. */
   grievanceName: "",
-  lastUpdated: "25 December 2026",
+  lastUpdated: "26 December 2026",
 };

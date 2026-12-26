@@ -80,7 +80,7 @@
  "Asking from WhatsApp.": "WhatsApp ਤੋਂ ਹੀ ਪੁੱਛਣਾ।",
  "You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK.": "Docket ਆਪਣੇ ਆਪ ਕਿੰਨਾ ਕਰੇ, ਇਹ ਤੁਸੀਂ ਤੈਅ ਕਰਦੇ ਹੋ। ਘੱਟੋ-ਘੱਟ ਮੁਨਾਫ਼ਾ, ਵੱਧ ਤੋਂ ਵੱਧ ਛੋਟ, ਐਡਵਾਂਸ ਅਤੇ ਕਿੰਨੇ ਦਿਨ ਚਾਹੀਦੇ ਹਨ, ਇਹ ਸੈੱਟ ਕਰੋ। ਵੱਡੇ ਆਰਡਰ ਤੁਹਾਡੀ ਹਾਂ ਦੀ ਉਡੀਕ ਕਰ ਸਕਦੇ ਹਨ।",
  "Website orders": "ਵੈੱਬਸਾਈਟ ਦੇ ਆਰਡਰ",
- "Connect your website to Docket, so the orders placed there show up next to your chat orders.": "ਆਪਣੀ ਵੈੱਬਸਾਈਟ ਨੂੰ Docket ਨਾਲ ਜੋੜੋ, ਤਾਂ ਜੋ ਉੱਥੋਂ ਦੇ ਆਰਡਰ ਵੀ ਚੈਟ ਵਾਲੇ ਆਰਡਰਾਂ ਨਾਲ ਦਿਖਣ।",
+ "Connect your website to Docket, so the orders placed there show up next to your chat orders. Change an order's status in Docket and your website shows it too.": "ਆਪਣੀ ਵੈੱਬਸਾਈਟ ਨੂੰ Docket ਨਾਲ ਜੋੜੋ, ਤਾਂ ਜੋ ਉੱਥੋਂ ਦੇ ਆਰਡਰ ਵੀ ਚੈਟ ਵਾਲੇ ਆਰਡਰਾਂ ਨਾਲ ਦਿਖਣ। Docket ਵਿੱਚ ਆਰਡਰ ਦੀ ਸਥਿਤੀ ਬਦਲੋ, ਤਾਂ ਵੈੱਬਸਾਈਟ ਤੇ ਵੀ ਉਹੀ ਦਿਸਦੀ ਹੈ।",
  "Reports": "ਰਿਪੋਰਟਾਂ",
  "Which products sell best, which earn you the least, and why customers didn't buy.": "ਕਿਹੜੀ ਚੀਜ਼ ਸਭ ਤੋਂ ਵੱਧ ਵਿਕਦੀ ਹੈ, ਕਿਸ ਵਿੱਚ ਸਭ ਤੋਂ ਘੱਟ ਕਮਾਈ ਹੈ, ਅਤੇ ਗਾਹਕਾਂ ਨੇ ਕਿਉਂ ਨਹੀਂ ਖਰੀਦਿਆ।",
  "What Docket does for you.": "Docket ਤੁਹਾਡੇ ਲਈ ਕੀ ਕਰਦਾ ਹੈ।",
@@ -132,7 +132,7 @@
  "Do my customers need to download anything?": "ਕੀ ਮੇਰੇ ਗਾਹਕਾਂ ਨੂੰ ਕੁਝ ਡਾਊਨਲੋਡ ਕਰਨਾ ਪਵੇਗਾ?",
  "No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.": "ਨਹੀਂ। ਉਹ ਅੱਜ ਵਾਂਗ WhatsApp ਹੀ ਵਰਤਦੇ ਰਹਿਣਗੇ। Instagram ਅਤੇ ਈਮੇਲ ਜਲਦੀ ਆ ਰਹੇ ਹਨ। ਤੁਸੀਂ ਕੀਮਤ ਦਾ ਲਿੰਕ ਭੇਜੋ ਤਾਂ ਉਹ ਕਿਸੇ ਵੀ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਿਨਾਂ ਲੌਗਇਨ ਖੁੱਲ੍ਹਦਾ ਹੈ।",
  "Can it manage orders from my website?": "ਕੀ ਇਹ ਮੇਰੀ ਵੈੱਬਸਾਈਟ ਦੇ ਆਰਡਰ ਸੰਭਾਲ ਸਕਦਾ ਹੈ?",
- "Not yet, but we plan to add it. You'll be able to connect your website to Docket, so its orders show up in the same place as your WhatsApp orders. If you need this, tell us when you join.": "ਅਜੇ ਨਹੀਂ, ਪਰ ਅਸੀਂ ਇਹ ਜੋੜਨ ਵਾਲੇ ਹਾਂ। ਤੁਸੀਂ ਆਪਣੀ ਵੈੱਬਸਾਈਟ Docket ਨਾਲ ਜੋੜ ਸਕੋਗੇ, ਤਾਂ ਉਸਦੇ ਆਰਡਰ WhatsApp ਵਾਲੇ ਆਰਡਰਾਂ ਨਾਲ ਇੱਕੋ ਥਾਂ ਦਿਖਣਗੇ। ਤੁਹਾਨੂੰ ਇਸਦੀ ਲੋੜ ਹੋਵੇ ਤਾਂ ਜੁੜਨ ਵੇਲੇ ਦੱਸੋ।",
+ "Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.": "ਹਾਂ। ਵੈੱਬਸਾਈਟ ਦੇ ਆਰਡਰ WhatsApp ਵਾਲੇ ਆਰਡਰਾਂ ਨਾਲ ਇੱਕੋ ਥਾਂ ਦਿਸਦੇ ਹਨ। Docket ਵਿੱਚ ਆਰਡਰ ਦੀ ਸਥਿਤੀ ਬਦਲੋ, ਤਾਂ ਵੈੱਬਸਾਈਟ ਤੇ ਵੀ ਉਹੀ ਦਿਸਦੀ ਹੈ। ਤੁਹਾਡਾ ਡਿਵੈਲਪਰ ਸਾਡੀ ਡਿਵੈਲਪਰ ਗਾਈਡ ਨਾਲ ਇਸਨੂੰ ਵੈੱਬਸਾਈਟ ਦੇ ਸਰਵਰ ਤੇ ਇੱਕ ਵਾਰ ਜੋੜ ਦਿੰਦਾ ਹੈ।",
  "Will the AI send messages without me knowing?": "ਕੀ AI ਮੈਨੂੰ ਦੱਸੇ ਬਿਨਾਂ ਮੈਸੇਜ ਭੇਜੇਗਾ?",
  "Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.": "ਤਾਂ ਹੀ ਜੇ ਤੁਸੀਂ ਇਜਾਜ਼ਤ ਦਿਓ। Docket Copilot ਮੋਡ ਵਿੱਚ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਜਿੱਥੇ ਤੁਹਾਡੇ ਭੇਜੋ ਦਬਾਏ ਬਿਨਾਂ ਕੁਝ ਨਹੀਂ ਜਾਂਦਾ। ਬਾਅਦ ਵਿੱਚ ਇਸਨੂੰ ਵੱਧ ਕਰਨ ਦੇ ਸਕਦੇ ਹੋ, ਅਤੇ ਕਦੇ ਵੀ ਰੋਕ ਸਕਦੇ ਹੋ ਜਾਂ ਖੁਦ ਜਵਾਬ ਦੇ ਸਕਦੇ ਹੋ।",
  "What happens when it isn't sure?": "ਜਦੋਂ ਇਸਨੂੰ ਯਕੀਨ ਨਾ ਹੋਵੇ ਤਾਂ ਕੀ ਹੁੰਦਾ ਹੈ?",
@@ -224,5 +224,6 @@
  "Getting it out on time": "ਸਮੇਂ ਸਿਰ ਭੇਜਣਾ",
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ਗਾਹਕ ਦੇ ਹਾਂ ਕਹਿੰਦੇ ਹੀ, ਡਿਲੀਵਰੀ ਦੀ ਤਾਰੀਖ਼ ਤੋਂ ਪਿੱਛੇ ਗਿਣ ਕੇ ਕੰਮਾਂ ਦੀ ਲਿਸਟ ਬਣ ਜਾਂਦੀ ਹੈ।",
  "Can I connect my WhatsApp number today?": "ਕੀ ਮੈਂ ਅੱਜ ਆਪਣਾ WhatsApp ਨੰਬਰ ਜੋੜ ਸਕਦਾ/ਸਕਦੀ ਹਾਂ?",
- "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ਹਾਂ, ਪਰ ਫ਼ਿਲਹਾਲ ਅਸੀਂ ਪਾਇਲਟ ਰਾਹੀਂ ਹਰ ਦੁਕਾਨ ਆਪ ਸੈੱਟ ਕਰਦੇ ਹਾਂ। Meta ਪਹਿਲਾਂ ਸਾਡੇ ਕਾਰੋਬਾਰ ਦੀ ਜਾਂਚ ਕਰ ਰਿਹਾ ਹੈ, ਫਿਰ ਉਸਨੇ Docket ਨੂੰ Tech Provider ਵਜੋਂ ਮਨਜ਼ੂਰੀ ਦੇਣੀ ਹੈ। ਉਸ ਤੋਂ ਬਾਅਦ ਕੋਈ ਵੀ ਦੁਕਾਨ ਆਪਣਾ ਨੰਬਰ ਆਪ ਜੋੜ ਸਕੇਗੀ।"
+ "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ਹਾਂ, ਪਰ ਫ਼ਿਲਹਾਲ ਅਸੀਂ ਪਾਇਲਟ ਰਾਹੀਂ ਹਰ ਦੁਕਾਨ ਆਪ ਸੈੱਟ ਕਰਦੇ ਹਾਂ। Meta ਪਹਿਲਾਂ ਸਾਡੇ ਕਾਰੋਬਾਰ ਦੀ ਜਾਂਚ ਕਰ ਰਿਹਾ ਹੈ, ਫਿਰ ਉਸਨੇ Docket ਨੂੰ Tech Provider ਵਜੋਂ ਮਨਜ਼ੂਰੀ ਦੇਣੀ ਹੈ। ਉਸ ਤੋਂ ਬਾਅਦ ਕੋਈ ਵੀ ਦੁਕਾਨ ਆਪਣਾ ਨੰਬਰ ਆਪ ਜੋੜ ਸਕੇਗੀ।",
+ "For developers": "ਡਿਵੈਲਪਰਾਂ ਲਈ"
 }
