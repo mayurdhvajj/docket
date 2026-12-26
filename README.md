@@ -55,18 +55,15 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 
 | Part | State |
 | --- | --- |
-| WhatsApp: read and reply, photos, files, voice notes | **Works**, on Meta's official Cloud API |
+| WhatsApp: read and reply, photos, files, voice notes | **Works**, on Meta's official Cloud API. Once Meta approves us, we can connect any business |
 | Orders, quotes, payments, tasks and the three modes | **Works** |
 | A shop made from a photo of a price list | **Works**, also in the demo |
 | Talk to Docket and Catch up | **Works**, also in the demo. The demo has 30 voice talks a day for everyone together, 2 per visitor |
 | Voice replies in the owner's own voice | **Works** in a shop. Off in the demo, because anyone can open it |
 | Ten Indian languages and English, for customers, owners and the website | **Works**. See [the notes](#in-11-languages) |
-| Any shop connecting its own WhatsApp number | **Set up by hand for now**, through the [pilot](https://www.mydocket.store/waitlist). See below |
 | Instagram DMs | **Coming soon** |
 | Orders from a shop's website | **Works**, for any website with a server. See [how to connect one](public/developers/quickstart.md) |
 | Email | **Coming soon** |
-
-**Why shops can't connect WhatsApp by themselves yet.** Meta lets a product connect other businesses' numbers only after approving it as a Tech Provider. That comes after Meta has verified our business, and that check is under way. We'll apply as a Tech Provider as soon as it's done. Until then we set up each shop by hand. Once it's approved, any shop will be able to connect its own number.
 
 Instagram and email orders will use the same inbox, orders and rules.
 

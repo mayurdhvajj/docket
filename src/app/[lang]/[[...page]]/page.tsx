@@ -14,6 +14,7 @@ import * as tryIt from "@/app/try/page";
 import * as waitlist from "@/app/waitlist/page";
 import { SiteFrame } from "@/components/app/Frame";
 import { LANGS, sitePath, type Lang, type SitePage } from "@/lib/tr";
+import { shareImage } from "@/lib/share";
 import { setSiteLang, siteWords } from "@/server/site";
 
 // The website in the ten other languages: /hi, /gu/pricing and so on. Each is the English page, with its words changed.
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, name } = await find(params), tr = await siteWords(lang), m = PAGES[name].metadata;
   const title = m?.title ? `${tr(String(m.title).replace(" · Docket", ""))} · Docket` : `${tr("Selling in DMs?")} ${tr("Try Docket.")}`;
   const description = tr(m?.description ?? "It takes the order, sends the price, tracks the payment and remembers the date. <b>You just pack.</b>").replace(/<\/?b>/g, "");
-  return { ...m, title, description, openGraph: { title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, `/${name}`) } };
+  return { ...m, title, description, openGraph: { ...shareImage(name === "demo" ? "demo" : "home"), title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, `/${name}`) } };
 }
 
 export default async function Page({ params }: Props) {

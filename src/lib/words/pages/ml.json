@@ -225,16 +225,15 @@
  "Getting it out on time": "സമയത്ത് അയയ്ക്കൽ",
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ഉപഭോക്താവ് സമ്മതിച്ചാൽ, ഡെലിവറി തീയതിയിൽ നിന്ന് പിന്നോട്ട് കണക്കാക്കിയ ജോലികളുടെ ലിസ്റ്റ് തയ്യാറാകും.",
  "Can I connect my WhatsApp number today?": "ഇന്ന് തന്നെ എന്റെ WhatsApp നമ്പർ ബന്ധിപ്പിക്കാമോ?",
- "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "കഴിയും, പക്ഷേ ഇപ്പോൾ പൈലറ്റ് വഴി ഓരോ കടയും ഞങ്ങൾ തന്നെ സെറ്റ് ചെയ്തുതരുന്നു. Meta ആദ്യം ഞങ്ങളുടെ ബിസിനസ് പരിശോധിക്കുകയാണ്, പിന്നെ Docket-നെ Tech Provider ആയി അംഗീകരിക്കണം. അതിനുശേഷം ഏത് കടയ്ക്കും സ്വന്തം നമ്പർ സ്വയം ബന്ധിപ്പിക്കാം.",
+ "WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.": "WhatsApp ഇപ്പോൾത്തന്നെ Docket-ൽ പ്രവർത്തിക്കുന്നുണ്ട്. Meta അംഗീകാരം നൽകിയാൽ ഏത് ബിസിനസ്സിനെയും ഞങ്ങൾക്ക് ബന്ധിപ്പിക്കാനാകും. പൈലറ്റിൽ ചേരൂ, നിങ്ങളുടെ നമ്പറിനെക്കുറിച്ച് ഞങ്ങൾ ബന്ധപ്പെടാം.",
  "Documentation": "ഡോക്യുമെന്റേഷൻ",
  "Read the docs": "മുഴുവൻ വിവരങ്ങൾ വായിക്കൂ",
  "Where your orders come from.": "നിങ്ങളുടെ ഓർഡറുകൾ എവിടെ നിന്ന് വരുന്നു.",
  "What works today, and what doesn't yet.": "ഇന്ന് എന്ത് പ്രവർത്തിക്കുന്നു, എന്ത് ഇനിയും ഇല്ല.",
  "Works now": "ഇപ്പോൾ പ്രവർത്തിക്കുന്നു",
- "Partly works": "ഭാഗികമായി പ്രവർത്തിക്കുന്നു",
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "നിങ്ങളുടെ വെബ്സൈറ്റിലെ ഓർഡറുകൾ Docket-ൽ എത്തും. Docket-ൽ നില മാറ്റിയാൽ വെബ്സൈറ്റിലും അത് കാണാം.",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ചാറ്റും ഫോട്ടോയും വോയ്സ് നോട്ടും വായിച്ച്, ഓർഡർ പൂരിപ്പിച്ച്, മറുപടി നൽകും.",
- "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "നിങ്ങളുടെ നമ്പർ സ്വയം ബന്ധിപ്പിക്കാൻ ഇപ്പോൾ കഴിയില്ല. Meta അനുമതി നൽകുന്നതുവരെ ഓരോ കടയും ഞങ്ങൾ തന്നെ സെറ്റ് ചെയ്യും.",
+ "Once Meta approves us, we can connect any business.": "Meta അംഗീകാരം നൽകിയാൽ ഏത് ബിസിനസ്സിനെയും ഞങ്ങൾക്ക് ബന്ധിപ്പിക്കാനാകും.",
  "Docket can't read or answer Instagram messages yet.": "Docket-ന് ഇപ്പോൾ Instagram മെസേജുകൾ വായിക്കാനോ മറുപടി നൽകാനോ കഴിയില്ല.",
  "Docket can't read orders sent by email yet.": "Docket-ന് ഇപ്പോൾ ഇമെയിലിൽ വരുന്ന ഓർഡറുകൾ വായിക്കാൻ കഴിയില്ല."
 }

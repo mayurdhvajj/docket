@@ -8,7 +8,7 @@ import { LogoMark } from "@/components/Logo";
 import { cx } from "@/components/landing/styles";
 import { DOC_PAGES, DOCS, docPath, STATE, type Found, type State } from "@/lib/docs";
 
-const DOT: Record<State, string> = { works: "bg-ok", partly: "bg-[#d98a00]", soon: "border border-ink-3" };
+const DOT: Record<State, string> = { works: "bg-ok", soon: "border border-ink-3" };
 
 function Pages({ onPick }: { onPick?: () => void }) {
   const path = usePathname();

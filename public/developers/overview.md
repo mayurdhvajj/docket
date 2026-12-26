@@ -8,8 +8,8 @@ Docket is in its pilot, so some channels aren't ready. This is where each one st
 
 | Channel | State | What that means |
 | --- | --- | --- |
-| [Website](https://www.mydocket.store/developers/website) | **Works now** | Any website with server code can connect by itself |
-| [WhatsApp](https://www.mydocket.store/developers/whatsapp) | **Partly works** | Reading, replying and orders work. We connect each shop by hand |
+| [Website](https://www.mydocket.store/developers/website) | **Works** | Any website with server code can connect by itself |
+| [WhatsApp](https://www.mydocket.store/developers/whatsapp) | **Works** | Reading, replying and orders work. Once Meta approves us, we can connect any business |
 | [Instagram](https://www.mydocket.store/developers/instagram) | **Not yet** | Docket can't read or answer Instagram messages |
 | [Email](https://www.mydocket.store/developers/email) | **Not yet** | Docket can't read orders sent by email |
 

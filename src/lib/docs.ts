@@ -1,7 +1,7 @@
 /** How far a sales channel is. Shown on the landing page and in the docs, so both always say the same. */
-export type State = "works" | "partly" | "soon";
-export const STATE: Record<State, string> = { works: "Works now", partly: "Partly works", soon: "Coming soon" };
-export const CHANNELS = { website: "works", whatsapp: "partly", instagram: "soon", email: "soon" } as const satisfies Record<string, State>;
+export type State = "works" | "soon";
+export const STATE: Record<State, string> = { works: "Works", soon: "Coming soon" };
+export const CHANNELS = { website: "works", whatsapp: "works", instagram: "soon", email: "soon" } as const satisfies Record<string, State>;
 
 export type DocPage = { slug: string; name: string; state?: State };
 /** Every page of the docs, in reading order. The text is in public/developers/<slug>.md, and "" is overview.md. */

@@ -1,6 +1,6 @@
 # WhatsApp
 
-Docket reads a shop's WhatsApp chats, fills in the orders and replies, using Meta's official WhatsApp Business service. The features below work today, but you can't connect a number by yourself yet.
+Docket reads a shop's WhatsApp chats, fills in the orders and replies, using Meta's official WhatsApp Business service. It works today. Once Meta approves us, we can connect any business.
 
 ## What works and what doesn't
 
@@ -11,14 +11,14 @@ Docket reads a shop's WhatsApp chats, fills in the orders and replies, using Met
 | Answer a voice note with a voice note | **Works** |
 | Fill in orders, send prices and confirm them | **Works** |
 | Send a template Meta has already approved | **Works** |
-| Connect your own number from Docket | **Not yet** |
+| Connect any business's number | After Meta's approval |
 | Create new templates in Docket | **Not yet.** Create them in Meta's WhatsApp Manager |
 | Send photos or files from Docket | **Not yet** |
 | WhatsApp groups and calls | **No** |
 
-## Why you can't connect by yourself
+## Connecting any business
 
-Meta only lets a product connect other businesses' numbers after approving it as a Tech Provider. Meta is checking our business first, and we apply for that approval once the check is done. Until then we set up each shop by hand.
+Meta approves products before they can connect other businesses' numbers. Once Docket has that approval, we can connect any business.
 
 ## How to get connected
 

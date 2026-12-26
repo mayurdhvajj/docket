@@ -33,9 +33,9 @@ export function Inline({ children }: { children: string }) {
 const cells = (row: string) => row.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 /** "Works now" and the like stand out in a table. */
 function Cell({ children: c }: { children: string }) {
-  const s = /^\*\*(Works now|Works|Partly works|Not yet|No)\.?\*\*(.*)$/.exec(c);
+  const s = /^\*\*(Works now|Works|Not yet|No)\.?\*\*(.*)$/.exec(c);
   if (!s) return <Inline>{c}</Inline>;
-  return <><span className={cx("inline-block whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium leading-6", s[1].startsWith("Works") ? "bg-ok-soft text-ok" : s[1] === "Partly works" ? "bg-warn-soft text-warn" : "bg-bg-2 text-ink-2")}>{s[1]}</span>{s[2] && <span className="mt-1 block"><Inline>{s[2].trim()}</Inline></span>}</>;
+  return <><span className={cx("inline-block whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium leading-6", s[1].startsWith("Works") ? "bg-ok-soft text-ok" : "bg-bg-2 text-ink-2")}>{s[1]}</span>{s[2] && <span className="mt-1 block"><Inline>{s[2].trim()}</Inline></span>}</>;
 }
 
 const NOTES = {

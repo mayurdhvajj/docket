@@ -244,7 +244,7 @@ export function Faq() {
   const tr = siteTr();
   const qs = [
     [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.")],
-    [tr("Can I connect my WhatsApp number today?"), tr("Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.")],
+    [tr("Can I connect my WhatsApp number today?"), tr("WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.")],
     [tr("Can it manage orders from my website?"), tr("Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.")],
     [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],
     [tr("What happens when it isn't sure?"), tr("It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong.")],

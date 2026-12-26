@@ -225,16 +225,15 @@
  "Getting it out on time": "ସମୟରେ ପଠାଇବା",
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ଗ୍ରାହକ ହଁ କହିବା ମାତ୍ରେ, ଡେଲିଭରି ତାରିଖରୁ ପଛକୁ ଗଣି କାମର ତାଲିକା ତିଆରି ହୁଏ।",
  "Can I connect my WhatsApp number today?": "ମୁଁ ଆଜି ମୋ WhatsApp ନମ୍ବର ଯୋଡ଼ିପାରିବି କି?",
- "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ହଁ, କିନ୍ତୁ ଏବେ ଆମେ ପାଇଲଟ୍ ମାଧ୍ୟମରେ ପ୍ରତ୍ୟେକ ଦୋକାନ ନିଜେ ସେଟ୍ କରୁ। Meta ପ୍ରଥମେ ଆମ ବ୍ୟବସାୟ ଯାଞ୍ଚ କରୁଛି, ତା'ପରେ Docket କୁ Tech Provider ଭାବେ ମଞ୍ଜୁରୀ ଦେବା ଦରକାର। ତା'ପରେ ଯେକୌଣସି ଦୋକାନ ନିଜ ନମ୍ବର ନିଜେ ଯୋଡ଼ିପାରିବ।",
+ "WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.": "WhatsApp Docketରେ ଏବେଠାରୁ କାମ କରୁଛି। Meta ଅନୁମୋଦନ ଦେଲେ ଆମେ ଯେକୌଣସି ବ୍ୟବସାୟକୁ ଯୋଡ଼ିପାରିବୁ। ପାଇଲଟରେ ଯୋଗ ଦିଅନ୍ତୁ, ଆପଣଙ୍କ ନମ୍ବର ବିଷୟରେ ଆମେ ଯୋଗାଯୋଗ କରିବୁ।",
  "Documentation": "ଡକ୍ୟୁମେଣ୍ଟେସନ",
  "Read the docs": "ପୂରା ସୂଚନା ପଢ଼ନ୍ତୁ",
  "Where your orders come from.": "ଆପଣଙ୍କ ଅର୍ଡର କେଉଁଠୁ ଆସେ।",
  "What works today, and what doesn't yet.": "ଆଜି କ'ଣ କାମ କରେ, ଆଉ କ'ଣ ଏପର୍ଯ୍ୟନ୍ତ ନୁହେଁ।",
  "Works now": "ଏବେ ଚାଲୁ ଅଛି",
- "Partly works": "କିଛି ଅଂଶ ଚାଲୁ ଅଛି",
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ଆପଣଙ୍କ ୱେବସାଇଟର ଅର୍ଡର Docket କୁ ଆସେ। Docket ରେ ସ୍ଥିତି ବଦଳାଇଲେ ୱେବସାଇଟରେ ମଧ୍ୟ ତାହା ଦେଖାଯାଏ।",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ଚାଟ୍, ଫଟୋ ଓ ଭଏସ୍ ନୋଟ୍ ପଢ଼େ, ଅର୍ଡର ଭରେ ଓ ଉତ୍ତର ଦିଏ।",
- "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ନିଜେ ନିଜ ନମ୍ବର ଯୋଡ଼ିପାରିବେ ନାହିଁ। Meta ର ଅନୁମୋଦନ ମିଳିବା ଯାଏଁ ଆମେ ପ୍ରତ୍ୟେକ ଦୋକାନ ନିଜେ ସେଟ୍ କରୁ।",
+ "Once Meta approves us, we can connect any business.": "Meta ଅନୁମୋଦନ ଦେଲେ ଆମେ ଯେକୌଣସି ବ୍ୟବସାୟକୁ ଯୋଡ଼ିପାରିବୁ।",
  "Docket can't read or answer Instagram messages yet.": "Docket ଏପର୍ଯ୍ୟନ୍ତ Instagram ମେସେଜ ପଢ଼ିପାରେ ନାହିଁ କି ଉତ୍ତର ଦେଇପାରେ ନାହିଁ।",
  "Docket can't read orders sent by email yet.": "Docket ଏପର୍ଯ୍ୟନ୍ତ ଇମେଲରେ ଆସିଥିବା ଅର୍ଡର ପଢ଼ିପାରେ ନାହିଁ।"
 }

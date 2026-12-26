@@ -6,14 +6,14 @@ import { siteTr } from "@/server/site";
 import { cx, section, wrap } from "./styles";
 import { SectionHead } from "./ui";
 
-const LOOK: Record<State, string> = { works: "bg-ok-soft text-ok", partly: "bg-warn-soft text-warn", soon: "bg-bg-2 text-ink-2" };
+const LOOK: Record<State, string> = { works: "bg-ok-soft text-ok", soon: "bg-bg-2 text-ink-2" };
 
 /** Where orders can come from, and plainly which of those work today. */
 export function Channels() {
   const tr = siteTr();
   const rows: { ch: keyof typeof CHANNELS; name: string; now?: string; not?: string }[] = [
     { ch: "website", name: tr("Your website"), now: tr("Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.") },
-    { ch: "whatsapp", name: "WhatsApp", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.") },
+    { ch: "whatsapp", name: "WhatsApp", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("Once Meta approves us, we can connect any business.") },
     { ch: "instagram", name: "Instagram", not: tr("Docket can't read or answer Instagram messages yet.") },
     { ch: "email", name: tr("Email"), not: tr("Docket can't read orders sent by email yet.") },
   ];

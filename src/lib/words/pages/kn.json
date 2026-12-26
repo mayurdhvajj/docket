@@ -225,16 +225,15 @@
  "Getting it out on time": "ಸಮಯಕ್ಕೆ ಕಳುಹಿಸುವುದು",
  "Once the customer says yes, there's a to-do list counted back from the delivery date.": "ಗ್ರಾಹಕರು ಒಪ್ಪಿದ ಕೂಡಲೇ, ಡೆಲಿವರಿ ದಿನಾಂಕದಿಂದ ಹಿಂದಕ್ಕೆ ಲೆಕ್ಕ ಹಾಕಿದ ಕೆಲಸಗಳ ಪಟ್ಟಿ ಸಿದ್ಧವಾಗುತ್ತದೆ.",
  "Can I connect my WhatsApp number today?": "ಇಂದೇ ನನ್ನ WhatsApp ನಂಬರ್ ಜೋಡಿಸಬಹುದೇ?",
- "Yes, but for now we set up each shop by hand, through the pilot. Meta is checking our business first, and then has to approve Docket as a Tech Provider. After that, any shop will be able to connect its own number.": "ಹೌದು, ಆದರೆ ಸದ್ಯಕ್ಕೆ ಪೈಲಟ್ ಮೂಲಕ ಪ್ರತಿ ಅಂಗಡಿಯನ್ನೂ ನಾವೇ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ. Meta ಮೊದಲು ನಮ್ಮ ವ್ಯವಹಾರವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ, ನಂತರ Docket ಅನ್ನು Tech Provider ಆಗಿ ಅನುಮೋದಿಸಬೇಕು. ಆಮೇಲೆ ಯಾವ ಅಂಗಡಿಯಾದರೂ ತನ್ನ ನಂಬರ್ ಅನ್ನು ತಾನೇ ಜೋಡಿಸಬಹುದು.",
+ "WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.": "WhatsApp ಈಗಾಗಲೇ Docket ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ. Meta ಅನುಮೋದನೆ ಸಿಕ್ಕ ಕೂಡಲೇ ನಾವು ಯಾವುದೇ ವ್ಯಾಪಾರವನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು. ಪೈಲಟ್‌ಗೆ ಸೇರಿ, ನಿಮ್ಮ ನಂಬರ್ ಬಗ್ಗೆ ನಾವು ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೇವೆ.",
  "Documentation": "ಡಾಕ್ಯುಮೆಂಟೇಶನ್",
  "Read the docs": "ಪೂರ್ಣ ವಿವರ ಓದಿ",
  "Where your orders come from.": "ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳು ಎಲ್ಲಿಂದ ಬರುತ್ತವೆ.",
  "What works today, and what doesn't yet.": "ಇಂದು ಯಾವುದು ಕೆಲಸ ಮಾಡುತ್ತದೆ, ಯಾವುದು ಇನ್ನೂ ಇಲ್ಲ.",
  "Works now": "ಈಗ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
- "Partly works": "ಸ್ವಲ್ಪ ಭಾಗ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನ ಆರ್ಡರ್‌ಗಳು Docket ಗೆ ಬರುತ್ತವೆ. Docket ನಲ್ಲಿ ಸ್ಥಿತಿ ಬದಲಿಸಿದರೆ, ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೂ ಅದೇ ಕಾಣುತ್ತದೆ.",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ಚಾಟ್, ಫೋಟೋ ಮತ್ತು ವಾಯ್ಸ್ ನೋಟ್ ಓದಿ, ಆರ್ಡರ್ ತುಂಬಿ, ಉತ್ತರ ಕೊಡುತ್ತದೆ.",
- "You can't connect your number by yourself yet. Until Meta approves us, we set up each shop by hand.": "ನಿಮ್ಮ ನಂಬರ್ ಅನ್ನು ನೀವೇ ಇನ್ನೂ ಜೋಡಿಸಲು ಆಗುವುದಿಲ್ಲ. Meta ಅನುಮತಿ ಕೊಡುವವರೆಗೆ ಪ್ರತಿ ಅಂಗಡಿಯನ್ನು ನಾವೇ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ.",
+ "Once Meta approves us, we can connect any business.": "Meta ಅನುಮೋದನೆ ಸಿಕ್ಕ ಕೂಡಲೇ ನಾವು ಯಾವುದೇ ವ್ಯಾಪಾರವನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು.",
  "Docket can't read or answer Instagram messages yet.": "Docket ಇನ್ನೂ Instagram ಮೆಸೇಜ್‌ಗಳನ್ನು ಓದಲು ಅಥವಾ ಉತ್ತರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
  "Docket can't read orders sent by email yet.": "Docket ಇನ್ನೂ ಇಮೇಲ್‌ನಲ್ಲಿ ಬರುವ ಆರ್ಡರ್‌ಗಳನ್ನು ಓದಲು ಆಗುವುದಿಲ್ಲ."
 }

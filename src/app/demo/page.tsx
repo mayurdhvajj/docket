@@ -5,10 +5,12 @@ import { StartDemo } from "@/components/app/StartDemo";
 import { SectionPage } from "@/components/landing/SectionPage";
 import { wrap, cx } from "@/components/landing/styles";
 import { GUIDE } from "@/lib/guide";
+import { shareImage } from "@/lib/share";
 import { currentUser } from "@/server/auth";
 import { siteTr } from "@/server/site";
 
-export const metadata: Metadata = { title: "Live demo · Docket", description: "Message a sample shop like a customer, and see how Docket handles the order. No login needed." };
+const about = { title: "Live demo · Docket", description: "Message a sample shop like a customer, and see how Docket handles the order. No login needed." };
+export const metadata: Metadata = { ...about, openGraph: { ...shareImage("demo"), ...about } };
 
 const note = () => <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-ink-3">{siteTr()("No login. Your messages are read by Sarvam AI, so please don't use real personal details. Nothing is sent to WhatsApp. Your shop closes after 24 hours.")}</p>;
 

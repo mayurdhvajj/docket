@@ -6,6 +6,7 @@ import { cx } from "@/components/landing/styles";
 import { PageTools, Toc } from "@/components/docs/PageTools";
 import { DOC_PAGES, docFile, docPath, STATE } from "@/lib/docs";
 import { headings, Inline, Markdown, plain } from "@/lib/markdown";
+import { shareImage } from "@/lib/share";
 import { doc } from "@/server/docs";
 
 type Props = PageProps<"/developers/[[...slug]]">;
@@ -19,7 +20,7 @@ export const generateStaticParams = () => DOC_PAGES.map((p) => ({ slug: p.slug ?
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = DOC_PAGES[await find(params)], { title, lede } = doc(slug), full = slug ? `${title} · Docket Docs` : "Docket Docs", description = plain(lede);
-  return { title: full, description, openGraph: { title: full, description }, alternates: { canonical: docPath(slug), types: { "text/markdown": docFile(slug) } } };
+  return { title: full, description, openGraph: { ...shareImage("docs"), title: full, description }, alternates: { canonical: docPath(slug), types: { "text/markdown": docFile(slug) } } };
 }
 
 export default async function Page({ params }: Props) {
@@ -27,7 +28,7 @@ export default async function Page({ params }: Props) {
   return (
     <div className="mx-auto w-full max-w-[1120px] px-5 sm:px-8 xl:grid xl:grid-cols-[minmax(0,1fr)_216px] xl:gap-14">
       <main id="content" tabIndex={-1} className="min-w-0 pb-20 pt-9 outline-none sm:pt-12 xl:max-w-[760px]">
-        <p className="flex items-center gap-2 text-[14.5px] font-medium text-accent-ink">{page.group}{page.state && <span className={cx("rounded-full px-2.5 text-[13px] leading-6", page.state === "works" ? "bg-ok-soft text-ok" : page.state === "partly" ? "bg-warn-soft text-warn" : "bg-bg-2 text-ink-2")}>{STATE[page.state]}</span>}</p>
+        <p className="flex items-center gap-2 text-[14.5px] font-medium text-accent-ink">{page.group}{page.state && <span className={cx("rounded-full px-2.5 text-[13px] leading-6", page.state === "works" ? "bg-ok-soft text-ok" : "bg-bg-2 text-ink-2")}>{STATE[page.state]}</span>}</p>
         <h1 className="mt-2 font-display text-[clamp(32px,4vw,44px)] font-medium leading-[1.08] tracking-[-0.03em] text-balance">{title}</h1>
         <p className="mt-4 text-[18px] leading-relaxed text-ink-2"><Inline>{lede}</Inline></p>
         <PageTools source={source} file={docFile(page.slug)} />
