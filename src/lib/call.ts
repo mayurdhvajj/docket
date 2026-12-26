@@ -7,6 +7,8 @@ type Handlers = { onState: (s: CallState) => void; onSaid: (s: Said) => void; /*
 export type Call = { stop: () => void; mute: (on: boolean) => void; /** Stops what is being said, without ending. */ hush: () => void; /** How loud it is now, from 0 to 1: the assistant while it speaks, otherwise the microphone. */ level: () => number };
 
 const IN = 16_000, OUT = 22_050, CHUNK = 480; // 30 ms of sound at a time
+/** The answer comes in small pieces and some are late. Starting this many seconds behind keeps it smooth. On a real call, playing each piece at once left 64 gaps, and this left 4. */
+const AHEAD = 0.3;
 const CAPTURE = `registerProcessor("capture", class extends AudioWorkletProcessor { process(i) { const c = i[0]?.[0]; if (c) this.port.postMessage(c.slice(0)); return true; } });`;
 
 const toText = (b: Uint8Array) => { let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
@@ -20,8 +22,9 @@ function toSound(text: string): Float32Array<ArrayBuffer> {
 
 /** Must start from a press. Asks for the microphone first, so saying no to it doesn't use up a call. */
 export async function startCall(open: () => Promise<{ url: string; code: string; seconds: number; facts: string }>, on: Handlers): Promise<Call> {
-  const ctx = new AudioContext();
-  let mic: MediaStream | null = null, ws: WebSocket | null = null, over = false, muted = false, state = "", next = 0;
+  // The answer plays at its own rate, so the pieces join without clicks.
+  const ctx = new AudioContext(), out = new AudioContext({ sampleRate: OUT });
+  let mic: MediaStream | null = null, ws: WebSocket | null = null, over = false, muted = false, state = "", next = 0, spokenTo = 0, calm = 0;
   let quiet: ReturnType<typeof setTimeout> | undefined, limit: ReturnType<typeof setTimeout> | undefined;
   const playing = new Set<AudioBufferSourceNode>();
   const set = (s: CallState) => { if (!over && s !== state) { state = s; on.onState(s); } };
@@ -31,22 +34,22 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
     clearTimeout(quiet); clearTimeout(limit);
     mic?.getTracks().forEach((t) => t.stop());
     ws?.close();
-    void ctx.close();
+    void ctx.close(); void out.close();
     on.onEnd(problem);
   };
   const send = (type: string, more: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, origin: "client", timestamp: Date.now() / 1000, ...more })); };
-  const heard = ctx.createAnalyser(), told = ctx.createAnalyser(), wave = new Uint8Array(heard.fftSize = told.fftSize = 512);
+  const heard = ctx.createAnalyser(), told = out.createAnalyser(), wave = new Uint8Array(heard.fftSize = told.fftSize = 512);
   const level = () => {
     if (over || (muted && state !== "speaking")) return 0;
     (state === "speaking" ? told : heard).getByteTimeDomainData(wave);
     return Math.min(1, Math.sqrt(wave.reduce((s, x) => s + ((x - 128) / 128) ** 2, 0) / wave.length) * 4);
   };
-  const hush = () => { for (const p of playing) p.stop(); playing.clear(); next = 0; clearTimeout(quiet); };
+  const hush = () => { for (const p of playing) p.stop(); playing.clear(); next = spokenTo = calm = 0; clearTimeout(quiet); };
   const call: Call = { stop: () => end(), mute: (x) => { muted = x; }, hush: () => { hush(); set("listening"); }, level };
 
   set("connecting");
   try {
-    void ctx.resume();
+    void ctx.resume(); void out.resume();
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch { throw new Error("Docket can't hear you. Allow the microphone, or type instead."); }
     const file = URL.createObjectURL(new Blob([CAPTURE], { type: "application/javascript" }));
@@ -69,22 +72,30 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
     };
     silent.gain.value = 0;
     source.connect(heard);
-    told.connect(ctx.destination);
+    told.connect(out.destination);
     source.connect(tap).connect(silent).connect(ctx.destination);
 
     /** Back to listening once everything received has been heard. */
-    const settle = (then: () => void) => { clearTimeout(quiet); quiet = setTimeout(then, Math.max(0, next - ctx.currentTime) * 1000 + 200); };
-    const play = (sound: Float32Array<ArrayBuffer>) => {
-      if (!sound.length) return;
-      const b = ctx.createBuffer(1, sound.length, OUT), s = ctx.createBufferSource();
+    const settle = (then: () => void) => { clearTimeout(quiet); quiet = setTimeout(then, Math.max(0, spokenTo - out.currentTime) * 1000 + 700); };
+    const play = (sound: Float32Array<ArrayBuffer>, rate: number) => {
+      // Between answers Sarvam sends faint background noise. That isn't speaking, and nothing is lost by playing it twice.
+      const now = out.currentTime, faint = Math.sqrt(sound.reduce((s, x) => s + x * x, 0) / (sound.length || 1)) < 0.03;
+      if (!sound.length || (faint && !next)) return;
+      calm = faint ? calm + sound.length / rate : 0;
+      const b = out.createBuffer(1, sound.length, rate);
       b.copyToChannel(sound, 0);
-      s.buffer = b;
-      s.connect(told);
-      s.onended = () => playing.delete(s);
-      playing.add(s);
-      next = Math.max(next, ctx.currentTime);
-      s.start(next);
-      next += b.duration;
+      if (next < now) next = now + AHEAD;
+      do {
+        const s = out.createBufferSource();
+        s.buffer = b;
+        s.connect(told);
+        s.onended = () => playing.delete(s);
+        playing.add(s);
+        s.start(next);
+        next += b.duration;
+      } while (calm > 0.25 && next < now + AHEAD); // A real pause: fill up again, so the next words start smoothly too.
+      if (faint) return;
+      spokenTo = next;
       set("speaking");
       settle(() => set("listening"));
     };
@@ -95,12 +106,12 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
     ws.onopen = () => send("client.action.interaction_start", { agent_variables: { docket_call: code, shop_today: facts } });
     ws.onmessage = (e) => {
       if (over || typeof e.data !== "string") return;
-      let m: { type?: string; event_id?: string; audio_base64?: string; role?: string; content?: string };
+      let m: { type?: string; event_id?: string; audio_base64?: string; sample_rate?: number; role?: string; content?: string };
       try { m = JSON.parse(e.data); } catch { return; }
       const kind = m.type?.split(".").at(-1);
       if (kind === "ping") send("client.system.pong", { event_id: m.event_id });
       else if (kind === "interaction_connected") { ready = true; clearTimeout(wait); set("listening"); limit = setTimeout(() => end(), seconds * 1000); }
-      else if (kind === "audio_chunk" && m.audio_base64) play(toSound(m.audio_base64));
+      else if (kind === "audio_chunk" && m.audio_base64) play(toSound(m.audio_base64), m.sample_rate || OUT);
       else if (kind === "user_interrupt") { hush(); set("listening"); }
       else if (kind === "tool_call" && state !== "speaking") set("looking");
       else if (kind === "transcription" && m.content?.trim()) on.onSaid({ role: m.role === "user" ? "user" : "assistant", text: m.content.trim() });

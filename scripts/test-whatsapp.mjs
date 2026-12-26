@@ -553,7 +553,7 @@ const checks = {
     { const mine = cookie; cookie = ""; assert.equal((await call("/api/voice/start", "POST")).status, 401); cookie = mine; }
     const a = await call("/api/voice/start", "POST"); assert.equal(a.status, 200); assert.equal(a.data.code.length, 43); assert.equal(a.data.seconds, 180);
     const asked = heard.findLast((h) => h.url.startsWith("/api/app-runtime/")); assert.equal(asked.voiceKey, VOICE_KEY); assert(asked.url.includes("/orgs/org1/workspaces/ws1/apps/agent1/url"));
-    assert(a.data.facts.includes("Payments still to come")); const ours = a.data.facts.replace(/"[^\n]*"/g, ""); for (const c of await chats()) if (c.name) assert(!ours.includes(c.name), `the name ${c.name} is in the facts: ${a.data.facts.split("\n").find((l) => l.includes(c.name))}`); assert(!a.data.facts.includes("91970"));
+    assert(a.data.facts.includes("Payments still to come")); assert(a.data.facts.includes("digits 0 to 9")); const ours = a.data.facts.replace(/"[^\n]*"/g, ""); for (const c of await chats()) if (c.name) assert(!ours.includes(c.name), `the name ${c.name} is in the facts: ${a.data.facts.split("\n").find((l) => l.includes(c.name))}`); assert(!a.data.facts.includes("91970"));
     assert(!JSON.stringify(a.data).includes(VOICE_KEY)); assert(a.data.url.includes("signature=abc") && a.data.url.includes("interaction_type=call"));
     assert.equal((await sql("SELECT id FROM voice_calls WHERE id = ?", [a.data.code])).length, 0, "the code itself was saved");
 

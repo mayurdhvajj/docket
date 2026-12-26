@@ -30,6 +30,9 @@ const fingerprint = (code: string) => createHash("sha256").update(code).digest("
 /** Order numbers as they are said: "order 1005", not "#1005". */
 const spoken = (answer: string) => answer.replace(/(\borders?\s+)#(\d+)/gi, "$1$2").replace(/(^|[.!?]\s+)?(?:order\s*)?#(\d+)/gi, (_, start: string | undefined, n: string) => (start === undefined ? "order " : `${start}Order `) + n);
 
+/** Without this it writes amounts as words in Hindi and other languages, and the screen can't link "order one thousand one" to its order. */
+const DIGITS = "HOW TO WRITE NUMBERS: in every language, always write numbers with the digits 0 to 9, never in words. Write \"order 1001\" and \"₹1,850\".";
+
 /** `facts` goes to the assistant when it starts, so it can answer most questions at once. The names are only for the owner's own screen. */
 export type Opened = { url: string; code: string; seconds: number; facts: string; waiting: Waiting[]; people: { number: number; chat: string; customer: string }[] };
 export async function openCall(u: User): Promise<Opened | { error: string; status: number }> {
@@ -60,7 +63,7 @@ export async function openCall(u: User): Promise<Opened | { error: string; statu
   const brief = await briefing, u2 = new URL(url);
   // A random name for the caller. Sarvam doesn't need to know which shop it is.
   for (const [k, v] of Object.entries({ user_identifier: id.slice(0, 16), user_identifier_type: "custom", input_sample_rate: HERTZ.in, output_sample_rate: HERTZ.out, interaction_type: "call" })) u2.searchParams.set(k, String(v));
-  return { url: u2.toString(), code, seconds, facts: spoken(brief.text), waiting: brief.waiting, people: brief.people };
+  return { url: u2.toString(), code, seconds, facts: `${DIGITS}\n\n${spoken(brief.text)}`, waiting: brief.waiting, people: brief.people };
 }
 
 /** Whose call this is, or null when the code is wrong or the call is over. */
