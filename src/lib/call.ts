@@ -1,7 +1,7 @@
 // A live call with a Sarvam voice agent: sends the microphone, plays what comes back.
 // Written against the message format of Sarvam's own web package. That package also installs desktop sound libraries and a second copy of Node, which a website doesn't need.
 
-export type CallState = "connecting" | "listening" | "looking" | "speaking";
+export type CallState = "asking" | "connecting" | "listening" | "looking" | "speaking";
 type Said = { role: "user" | "assistant"; text: string };
 type Handlers = { onState: (s: CallState) => void; onSaid: (s: Said) => void; /** `problem` is null when the call simply ended. */ onEnd: (problem: string | null) => void };
 export type Call = { stop: () => void; mute: (on: boolean) => void; /** Stops what is being said, without ending. */ hush: () => void; /** How loud it is now, from 0 to 1: the assistant while it speaks, otherwise the microphone. */ level: () => number };
@@ -50,8 +50,11 @@ export async function startCall(open: () => Promise<{ url: string; code: string;
   set("connecting");
   try {
     void ctx.resume(); void out.resume();
+    // The browser may be asking for the microphone. Say so, or it looks like Docket is slow.
+    void navigator.permissions?.query({ name: "microphone" as PermissionName }).then((p) => { if (p.state === "prompt" && !mic) set("asking"); }, () => {});
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch { throw new Error("Docket can't hear you. Allow the microphone, or type instead."); }
+    set("connecting");
     const file = URL.createObjectURL(new Blob([CAPTURE], { type: "application/javascript" }));
     await ctx.audioWorklet.addModule(file).finally(() => URL.revokeObjectURL(file));
     const { url, code, seconds, facts } = await open();

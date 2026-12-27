@@ -14,7 +14,7 @@ import { useTr } from "./Frame";
 
 type Started = { url: string; code: string; seconds: number; facts: string; waiting: { chat: string; who: string; what: string }[]; people: { number: number; chat: string; customer: string }[] };
 type Turn = { role: "user" | "assistant"; text: string };
-const DOING: Record<CallState, string> = { connecting: "Getting your shop ready…", listening: "I'm listening", looking: "Looking it up…", speaking: "Tap to interrupt" };
+const DOING: Record<CallState, string> = { asking: "Allow the microphone to start", connecting: "Getting your shop ready…", listening: "I'm listening", looking: "Looking it up…", speaking: "Tap to interrupt" };
 const TRY = ["Who should I reply to?", "Which payments are pending?", "What is due this week?"];
 
 /** "order 1003" becomes a link with the customer's name. The name is added here, on the owner's screen. The assistant never gets it. */
@@ -32,6 +32,7 @@ export default function Voice({ onClose }: { onClose: () => void }) {
   const [shop, setShop] = useState<Pick<Started, "waiting" | "people">>({ waiting: [], people: [] });
   const [problem, setProblem] = useState("");
   const [muted, setMuted] = useState(false);
+  const starting = state === "asking" || state === "connecting";
   const call = useRef<Call | null>(null), gone = useRef(false), ring = useRef<HTMLSpanElement>(null), end = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
 
   async function start() {
@@ -54,12 +55,12 @@ export default function Voice({ onClose }: { onClose: () => void }) {
   }, []);
   // The ring follows whoever is speaking.
   useEffect(() => {
-    if (!state || state === "connecting") return;
+    if (!state || starting) return;
     let id = 0, size = 0;
     const draw = () => { size += ((call.current?.level() ?? 0) - size) * 0.25; if (ring.current) ring.current.style.transform = `scale(${1 + size * 0.45})`; id = requestAnimationFrame(draw); };
     id = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(id);
-  }, [state]);
+  }, [state, starting]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
 
   const press = () => { if (!state) void start(); else if (state === "speaking") call.current?.hush(); };
@@ -84,10 +85,10 @@ export default function Voice({ onClose }: { onClose: () => void }) {
       <div className="shrink-0 px-5 pb-6 pt-2 text-center">
         {problem && <p role="alert" className="mx-auto mb-3 max-w-md text-[14.5px] text-bad">{tr(problem)}</p>}
         <div className="flex items-center justify-center gap-7">
-          <button type="button" aria-pressed={muted} aria-label={muted ? tr("Turn the microphone on") : tr("Turn the microphone off")} disabled={!state || state === "connecting"} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className={cx("grid h-12 w-12 place-items-center rounded-full border disabled:opacity-40", muted ? "border-ink bg-ink text-white" : "border-line bg-surface")}>{muted ? <MicOff size={19} aria-hidden /> : <Mic size={19} aria-hidden />}</button>
+          <button type="button" aria-pressed={muted} aria-label={muted ? tr("Turn the microphone on") : tr("Turn the microphone off")} disabled={!state || starting} onClick={() => { call.current?.mute(!muted); setMuted(!muted); }} className={cx("grid h-12 w-12 place-items-center rounded-full border disabled:opacity-40", muted ? "border-ink bg-ink text-white" : "border-line bg-surface")}>{muted ? <MicOff size={19} aria-hidden /> : <Mic size={19} aria-hidden />}</button>
           <span className="relative grid h-32 w-32 place-items-center">
             <span ref={ring} aria-hidden className="absolute inset-2 rounded-full bg-accent-soft motion-reduce:!transform-none" />
-            <button type="button" onClick={press} aria-label={!state ? tr("Talk again") : state === "speaking" ? tr("Interrupt") : tr(doing)} className={cx("relative grid h-24 w-24 place-items-center rounded-full text-white transition-colors", !state || state === "connecting" ? "bg-ink-3" : "bg-accent")}><Mic size={34} aria-hidden /></button>
+            <button type="button" onClick={press} aria-label={!state ? tr("Talk again") : state === "speaking" ? tr("Interrupt") : tr(doing)} className={cx("relative grid h-24 w-24 place-items-center rounded-full text-white transition-colors", !state || starting ? "bg-ink-3" : "bg-accent")}><Mic size={34} aria-hidden /></button>
           </span>
           <button type="button" onClick={onClose} aria-label={tr("End")} className="grid h-12 w-12 place-items-center rounded-full border border-line bg-surface"><X size={19} aria-hidden /></button>
         </div>
