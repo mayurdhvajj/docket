@@ -4,14 +4,15 @@ import { Camera, Loader2, Mic, Send, Square } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { cx } from "@/components/landing/styles";
-import { api, usePoll } from "@/lib/client";
+import { api, dueDay, usePoll } from "@/lib/client";
 import { shrink, useRecorder } from "@/lib/media";
 import { MODES, type Mode } from "@/lib/desk";
 import { sitePath } from "@/lib/tr";
 import { GUIDE, ORDER_STEPS, guideStep, type OwnerStep } from "@/lib/guide";
 import type { MessageItem, Thread } from "@/lib/inbox";
-import { missing } from "@/lib/orders";
-import { act } from "./bits";
+import { inr } from "@/lib/format";
+import { missing, STAGE_LABEL, summary } from "@/lib/orders";
+import { act, Tag } from "./bits";
 import { useFrame, useTr } from "./Frame";
 import { Waiting } from "./Inbox";
 import { OrderPanel } from "./OrderPanel";
@@ -59,7 +60,8 @@ export function DemoPlay({ business, chat, due, sells }: { business: string; cha
   const step = guideStep(thread, talk ? done : ["talk", ...done]);
   const messages = thread?.messages ?? [], last = messages.at(-1);
   const waiting = last?.direction === "in" && !thread!.draft && thread!.ai && !thread!.paused && now - Date.parse(last.received_at) < 60_000;
-  useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [last?.id, waiting, side]);
+  const stage = thread?.order?.status, priced = thread?.quote?.total;
+  useEffect(() => { box.current?.scrollTo(0, box.current.scrollHeight); }, [last?.id, waiting, side, stage, priced]);
 
   async function say(body: string | Blob) {
     if (busy) return false;
@@ -111,6 +113,7 @@ export function DemoPlay({ business, chat, due, sells }: { business: string; cha
               <ol aria-live="polite" className="flex min-h-full flex-col justify-end gap-2">
                 {thread && !messages.length && <li className="mx-auto max-w-[280px] py-6 text-center text-[15px] leading-relaxed text-ink-2">{tr("Write to the shop, or pick one of the examples below.")}{!sells.length && <Link href={`${sitePath(tr.lang, "/demo")}#own`} className="mt-3 block font-medium text-ink underline decoration-accent underline-offset-4">{tr("Or use your own price list")}</Link>}</li>}
                 {messages.map((m) => <Message key={m.id} m={m} chat={chat} />)}
+                {thread && <ShopSide thread={thread} onOpen={() => setSide("shop")} />}
                 {waiting && <li className="self-start rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 text-[14.5px] text-ink-3">{tr("Docket is reading…")}</li>}
                 {last?.direction === "in" && thread?.draft && <li className="mx-auto max-w-[300px] py-2 text-center text-[14px] leading-snug text-warn">{thread.draft.reason ? tr("Docket called the owner for this one.") : tr("The reply is waiting for the owner's tap.")}<button onClick={() => setSide("shop")} className="ml-1 underline underline-offset-2 xl:hidden">{tr("See it")}</button></li>}
               </ol>
@@ -142,6 +145,28 @@ export function DemoPlay({ business, chat, due, sells }: { business: string; cha
         </aside>
       </div>
     </Shell>
+  );
+}
+
+/** What Docket did for the shop, right in the chat. On a wide screen the shop's side is next to it instead. */
+function ShopSide({ thread: { orders: [file] }, onOpen }: { thread: Thread; onOpen: () => void }) {
+  const tr = useTr();
+  if (!file) return null;
+  const { order: o, quote: q, tasks } = file, gaps = missing(o);
+  const rows: [string, string | null][] = [
+    ["Deliver by", o.due && dueDay(o.due, tr.lang)],
+    ["Still missing", o.status === "new" && gaps.length ? gaps.map((g) => tr(g)).join(", ") : null],
+    ["Price", q ? inr(q.total) : null],
+    ["Your profit", q ? `${inr(q.total - q.cost)} (${Math.round((1 - q.cost / q.total) * 100)}%)` : null],
+    ["Tasks", tasks.length ? tr(`${tasks.filter((t) => t.done).length} of ${tasks.length} tasks done`) : null],
+  ];
+  return (
+    <li className="my-1 rounded-2xl border border-accent/40 bg-accent-soft/50 px-3.5 py-3 xl:hidden">
+      <p className="flex items-center justify-between gap-3 text-[13px] text-ink-2">{tr("The shop's side")}<Tag tone={o.status === "new" || o.status === "quoted" ? "warn" : "ok"}>{tr(STAGE_LABEL[o.status])}</Tag></p>
+      <p className="mt-1 text-[15.5px] font-semibold leading-snug [overflow-wrap:anywhere]">{tr(`Order #${o.number}`)}: {summary(o)}</p>
+      <dl className="mt-1.5 space-y-0.5 text-[14px]">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="shrink-0 text-ink-2">{tr(k)}</dt><dd className="text-right font-medium [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>
+      <button type="button" onClick={onOpen} className="-mb-1 mt-1 h-9 text-[14px] font-medium underline underline-offset-4">{tr("Open the order")}</button>
+    </li>
   );
 }
 

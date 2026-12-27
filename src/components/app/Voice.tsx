@@ -7,9 +7,11 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { cx } from "@/components/landing/styles";
 import { LogoMark } from "@/components/Logo";
+import { Working } from "@/components/Working";
 import { startCall, type Call, type CallState } from "@/lib/call";
 import { api } from "@/lib/client";
-import { act } from "./bits";
+import { NEXT, STAGE_LABEL, type Ready } from "@/lib/orders";
+import { act, Tag } from "./bits";
 import { useTr } from "./Frame";
 
 type Started = { url: string; code: string; seconds: number; facts: string; waiting: { chat: string; who: string; what: string }[]; people: { number: number; chat: string; customer: string }[] };
@@ -32,14 +34,21 @@ export default function Voice({ onClose }: { onClose: () => void }) {
   const [shop, setShop] = useState<Pick<Started, "waiting" | "people">>({ waiting: [], people: [] });
   const [problem, setProblem] = useState("");
   const [muted, setMuted] = useState(false);
+  const [ready, setReady] = useState<{ orders: Ready[]; none: boolean } | null>(null), asked = useRef(0);
   const starting = state === "asking" || state === "connecting";
   const call = useRef<Call | null>(null), gone = useRef(false), ring = useRef<HTMLSpanElement>(null), end = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
 
+  /** When the owner asks for something to be done, its button appears. Only a tap does it. */
+  async function prepare(said: string) {
+    if (said.length < 4) return;
+    const mine = ++asked.current;
+    try { const r = await api<{ orders: Ready[]; none: boolean }>("/api/voice/ready", "POST", { said }); if (!gone.current && mine === asked.current && (r.orders.length || r.none)) setReady(r); } catch { /* the call goes on without it */ }
+  }
   async function start() {
-    setProblem(""); setMuted(false); setState("connecting");
+    setProblem(""); setReady(null); setMuted(false); setState("connecting");
     const c = await startCall(async () => { const s = await api<Started>("/api/voice/start", "POST"); if (!gone.current) setShop({ waiting: s.waiting, people: s.people }); return s; }, {
       onState: (s) => { if (!gone.current) setState(s); },
-      onSaid: (t) => { if (!gone.current) setTurns((all) => [...all, t]); },
+      onSaid: (t) => { if (!gone.current) setTurns((all) => [...all, t]); if (t.role === "user" && !gone.current) void prepare(t.text); },
       onEnd: (p) => { if (gone.current) return; setState(null); if (p) setProblem(p); },
     });
     call.current = c;
@@ -93,7 +102,15 @@ export default function Voice({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} aria-label={tr("End")} className="grid h-12 w-12 place-items-center rounded-full border border-line bg-surface"><X size={19} aria-hidden /></button>
         </div>
         <p role="status" className="mt-2 text-[15px] font-medium">{tr(doing)}</p>
-        {shop.waiting.length > 0 && (
+        {ready && (
+          <section aria-label={tr("Ready for your tap")} aria-live="polite" className="mx-auto mt-4 max-w-md rounded-2xl border border-accent bg-surface p-3 text-left">
+            {ready.none ? <p className="text-center text-[14.5px] text-ink-2">{tr("No order is waiting for that.")}</p> : <>
+              <p className="px-1 text-[13px] text-ink-3">{tr("Ready for your tap")}</p>
+              <ul className="divide-y divide-line-2">{ready.orders.map((o) => <Tap key={`${o.id}${o.to}`} order={o} />)}</ul>
+            </>}
+          </section>
+        )}
+        {!ready && shop.waiting.length > 0 && (
           <div className="mx-auto mt-4 max-w-2xl">
             <p className="mb-2 text-[13px] text-ink-3">{tr("Waiting for you")}</p>
             <ul className="flex justify-center gap-2 max-sm:flex-col">{shop.waiting.slice(0, 3).map((w, i) => <li key={w.chat} className={cx("min-w-0 sm:flex-1", i > 1 && "max-sm:hidden")}><Link href={`/inbox?c=${w.chat}`} className={cx(act.line, "block rounded-xl px-3 py-2 text-left")}><b className="block truncate text-[14px] font-semibold">{w.who}</b><span className="block truncate text-[13px] text-ink-3">{tr(w.what)}</span></Link></li>)}</ul>
@@ -102,5 +119,26 @@ export default function Voice({ onClose }: { onClose: () => void }) {
         <p className="mt-4 text-[13px] text-ink-3">{tr("Your voice goes to Sarvam AI.")}{" "}<Link href="/ask" className="underline underline-offset-4">{tr("Type instead")}</Link></p>
       </div>
     </div>
+  );
+}
+
+/** One order the owner asked about, with the button that does it. */
+function Tap({ order: o }: { order: Ready }) {
+  const tr = useTr();
+  const [state, setState] = useState<"" | "saving" | "done">(""), [error, setError] = useState("");
+  async function move() {
+    setState("saving"); setError("");
+    try { await api(`/api/orders/${o.id}`, "PATCH", { status: o.to }); setState("done"); } catch (e) { setState(""); setError((e as Error).message); }
+  }
+  return (
+    <li className="px-1 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0"><b className="block truncate text-[15px] font-semibold">{tr(`Order #${o.number}`)}, {o.customer}</b><span className="block truncate text-[13.5px] text-ink-3">{o.what}</span></span>
+        {state === "done" ? <Tag tone="ok">{tr(STAGE_LABEL[o.to!])}</Tag>
+          : o.to ? <button type="button" onClick={move} disabled={!!state} className={cx(act.base, act.accent, "shrink-0")}>{state ? <Working>{tr("Saving…")}</Working> : tr(NEXT[o.to]!)}</button>
+          : <Link href={`/inbox?c=${o.chat}`} className={cx(act.base, act.dark, "shrink-0")}>{tr("Open chat")}</Link>}
+      </div>
+      {error && <p role="alert" className="mt-1 text-[13.5px] text-bad">{tr(error)}</p>}
+    </li>
   );
 }

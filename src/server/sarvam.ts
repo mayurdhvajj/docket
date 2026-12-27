@@ -112,6 +112,9 @@ const twice = async (body: (quick: boolean) => object) => {
   return read(body(true)).catch((e) => { throw failed ?? e; });
 };
 
+/** Prism's answers to a few set questions. */
+export const decisions = async (body: object) => (await call<{ answers?: Record<string, { choice?: string; confidence?: number; noul?: number }> }>("/v2/systemone", body, 8_000)).answers ?? {};
+
 /** Which catalogue items the chat asks for. */
 export async function matchItems(chat: string, items: Sellable[]) {
   const o = await twice((quick) => matchRequest(chat, items, quick));

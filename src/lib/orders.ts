@@ -6,6 +6,8 @@ import type { Lang } from "./tr";
 export const STAGES = ["new", "quoted", "confirmed", "making", "ready", "shipped", "out_for_delivery", "delivered", "cancelled", "returned"] as const;
 export type Stage = (typeof STAGES)[number];
 export const STAGE_LABEL: Record<Stage, string> = { new: "New enquiry", quoted: "Quote sent", confirmed: "Confirmed", making: "Making", ready: "Ready", shipped: "Shipped", out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
+/** What the button says that moves an order to this stage. */
+export const NEXT: Partial<Record<Stage, string>> = { quoted: "Mark quote sent", confirmed: "Mark confirmed", making: "Start making", ready: "Mark ready", shipped: "Mark shipped", out_for_delivery: "Send for delivery", delivered: "Mark delivered" };
 /** Stages that only orders from a website have. A chat order goes from ready to delivered. */
 export const SITE_ONLY: Stage[] = ["shipped", "out_for_delivery", "returned"];
 export const isClosed = (s: Stage) => s === "delivered" || s === "cancelled" || s === "returned";
@@ -27,6 +29,9 @@ export type OrderFields = {
 };
 export type Order = OrderFields & { id: string; conversation_id: string; number: number; status: Stage; total: number | null; /** Money the owner has seen arrive. */ paid: number; edited: number; updated_at: string; /** The website's own order number, or null if it came from a chat. */ external_id: string | null; /** What the customer filled in for a website order: who a gift is for, a message, a photo link. Told to nobody but the shop and that customer. */ personal: string | null };
 export type OrderCard = Order & { customer: string; /** Tasks planned for this order, and how many are done. */ tasks: number; tasks_done: number };
+
+/** An order the owner asked for on a call, with the stage a tap moves it to. Null means: open the chat instead. */
+export type Ready = { id: string; number: number; chat: string; customer: string; what: string; to: Stage | null };
 
 /** "28 × T-shirts". A single item needs no count. */
 export const summary = (o: OrderFields) => `${o.quantity && o.quantity > 1 ? `${o.quantity} × ` : ""}${o.product ?? "Not clear yet"}`;

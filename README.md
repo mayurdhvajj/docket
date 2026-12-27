@@ -99,7 +99,7 @@ Think of someone who sells printed T-shirts, cakes, gifts or decorations. They r
 - **The owner never answers the same question twice.** They answer once and press **Send and remember**. Docket uses that answer for the next customer, in their language.
 - **It knows when to stop.** For complaints, refunds, "payment done" and anything it isn't sure about, it asks the owner.
 - **It replies in the owner's own voice.** Record 15 seconds, and a customer who sends a voice note hears the shop owner answer, in their language.
-- **You can talk to it.** Ask "who should I reply to?" or "kitna paisa aana baaki hai?". It answers out loud from the shop's real orders, with links to the customers it means.
+- **You can talk to it.** Ask "who should I reply to?" or "kitna paisa aana baaki hai?". It answers out loud from the shop's real orders, with links to the customers it means. Say "confirm order 1005", and the button for it appears. Saying it changes nothing until the owner taps.
 - **It tells you where to start.** An agent goes through everything that is waiting, reads the chats it needs, and picks three things, with the message already written. Nothing is sent until the owner taps Send.
 - **The owner chooses how much it does**, from drafts only to handling whole orders.
 
@@ -134,6 +134,17 @@ We gave Docket and two chatbots the same 50 chats, in seven languages. Both chat
 Without rules, the chatbot invented a mug size, a GST policy and a returns policy. With clear rules, it was as safe as Docket. What Docket adds is everything around the reply: a saved order, limits checked in code, and an owner who really gets asked.
 
 Docket also did worse in one way. In 31 of the 50 chats it left the last message for the owner, so the customer waited. The chats are our own, run once and not marked independently. [Every reply, and how we tested](docs/comparison.md).
+
+## Tested by someone who didn't build it
+
+We asked someone at home to use Docket on our own shop, Tadaa, and recorded the screen and their reactions. They talked to it in Hindi, English and Gujarati.
+
+| What happened | What we did |
+| --- | --- |
+| They opened Talk and waited about 11 seconds on "Getting your shop ready…". The browser was waiting for permission to use the microphone, and Docket didn't say so | It now says **"Allow the microphone to start"** while the browser asks |
+| They said "Can you confirm my order?", and Docket could only look things up | Asking now puts a **Mark confirmed** button on the screen. Only a tap changes the order |
+
+One person isn't a study, but both problems were ones we had stopped noticing.
 
 ## What it does
 
@@ -267,7 +278,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 64 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 65 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

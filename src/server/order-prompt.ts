@@ -330,6 +330,25 @@ export function safeAnswer(v: unknown, facts: string): string | null {
   return (westernDigits(a).match(/\d+/g) ?? []).every((n) => known.has(n)) ? a : null;
 }
 
+/* ---------- what the owner asks for on a call ---------- */
+
+export type Wish = "confirm" | "start" | "ready" | "delivered" | "paid" | "question" | "none";
+const WISHES: Record<Wish, string> = {
+  question: "Asks for information: which, who, how many, how much, when, or whether something is so, such as 'which orders are confirmed?', 'kaun se order taiyaar hain?', 'who has paid?', 'what should I start today?' or 'is 1005 ready?'",
+  confirm: "Tells the assistant to confirm or accept an order, also politely, such as 'can you confirm my order?', 'order 1005 pakka kar do' or 'accept it'",
+  start: "Tells the assistant to move an order to being made, such as 'start making order 1005' or 'kaam shuru kar do'",
+  ready: "States that an order is finished or packed, or tells the assistant to mark it ready",
+  delivered: "States that an order has reached the customer, or tells the assistant to mark it delivered",
+  paid: "States that a customer has paid, or tells the assistant to write a payment down",
+  none: "Anything else, such as hello, yes, okay, thank you, or wanting something not listed here",
+};
+/** Asks what the owner wants done. A question about orders isn't a request to change one. */
+export const readyRequest = (said: string) => ({
+  model: "sarvam-prism",
+  state: `A shop owner says to their assistant: ${said.slice(0, 500)}`,
+  questions: { wish: { type: "choice", instructions: "Does the shop owner ask for information, or want something done to an order?", criteria: WISHES } },
+});
+
 /* ---------- what kind of message is it ---------- */
 
 /** What the customer has already agreed to, and what they're asking for now, if anything. */

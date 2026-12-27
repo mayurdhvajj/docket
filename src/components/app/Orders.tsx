@@ -11,7 +11,7 @@ import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, dueDay, usePoll } from "@/lib/client";
 import { inr } from "@/lib/format";
-import { isClosed, isSold, missing, SITE_ONLY, STAGE_LABEL, STAGES, summary, type OrderCard, type Stage } from "@/lib/orders";
+import { NEXT, isClosed, isSold, missing, SITE_ONLY, STAGE_LABEL, STAGES, summary, type OrderCard, type Stage } from "@/lib/orders";
 import { act, Bar, Tag, type Tone } from "./bits";
 import { Shell } from "./Shell";
 import { useTr } from "./Frame";
@@ -19,7 +19,6 @@ import { useTr } from "./Frame";
 const COLUMNS = STAGES.filter((s) => s !== "cancelled" && s !== "returned");
 const sold = (o: OrderCard) => isSold(o.status);
 const allowed = (o: OrderCard) => STAGES.filter((s) => o.external_id || !SITE_ONLY.includes(s));
-const NEXT: Partial<Record<Stage, string>> = { quoted: "Mark quote sent", confirmed: "Mark confirmed", making: "Start making", ready: "Mark ready", shipped: "Mark shipped", out_for_delivery: "Send for delivery", delivered: "Mark delivered" };
 /** The stage after this one, or none if the order is finished. */
 const nextOf = (o: OrderCard) => (isClosed(o.status) ? undefined : allowed(o)[allowed(o).indexOf(o.status) + 1]);
 /** How long the Undo button shows. A little less than UNDO_MS on the server. */

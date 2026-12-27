@@ -69,7 +69,7 @@ const files = {
 /* ---------- fake Sarvam ---------- */
 const heard = [];
 let order = {}, aiWorks = true, stuck = false, slow = 0;
-let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [], agentGone = false, coworkSays = () => [], coworkDown = false, coworkStep = 0;
+let kind = { intent: "details", sure: 0.95, care: 0.1 }, match = { items: [], other: [], still_needed: [] }, answer = null, unanswered = [], toolCall = null, pieces = [], listed = null, lacks = [], opinion = null, busy = 0, muffled = false, mute = false, told = [], wish = null, agentGone = false, coworkSays = () => [], coworkDown = false, coworkStep = 0;
 const sarvam = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -104,6 +104,7 @@ const sarvam = createServer(async (req, res) => {
   if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"need_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, { noul: k === "any" || lacks.some((n) => q.instructions.includes(n)) ? 0.03 : 0.97 }])) });
   if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"true_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, { noul: q.instructions.includes("COD") ? 0.12 : 0.97 }])) });
   if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"ask_0"')) return out(200, { answers: Object.fromEntries(Object.entries(JSON.parse(Buffer.concat(chunks).toString("utf8")).questions).map(([k, q]) => [k, k.startsWith("about") ? { probabilities: { goods: q.instructions.includes("How much will it cost") ? 0.96 : 0.02 } } : { noul: told.some((n) => q.instructions.includes(n)) ? 0.04 : 0.96 }])) });
+  if (req.url === "/v2/systemone" && heard.at(-1).raw.includes('"wish"')) return wish ? out(200, { answers: { wish } }) : out(500, { error: { message: "secret detail" } });
   if (req.url === "/v2/systemone") return out(200, { answers: { intent: { choice: kind.intent, confidence: kind.sure, probabilities: kind.p }, care: { noul: kind.care }, asks: { noul: kind.asks ?? 0.1 }, price: { noul: kind.price ?? 0.05 }, adds: { noul: kind.adds ?? 0.9 }, separate: { noul: kind.separate ?? 0 }, apart: { noul: kind.apart ?? 0 }, which: { choice: kind.which ?? "unclear", confidence: 0.9 }, language: { choice: "en-IN" } } });
   const asked = heard.at(-1) && Buffer.concat(chunks).toString("utf8"), say = (content, more) => out(200, { choices: [{ message: { role: "assistant", content, ...more } }] });
   if (busy && asked.includes('"sarvam-105b"')) { busy--; return out(429, { error: { code: "rate_limit_exceeded_error" } }); }
@@ -586,6 +587,25 @@ const checks = {
     cookie = demo; for (let i = 0; i < 3; i++) got.push(await call("/api/voice/start", "POST")); cookie = mine;
     assert.deepEqual(got.map((x) => x.status), [200, 200, 429]); assert.equal(got[0].data.seconds, 120);
     await sql("DELETE FROM voice_calls WHERE business_id = 'b9'", []); await sql("DELETE FROM businesses WHERE id = 'b9'", []);
+  },
+  async "asking for something on a call only shows a button, for this shop's orders that fit"() {
+    const [own] = await sql("SELECT business_id AS id FROM users WHERE email = 'owner@example.com'", []), [{ id: ch }] = await sql("SELECT id FROM channels WHERE business_id = ?", [own.id]), at = new Date().toISOString();
+    await change("INSERT INTO conversations (id, business_id, channel_id, wa_user_id, name, created_at) VALUES ('tapchat', ?, ?, 'IN.tap', 'Tapper', ?)", [own.id, ch, at]);
+    const add = (n, status, total, paid = 0) => change("INSERT INTO orders (id, business_id, conversation_id, number, status, product, total, paid, part, edited, created_at, updated_at) VALUES (?, ?, 'tapchat', ?, ?, 'mugs', ?, ?, ?, 0, ?, ?)", ["tap" + n, own.id, n, status, total, paid, n, at, at]);
+    await add(8001, "quoted", 500); await add(8002, "new", null); await add(8003, "confirmed", 900, 100); await add(8004, "delivered", 700, 700);
+    const say = async (choice, said, confidence = 0.95) => { wish = { choice, confidence }; return (await call("/api/voice/ready", "POST", { said })).data; };
+    const stages = async () => (await sql("SELECT number, status FROM orders WHERE conversation_id = 'tapchat' ORDER BY number", [])).map((o) => o.status).join(), before = await stages();
+    const one = await say("confirm", "confirm order 8001"); assert.deepEqual(one, { none: false, orders: [{ id: "tap8001", number: 8001, chat: "tapchat", customer: "Tapper", what: "mugs", to: "confirmed" }] });
+    assert(!heard.at(-1).raw.includes("Tapper")); assert.equal((await say("confirm", "ઓર્ડર ૮૦૦૧ પાકો કરો")).orders[0].number, 8001);
+    assert.equal((await say("confirm", "confirm 8002")).orders[0].to, null, "an order without a price can't be confirmed with a tap");
+    assert.deepEqual(await say("confirm", "confirm order 8003"), { orders: [], none: true }); assert.deepEqual(await say("confirm", "confirm order 9999"), { orders: [], none: true });
+    assert.equal((await say("paid", "8003 has paid")).orders[0].to, null, "money is never entered from a call"); assert.equal((await say("paid", "8004 has paid")).none, true);
+    { const all = (await say("confirm", "confirm my order")).orders; assert(all.length && all.length <= 3); assert.equal(all[0].to, "confirmed", "the ones a tap can finish come first"); } assert.deepEqual(await say("none", "who paid 8003?"), { orders: [], none: false }); assert.deepEqual(await say("confirm", "confirm 8001", 0.4), { orders: [], none: false }); assert.deepEqual(await say("question", "which orders are confirmed?"), { orders: [], none: false }); assert.deepEqual(await say("cancel", "cancel 8001"), { orders: [], none: false });
+    assert.equal(await stages(), before, "asking changed an order");
+    wish = null; const bad = await call("/api/voice/ready", "POST", { said: "confirm 8001" }); assert.equal(bad.status, 502); assert(!JSON.stringify(bad.data).includes("secret detail"));
+    assert.equal((await call("/api/voice/ready", "POST", {})).status, 400); assert.equal((await call("/api/voice/ready", "POST", { said: "x" }, { origin: "https://evil.example" })).status, 403);
+    { const mine = cookie; cookie = ""; assert.equal((await call("/api/voice/ready", "POST", { said: "confirm 8001" })).status, 401); cookie = mine; }
+    await change("DELETE FROM orders WHERE conversation_id = 'tapchat'", []); await change("DELETE FROM conversations WHERE id = 'tapchat'", []);
   },
   async "Catch up picks from this shop only, and never sends or invents anything"() {
     const now = Date.now(), at = (h) => new Date(now - h * 3_600_000).toISOString(), [own] = await sql("SELECT business_id AS id, password_hash FROM users WHERE email = 'owner@example.com'", []), [{ id: ch }] = await sql("SELECT id FROM channels WHERE business_id = ?", [own.id]), owner = cookie;
