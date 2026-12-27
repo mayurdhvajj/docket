@@ -11,7 +11,7 @@ import type { Language } from "@/lib/orders";
 import { allowAttempt } from "./auth";
 import { indiaDay } from "./day";
 import { addAbout, getSettings, listItems } from "./desk";
-import { findFile, openFile } from "./files";
+import { findFile, keepShared, openFile } from "./files";
 import { find, reply } from "./inbox";
 import type { Arrived } from "./incoming";
 import { isInstagram } from "./instagram";
@@ -144,6 +144,7 @@ export async function handleNewMessages(arrived: Arrived[]) {
   await Promise.all(arrived.map(async (a) => {
     const m = await findFile(a.business, a.conversation, a.message);
     if (m && ["image", "audio", "sticker", "document"].includes(m.type)) await openFile(m);
+    else if (m && ["share", "reel"].includes(m.type)) await keepShared(m);
   }).map((p) => p.catch((e) => console.error("[docket] couldn't keep a customer's file", e instanceof Error ? e.message : e))));
   await Promise.all([...latest.values()].map((a) => handle(a).catch(async (e) => {
     console.error("[docket] couldn't handle a chat", e instanceof Error ? e.message : e);

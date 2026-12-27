@@ -59,7 +59,7 @@ export async function getThread(business: string, id: string): Promise<Thread | 
   );
   const messages = rows.reverse().map(({ wamid, status, status_error, media_id, ...m }): MessageItem => ({
     ...m,
-    media: m.direction === "in" && !!media_id,
+    media: !!media_id && !["voice", "making-voice"].includes(media_id),
     voice: m.direction === "out" && media_id === "voice",
     error: m.error ?? status_error,
     status: m.direction === "in" ? "" : (status ?? (wamid ? "accepted" : m.error ? "failed" : Date.now() - Date.parse(m.at) > 60_000 ? "unknown" : "sending")),
@@ -108,6 +108,8 @@ async function deliver(c: Conv, business: string, messageId: string, type: strin
     await db.query("UPDATE messages SET error = ? WHERE id = ?", [error, messageId]);
     return fail(502, error);
   }
+  // Meta can tell us about our own message before this line runs. Ours is the one to keep.
+  await db.query("DELETE FROM messages WHERE channel_id = ? AND wamid = ? AND id <> ? AND by_ai IS NULL", [c.channel_id, wamid, messageId]);
   await db.query("UPDATE messages SET wamid = ? WHERE id = ?", [wamid, messageId]);
   // The owner has answered, so nothing is waiting for them here any more.
   if (!byAi) await db.query("UPDATE conversations SET draft = NULL WHERE id = ?", [c.id]);

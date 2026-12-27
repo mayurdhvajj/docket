@@ -13,7 +13,7 @@
  "WhatsApp Business": "WhatsApp Business",
  "Works": "പ്രവർത്തിക്കുന്നു",
  "Instagram DMs": "Instagram മെസേജ്",
- "Photos and reels on Instagram": "Instagram-ലെ ഫോട്ടോയും റീലും",
+ "Understanding what's in a reel": "റീലിൽ എന്താണെന്ന് മനസ്സിലാക്കുന്നത്",
  "Your website": "നിങ്ങളുടെ വെബ്സൈറ്റ്",
  "Scrolling through 200 messages to find the budget": "ബജറ്റ് കണ്ടെത്താൻ 200 മെസേജ് തിരയുന്നത്",
  "Adding up 28 items in your head and hoping you still make a profit": "28 സാധനങ്ങൾ മനസ്സിൽ കൂട്ടി, ലാഭം ബാക്കിയുണ്ടാകുമെന്ന് ആശിക്കുന്നത്",
@@ -49,7 +49,7 @@
  "Reading the chat": "ചാറ്റ് വായിക്കൽ",
  "One inbox": "ഒരൊറ്റ ഇൻബോക്സ്",
  "All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.": "നിങ്ങളുടെ എല്ലാ WhatsApp, Instagram ചാറ്റുകളും ഒരിടത്ത്. മെസേജ് പുതിയ ഓർഡറാണോ, ചോദ്യമാണോ, സമ്മതമാണോ, പേയ്‌മെന്റിനെക്കുറിച്ചാണോ, പരാതിയാണോ എന്ന് Docket തിരിച്ചറിയും. വോയ്‌സ് നോട്ടിന് വോയ്‌സ് നോട്ടിൽ തന്നെ, നിങ്ങളുടെ ശബ്ദത്തിൽ പോലും മറുപടി നൽകും.",
- "Email, PDFs, and photos and voice notes from Instagram.": "ഇമെയിൽ, PDF, Instagram-ലെ ഫോട്ടോയും വോയ്സ് നോട്ടും.",
+ "Email and PDFs.": "ഇമെയിൽ, PDF.",
  "Orders filled in for you": "ഓർഡർ തനിയെ പൂരിപ്പിക്കും",
  "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.": "ഓർഡർ ചാറ്റിൽ നിന്ന് പൂരിപ്പിക്കും, കസ്റ്റമർ മാറ്റിയാൽ അതും മാറും. എന്തു മാറിയെന്ന് നിങ്ങൾക്ക് കാണാം. ഒരു ചാറ്റിൽ പല ഓർഡർ ഉണ്ടാകാം, ഓരോന്നിനും സ്വന്തം തീയതിയും വിലാസവും വിലയും.",
  "A warning when a new message doesn't match an old one.": "പുതിയ മെസേജ് പഴയതുമായി ചേരുന്നില്ലെങ്കിൽ മുന്നറിയിപ്പ്.",
@@ -236,6 +236,5 @@
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "നിങ്ങളുടെ വെബ്സൈറ്റിലെ ഓർഡറുകൾ Docket-ൽ എത്തും. Docket-ൽ നില മാറ്റിയാൽ വെബ്സൈറ്റിലും അത് കാണാം.",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ചാറ്റും ഫോട്ടോയും വോയ്സ് നോട്ടും വായിച്ച്, ഓർഡർ പൂരിപ്പിച്ച്, മറുപടി നൽകും.",
  "Once Meta approves us, we can connect any business.": "Meta അംഗീകാരം നൽകിയാൽ ഏത് ബിസിനസ്സിനെയും ഞങ്ങൾക്ക് ബന്ധിപ്പിക്കാനാകും.",
- "Docket reads text messages, fills in the order and replies. It can't open photos or voice notes there yet.": "Docket ടെക്സ്റ്റ് മെസേജ് വായിച്ച്, ഓർഡർ പൂരിപ്പിച്ച്, മറുപടി നൽകും. അവിടത്തെ ഫോട്ടോയും വോയ്സ് നോട്ടും ഇതുവരെ തുറക്കാനാവില്ല.",
  "Docket can't read orders sent by email yet.": "Docket-ന് ഇപ്പോൾ ഇമെയിലിൽ വരുന്ന ഓർഡറുകൾ വായിക്കാൻ കഴിയില്ല."
 }

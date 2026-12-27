@@ -11,7 +11,7 @@ type Ctx = RouteContext<"/api/inbox/[id]/files/[message]">;
 const missing = () => json({ error: "That file wasn't found." }, 404);
 
 // Customers can send any file, so only plain photos, recordings and videos open in the page. Everything else downloads.
-const SHOWN = /^(image\/(jpeg|png|webp)|audio\/(ogg|mpeg|mp4|aac|amr|opus)|video\/(mp4|3gpp))$/;
+const SHOWN = /^(image\/(jpeg|png|webp)|audio\/(ogg|mpeg|mp4|x-m4a|aac|amr|opus|wav)|video\/(mp4|3gpp))$/;
 
 export async function GET(req: NextRequest, ctx: Ctx) {
   return asUser(req, async (u) => {

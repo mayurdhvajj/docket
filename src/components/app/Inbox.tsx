@@ -8,7 +8,7 @@ import { Select } from "@/components/Pick";
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
 import { api, usePoll } from "@/lib/client";
-import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, type Thread } from "@/lib/inbox";
+import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, type Thread, type Via } from "@/lib/inbox";
 import { canRemember, MODES, type Draft } from "@/lib/desk";
 import { LANGUAGES, missing, type Language } from "@/lib/orders";
 import { when, type Lang } from "@/lib/tr";
@@ -150,7 +150,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
     <div className={cx("h-full min-w-0 flex-1 flex-col", showOrder ? "hidden xl:flex" : "flex")}>
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-4">
         <button onClick={onBack} aria-label={tr("Back to conversations")} className="grid h-11 w-11 place-items-center lg:hidden"><ArrowLeft size={20} /></button>
-        <span className="max-sm:hidden"><ChannelBadge ch={thread?.via ?? "whatsapp"} size={22} /></span>
+        {thread && <span className="relative shrink-0"><Avatar name={who(thread)} size={36} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-surface"><ChannelBadge ch={thread.via} size={14} /></span></span>}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15.5px] font-semibold leading-tight">{thread ? who(thread) : tr("Loading…")}</h2>
           {thread && <p className="truncate text-[13.5px] text-ink-3">{thread.name && thread.phone && <span className="max-sm:hidden">+{thread.phone}, </span>}{thread.site ? tr("From your website") : thread.mode === "off" ? tr("AI is off") : thread.paused ? tr("AI is paused here") : tr(MODES[thread.mode].name)}</p>}
@@ -164,7 +164,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
           {thread?.messages.map((m, i, all) => (
             <li key={m.id} className="flex flex-col">
               {(!i || day(all[i - 1].at) !== day(m.at)) && <p className="my-3 text-center text-[13px] text-ink-3">{tr(day(m.at, tr.lang))}</p>}
-              <Bubble m={m} chat={id} ai={thread.ai} onChange={load} />
+              <Bubble m={m} chat={id} via={thread.via} ai={thread.ai} onChange={load} />
             </li>
           ))}
           {thread?.draft && <li className="mt-2 w-full self-end sm:w-[85%]"><Waiting key={thread.draft.at} id={id} draft={thread.draft} free={free} margin={marginOf(thread)} onDone={sent} /></li>}
@@ -273,12 +273,13 @@ const STATUS: Record<string, [label: string, icon: typeof Check, tone?: string]>
 };
 
 /** A photo, recording, video or file, opened through our own server. */
-function Media({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: boolean; onChange: () => Promise<void> }) {
+function Media({ m, chat, via, ai, onChange }: { m: MessageItem; chat: string; via: Via; ai: boolean; onChange: () => Promise<void> }) {
   const tr = useTr();
   const [state, setState] = useState<"" | "busy" | "broken">("");
+  const [other, setOther] = useState(false); // a shared post can be a photo or a video, and only opening it tells
   const [error, setError] = useState("");
   const src = `/api/inbox/${chat}/files/${m.id}`;
-  const lost = <p className="mb-1 text-[14px] text-ink-3">{tr("This file couldn't be opened. WhatsApp only keeps files for 7 days.")}</p>;
+  const lost = <p className="mb-1 text-[14px] text-ink-3">{via === "instagram" ? tr("This couldn't be opened here. Look for it in Instagram.") : tr("This file couldn't be opened. WhatsApp only keeps files for 7 days.")}</p>;
 
   async function write() {
     setState("busy");
@@ -309,20 +310,32 @@ function Media({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: bo
     );
   }
   if (m.type === "video") return state === "broken" ? lost : <video controls preload="metadata" src={src} onError={() => setState("broken")} className="mb-1.5 max-h-72 w-full rounded-xl bg-ink" />;
+  if (["share", "reel", "story"].includes(m.type)) {
+    const next = () => (other ? setState("broken") : setOther(true));
+    if (state === "broken") return lost;
+    if ((m.type === "reel") !== other) return <video key="video" controls playsInline preload="metadata" src={src} onError={next} className="mb-1.5 max-h-80 w-full rounded-xl bg-ink" />;
+    // eslint-disable-next-line @next/next/no-img-element
+    return <a href={src} target="_blank" rel="noreferrer" className="mb-1.5 block"><img key="image" src={src} alt={m.body} loading="lazy" onError={next} className="max-h-80 w-full min-w-48 rounded-xl bg-bg-2 object-cover" /></a>;
+  }
   return <a href={src} download className="mb-1 inline-flex min-h-9 items-center text-[14.5px] underline underline-offset-4">{tr("Download file")}</a>;
 }
 
-function Bubble({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: boolean; onChange: () => Promise<void> }) {
+/** Links open in a new tab: shared posts, reels and maps often arrive as one. */
+function withLinks(text: string) {
+  return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]])/g).map((part, i) => (i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{part}</a> : part));
+}
+
+function Bubble({ m, chat, via, ai, onChange }: { m: MessageItem; chat: string; via: Via; ai: boolean; onChange: () => Promise<void> }) {
   const tr = useTr();
   // The label is only useful where the photo or recording itself isn't shown.
   const caption = m.media && ["image", "sticker", "audio", "video"].includes(m.type) ? m.body.replace(/^(Photo|Sticker|Voice note|Audio|Video)(: |$)/, "") : m.body;
   const out = m.direction === "out";
   const [label, Icon, tone] = STATUS[m.status] ?? STATUS.accepted;
   return (
-    <div className={cx("max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:max-w-[70%]", out ? "self-end rounded-br-md bg-wa" : "self-start rounded-bl-md bg-surface")}>
-      {out && !!m.by_ai && <p className="mb-0.5 text-[12.5px] font-medium text-ok">{tr("Sent by Docket")}</p>}
-      {m.media && <Media m={m} chat={chat} ai={ai} onChange={onChange} />}
-      {caption && <p className="whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]">{caption}</p>}
+    <div className={cx("max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:max-w-[70%]", out ? "self-end rounded-br-md bg-accent-soft" : "self-start rounded-bl-md border border-line bg-surface")}>
+      {out && !!m.by_ai && <p className="mb-0.5 text-[12.5px] font-medium text-accent-ink">{tr("Sent by Docket")}</p>}
+      {m.media && <Media m={m} chat={chat} via={via} ai={ai} onChange={onChange} />}
+      {caption && <p className="whitespace-pre-wrap text-[15.5px] leading-snug [overflow-wrap:anywhere]">{m.type === "location" && !out ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(caption.replace(/^Location: /, ""))}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{caption}</a> : withLinks(caption)}</p>}
       {m.voice && <div className="mt-2 border-t border-ink/10 pt-2"><p className="mb-1 text-[12.5px] text-ink-3">{tr("Also sent as a voice note")}</p><audio controls preload="none" src={`/api/inbox/${chat}/files/${m.id}`} className="h-10 w-64 max-w-full" /></div>}
       <p className="mt-1 flex items-center justify-end gap-1 text-[12.5px] text-ink-3">
         <time dateTime={m.at}>{time(m.at, tr.lang)}</time>
@@ -442,7 +455,7 @@ function TemplateReply({ id, onSent }: { id: string; onSent: () => Promise<void>
         <>
           <label className="block text-[14px] font-medium">{tr("Template")}<Select label={tr("Template")} value={String(pick)} onChange={(v) => { setPick(Number(v)); setValues({}); }} options={templates.map((x, i) => ({ value: String(i), label: `${x.name} (${x.language})` }))} className="mt-1 h-11 w-full rounded-xl border border-line bg-bg px-3 text-[16px] font-normal hover:border-ink/30" />
           </label>
-          <p className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl bg-wa px-4 py-3 text-[15px] leading-snug">{t.body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, f: string) => values[f] || `[${f}]`)}</p>
+          <p className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl bg-accent-soft px-4 py-3 text-[15px] leading-snug">{t.body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, f: string) => values[f] || `[${f}]`)}</p>
           {t.fields.map((f) => (
             <label key={f} className="block text-[14px] font-medium">
               {/^\d+$/.test(f) ? tr(`Blank ${f}`) : f.replaceAll("_", " ")}

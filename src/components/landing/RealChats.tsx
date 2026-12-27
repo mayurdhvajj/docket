@@ -214,7 +214,7 @@ export function RealChats() {
             <Callout className="-right-52 top-40">{rich(tr("Docket saw the <b>pink tote</b> in the reel and gave a price for 25"), bold)}</Callout>
             <Callout className="-right-52 top-[340px]">{rich(tr("Docket offered ₹320 because ₹300 is <b>below your minimum profit</b>"), bold)}</Callout>
             <InstagramChat />
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> {tr("Photos and reels on Instagram")}<Soon /></p>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-3"><BadgeCheck size={14} className="text-[#d62976]" /> {tr("Understanding what's in a reel")}<Soon /></p>
           </div>
         </div>
         <p className="mt-10 text-center text-[12.5px] text-ink-3">{tr("Example chats based on real enquiries. Names and details are changed.")}</p>

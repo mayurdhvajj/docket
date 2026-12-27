@@ -1,6 +1,6 @@
 # Trying Instagram with your own account
 
-Docket can read and answer **text messages** on one Instagram account that you own or manage, through Meta's official Instagram API with Unified Login. No Facebook Page is needed. Connecting other shops' accounts needs Meta's App Review and business verification first.
+Docket can read and answer **messages** on one Instagram account that you own or manage, through Meta's official Instagram API with Unified Login. No Facebook Page is needed. Connecting other shops' accounts needs Meta's App Review and business verification first.
 
 You can't use Meta's test users for this. Use real accounts of your own.
 
@@ -40,4 +40,6 @@ Meta has no page on sending messages or reading a customer's name with Unified L
 
 - **24 hours.** Instagram allows replies for 24 hours after the customer's last message. It has no templates, so after that the customer has to write first.
 - **Long replies are split.** Instagram allows 1,000 bytes in a message, about 330 letters in Indian scripts.
-- **Not yet:** opening photos or voice notes in Docket, comments, story replies, and replies you type in the Instagram app. Docket can't see those, so **pause AI in a chat before you answer it in Instagram**.
+- **Replies from your phone** show in Docket too, from the moment this is connected. Docket then leaves that message to you.
+- **View-once photos and videos** can't be shown. Instagram doesn't send them to any app.
+- **Not yet:** comments, sending photos or voice notes, and understanding what a reel shows.

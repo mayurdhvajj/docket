@@ -21,6 +21,9 @@ function when(v: unknown) {
   return new Date(ms > 0 && ms < Date.now() - 2000 ? ms : Date.now()).toISOString();
 }
 
+/** Kinds WhatsApp tells us about without sending what's in them. */
+const LEFT_OUT: Record<string, string> = { poll_creation: "Sent a poll. Open WhatsApp to see it", poll_update: "Voted in a poll", gif: "Sent a GIF. Open WhatsApp to see it", group_invite: "Sent a group invite. Open WhatsApp to see it" };
+
 /** What the inbox shows for each kind of message. Null means there is nothing to show. */
 function describe(m: Obj): { body: string; media: string | null } | null {
   const type = str(m.type) ?? "";
@@ -36,9 +39,14 @@ function describe(m: Obj): { body: string; media: string | null } | null {
     case "audio": return label(part.voice ? "Voice note" : "Audio");
     case "document": return label("Document", [str(part.filename, 200), caption].filter(Boolean).join(", ") || null);
     case "location": return label("Location", [str(part.name, 200), str(part.address, 500)].filter(Boolean).join(", ") || `${part.latitude}, ${part.longitude}`);
-    case "contacts": return { body: "Shared a contact", media: null };
+    case "contacts": {
+      const c = list(m.contacts)[0], phone = list(c?.phones)[0];
+      return label("Shared a contact", [str(obj(c?.name).formatted_name, 200), str(phone?.phone, 40)].filter(Boolean).join(", ") || null);
+    }
+    case "order": return label("Order from your WhatsApp catalogue", [...list(part.product_items).slice(0, 30).map((i) => `${i.quantity} × ${str(i.product_retailer_id, 100)}${i.item_price ? ` at ${str(i.currency, 5) ?? ""} ${i.item_price}` : ""}`), str(part.text)].filter(Boolean).join(", ") || null);
+    case "unsupported": return { body: LEFT_OUT[str(part.type, 40) ?? ""] ?? "Sent something only WhatsApp can show, such as a view-once photo. Open WhatsApp to see it", media: null };
     case "button": return { body: str(part.text) ?? "Tapped a button", media: null };
-    case "interactive": return { body: str(obj(part.button_reply).title) ?? str(obj(part.list_reply).title) ?? "Replied to a menu", media: null };
+    case "interactive": return { body: str(obj(part.button_reply).title) ?? str(obj(part.list_reply).title) ?? (str(obj(part.product).title, 200) ? `Asked about ${str(obj(part.product).title, 200)}` : "Replied to a menu"), media: null };
     case "reaction": return part.emoji ? { body: `Reacted ${str(part.emoji, 20)}`, media: null } : null;
     case "system": return null;
     default: return { body: "Sent something Docket can't show yet", media: null };
@@ -70,14 +78,21 @@ export async function conversationFor(ch: Channel, phone: string | null, userId:
   return c.id;
 }
 
-/** Saves one message from a customer. Returns its id, or null if we already had it. */
-export async function saveMessage(ch: Channel, conversation: string, m: { mid: string; type: string; body: string; media: string | null; seconds: unknown }): Promise<string | null> {
+/** Saves one message from a customer, or one the shop sent outside Docket. Returns its id, or null if we already had it. */
+export async function saveMessage(ch: Channel, conversation: string, m: { mid: string; type: string; body: string; media: string | null; seconds: unknown; out?: boolean }): Promise<string | null> {
   const [added] = await (await getDb()).query<{ id: string }>(
     `INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, media_id, sent_at, received_at)
-     VALUES (?, ?, ?, ?, ?, 'in', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
-    [randomUUID(), ch.business_id, ch.id, conversation, m.mid, m.type, m.body, m.media, when(m.seconds), new Date().toISOString()],
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+    [randomUUID(), ch.business_id, ch.id, conversation, m.mid, m.out ? "out" : "in", m.type, m.body, m.media, when(m.seconds), new Date().toISOString()],
   );
   return added?.id ?? null;
+}
+
+/** The sender took these messages back, so their words and our copies of the files go too. */
+export async function forget(channel: string, mids: string[]) {
+  const db = await getDb(), marks = mids.map(() => "?").join();
+  await db.query(`DELETE FROM files WHERE message_id IN (SELECT id FROM messages WHERE channel_id = ? AND wamid IN (${marks}))`, [channel, ...mids]);
+  await db.query(`UPDATE messages SET type = 'other', body = 'Deleted this message', transcript = NULL, media_id = NULL WHERE channel_id = ? AND wamid IN (${marks})`, [channel, ...mids]);
 }
 
 const STEPS: Record<string, number> = { sent: 1, delivered: 2, read: 3, played: 4, failed: 9 };
@@ -101,6 +116,13 @@ export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
 
       const people = list(v.contacts);
       for (const m of list(v.messages)) {
+        const older = str(obj(m.revoke).original_message_id ?? obj(m.edit).original_message_id, 300);
+        if (m.type === "revoke" || m.type === "edit") {
+          const edited = obj(obj(m.edit).message), now = m.type === "edit" ? describe(edited) : null;
+          if (older && m.type === "revoke") await forget(ch.id, [older]);
+          else if (older && now) await db.query("UPDATE messages SET body = ? WHERE channel_id = ? AND wamid = ? AND direction = 'in'", [now.body, ch.id, older]);
+          continue;
+        }
         const wamid = str(m.id, 300);
         const phone = digits(m.from);
         const userId = str(m.from_user_id, 200);

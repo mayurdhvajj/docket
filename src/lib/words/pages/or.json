@@ -13,7 +13,7 @@
  "WhatsApp Business": "WhatsApp Business",
  "Works": "ଚାଲୁ ଅଛି",
  "Instagram DMs": "Instagram ମେସେଜ",
- "Photos and reels on Instagram": "Instagram ର ଫଟୋ ଓ ରିଲ୍",
+ "Understanding what's in a reel": "ରିଲରେ କ'ଣ ଅଛି ତାହା ବୁଝିବା",
  "Your website": "ଆପଣଙ୍କ ୱେବସାଇଟ୍",
  "Scrolling through 200 messages to find the budget": "ବଜେଟ୍ ଖୋଜିବାକୁ 200 ମେସେଜ ଘାଣ୍ଟିବା",
  "Adding up 28 items in your head and hoping you still make a profit": "28ଟି ଜିନିଷ ମନରେ ମିଶାଇ ଲାଭ ରହିବ ବୋଲି ଆଶା କରିବା",
@@ -49,7 +49,7 @@
  "Reading the chat": "ଚାଟ୍ ପଢ଼ିବା",
  "One inbox": "ଗୋଟିଏ ଇନବକ୍ସ",
  "All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.": "ଆପଣଙ୍କ ସବୁ WhatsApp ଓ Instagram ଚାଟ୍ ଗୋଟିଏ ଜାଗାରେ। ମେସେଜଟି ନୂଆ ଅର୍ଡର, ପ୍ରଶ୍ନ, ହଁ, ପେମେଣ୍ଟ କଥା ନା ଅଭିଯୋଗ, Docket ଜାଣିପାରେ। ଏହା ଭଏସ୍ ନୋଟର ଉତ୍ତର ଭଏସ୍ ନୋଟରେ ଦେଇପାରେ, ଆପଣଙ୍କ ନିଜ ସ୍ୱରରେ ମଧ୍ୟ।",
- "Email, PDFs, and photos and voice notes from Instagram.": "ଇମେଲ୍, PDF, ଏବଂ Instagram ର ଫଟୋ ଓ ଭଏସ୍ ନୋଟ୍।",
+ "Email and PDFs.": "ଇମେଲ୍ ଓ PDF।",
  "Orders filled in for you": "ଅର୍ଡର ଆପେ ଆପେ ଭରିଯାଏ",
  "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.": "ଅର୍ଡର ଚାଟରୁ ଭରାଯାଏ, ଆଉ ଗ୍ରାହକ କିଛି ବଦଳାଇଲେ ବଦଳେ। କ'ଣ ବଦଳିଲା ଆପଣ ଦେଖିପାରିବେ। ଗୋଟିଏ ଚାଟରେ ଅନେକ ଅର୍ଡର ଥାଇପାରେ, ପ୍ରତ୍ୟେକର ନିଜ ତାରିଖ, ଠିକଣା ଓ ଦାମ।",
  "A warning when a new message doesn't match an old one.": "ନୂଆ ମେସେଜ ପୁରୁଣା ସହ ନ ମିଳିଲେ ସତର୍କତା।",
@@ -236,6 +236,5 @@
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ଆପଣଙ୍କ ୱେବସାଇଟର ଅର୍ଡର Docket କୁ ଆସେ। Docket ରେ ସ୍ଥିତି ବଦଳାଇଲେ ୱେବସାଇଟରେ ମଧ୍ୟ ତାହା ଦେଖାଯାଏ।",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ଚାଟ୍, ଫଟୋ ଓ ଭଏସ୍ ନୋଟ୍ ପଢ଼େ, ଅର୍ଡର ଭରେ ଓ ଉତ୍ତର ଦିଏ।",
  "Once Meta approves us, we can connect any business.": "Meta ଅନୁମୋଦନ ଦେଲେ ଆମେ ଯେକୌଣସି ବ୍ୟବସାୟକୁ ଯୋଡ଼ିପାରିବୁ।",
- "Docket reads text messages, fills in the order and replies. It can't open photos or voice notes there yet.": "Docket ଟେକ୍ସଟ୍ ମେସେଜ୍ ପଢ଼େ, ଅର୍ଡର ଭରେ ଓ ଉତ୍ତର ଦିଏ। ସେଠାର ଫଟୋ ଓ ଭଏସ୍ ନୋଟ୍ ଏପର୍ଯ୍ୟନ୍ତ ଖୋଲିପାରେ ନାହିଁ।",
  "Docket can't read orders sent by email yet.": "Docket ଏପର୍ଯ୍ୟନ୍ତ ଇମେଲରେ ଆସିଥିବା ଅର୍ଡର ପଢ଼ିପାରେ ନାହିଁ।"
 }

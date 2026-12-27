@@ -13,7 +13,7 @@
  "WhatsApp Business": "WhatsApp Business",
  "Works": "ਚਾਲੂ ਹੈ",
  "Instagram DMs": "Instagram ਮੈਸੇਜ",
- "Photos and reels on Instagram": "Instagram ਦੀਆਂ ਫ਼ੋਟੋਆਂ ਅਤੇ ਰੀਲਾਂ",
+ "Understanding what's in a reel": "ਰੀਲ ਵਿੱਚ ਕੀ ਹੈ, ਇਹ ਸਮਝਣਾ",
  "Your website": "ਤੁਹਾਡੀ ਵੈੱਬਸਾਈਟ",
  "Scrolling through 200 messages to find the budget": "ਬਜਟ ਲੱਭਣ ਲਈ 200 ਮੈਸੇਜ ਫਰੋਲਣਾ",
  "Adding up 28 items in your head and hoping you still make a profit": "28 ਚੀਜ਼ਾਂ ਦਾ ਹਿਸਾਬ ਮਨ ਵਿੱਚ ਜੋੜਨਾ ਅਤੇ ਉਮੀਦ ਕਰਨੀ ਕਿ ਮੁਨਾਫ਼ਾ ਬਚੇਗਾ",
@@ -49,7 +49,7 @@
  "Reading the chat": "ਚੈਟ ਪੜ੍ਹਨਾ",
  "One inbox": "ਇੱਕੋ ਇਨਬਾਕਸ",
  "All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.": "ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ WhatsApp ਅਤੇ Instagram ਚੈਟਾਂ ਇੱਕੋ ਥਾਂ। Docket ਸਮਝਦਾ ਹੈ ਕਿ ਮੈਸੇਜ ਨਵਾਂ ਆਰਡਰ ਹੈ, ਸਵਾਲ ਹੈ, ਹਾਂ ਹੈ, ਪੇਮੈਂਟ ਦੀ ਗੱਲ ਹੈ ਜਾਂ ਸ਼ਿਕਾਇਤ। ਇਹ ਵੌਇਸ ਨੋਟ ਦਾ ਜਵਾਬ ਵੌਇਸ ਨੋਟ ਨਾਲ ਦੇ ਸਕਦਾ ਹੈ, ਤੁਹਾਡੀ ਆਪਣੀ ਆਵਾਜ਼ ਵਿੱਚ ਵੀ।",
- "Email, PDFs, and photos and voice notes from Instagram.": "ਈਮੇਲ, PDF, ਅਤੇ Instagram ਦੀਆਂ ਫ਼ੋਟੋਆਂ ਅਤੇ ਵੌਇਸ ਨੋਟ।",
+ "Email and PDFs.": "ਈਮੇਲ ਅਤੇ PDF।",
  "Orders filled in for you": "ਆਰਡਰ ਆਪਣੇ ਆਪ ਭਰ ਜਾਂਦਾ ਹੈ",
  "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.": "ਆਰਡਰ ਚੈਟ ਤੋਂ ਭਰਦਾ ਹੈ ਅਤੇ ਗਾਹਕ ਕੁਝ ਬਦਲੇ ਤਾਂ ਬਦਲ ਜਾਂਦਾ ਹੈ। ਕੀ ਬਦਲਿਆ, ਇਹ ਤੁਹਾਨੂੰ ਦਿਖਦਾ ਹੈ। ਇੱਕ ਚੈਟ ਵਿੱਚ ਕਈ ਆਰਡਰ ਹੋ ਸਕਦੇ ਹਨ, ਹਰ ਇੱਕ ਦੀ ਆਪਣੀ ਤਰੀਕ, ਪਤਾ ਅਤੇ ਕੀਮਤ।",
  "A warning when a new message doesn't match an old one.": "ਨਵਾਂ ਮੈਸੇਜ ਪੁਰਾਣੇ ਨਾਲ ਮੇਲ ਨਾ ਖਾਵੇ ਤਾਂ ਚੇਤਾਵਨੀ।",
@@ -236,6 +236,5 @@
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ਤੁਹਾਡੀ ਵੈੱਬਸਾਈਟ ਦੇ ਆਰਡਰ Docket ਵਿੱਚ ਆਉਂਦੇ ਹਨ। Docket ਵਿੱਚ ਸਥਿਤੀ ਬਦਲੋ, ਤਾਂ ਵੈੱਬਸਾਈਟ ਤੇ ਵੀ ਉਹੀ ਦਿਸਦੀ ਹੈ।",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ਚੈਟ, ਫ਼ੋਟੋ ਅਤੇ ਵੌਇਸ ਨੋਟ ਪੜ੍ਹਦਾ ਹੈ, ਆਰਡਰ ਭਰਦਾ ਹੈ ਅਤੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ।",
  "Once Meta approves us, we can connect any business.": "Meta ਦੀ ਮਨਜ਼ੂਰੀ ਮਿਲਦੇ ਹੀ ਅਸੀਂ ਕਿਸੇ ਵੀ ਕਾਰੋਬਾਰ ਨੂੰ ਜੋੜ ਸਕਾਂਗੇ।",
- "Docket reads text messages, fills in the order and replies. It can't open photos or voice notes there yet.": "Docket ਟੈਕਸਟ ਮੈਸੇਜ ਪੜ੍ਹਦਾ ਹੈ, ਆਰਡਰ ਭਰਦਾ ਹੈ ਅਤੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ। ਉੱਥੋਂ ਦੀਆਂ ਫ਼ੋਟੋਆਂ ਅਤੇ ਵੌਇਸ ਨੋਟ ਅਜੇ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ।",
  "Docket can't read orders sent by email yet.": "Docket ਅਜੇ ਈਮੇਲ ਤੇ ਆਏ ਆਰਡਰ ਨਹੀਂ ਪੜ੍ਹ ਸਕਦਾ।"
 }

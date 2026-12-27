@@ -82,7 +82,7 @@ export function Features() {
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
     { g: tr("Reading the chat"), items: [
-      { t: tr("One inbox"), d: tr("All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Email, PDFs, and photos and voice notes from Instagram.") },
+      { t: tr("One inbox"), d: tr("All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Email and PDFs.") },
       { t: tr("Orders filled in for you"), d: tr("The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price."), soon: tr("A warning when a new message doesn't match an old one.") },
       { t: tr("Asks for missing details"), d: tr("Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”.") },
       { t: tr("Answers customer questions"), d: tr("Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you, and can remember what you say for the next customer.") },

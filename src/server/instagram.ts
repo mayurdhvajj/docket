@@ -1,10 +1,10 @@
 import "server-only";
 
-// Instagram text messages, through Meta's official Instagram API with Unified Login.
+// Instagram messages, through Meta's official Instagram API with Unified Login.
 // For now it connects one account, whose token is on the server. The token is never logged, stored in the database or sent to the browser.
 
 import { randomUUID } from "node:crypto";
-import { conversationFor, list, obj, saveMessage, str, type Arrived } from "./incoming";
+import { conversationFor, forget, list, obj, saveMessage, str, type Arrived } from "./incoming";
 import { getDb } from "./sql";
 import { WhatsAppError } from "./whatsapp";
 
@@ -99,12 +99,57 @@ export async function connect(business: string): Promise<string | null> {
   return mine ? null : "This Instagram account is already connected to another business.";
 }
 
-const SHOWN: Record<string, [type: string, body: string]> = { image: ["image", "Photo"], video: ["video", "Video"], audio: ["audio", "Voice note"], file: ["document", "Document"] };
+/* ---------- messages from Meta ---------- */
 
-/** Saves the messages in one webhook call and returns the new ones. Throws only if the database fails, so Meta tries again later. */
-export async function saveInstagram(payload: unknown): Promise<Arrived[]> {
-  const db = await getDb(), arrived: Arrived[] = [];
-  if (obj(payload).object !== "instagram") return arrived;
+/** What each kind of attachment is saved as, and what the inbox calls it. */
+const SHOWN: Record<string, [type: string, body: string]> = {
+  image: ["image", "Photo"], sticker: ["image", "Photo"], media: ["share", "Photo or video"], video: ["video", "Video"], audio: ["audio", "Voice note"], file: ["document", "Document"],
+  share: ["share", "Shared a post"], ig_post: ["share", "Shared a post"], ig_reel: ["reel", "Shared a reel"], reel: ["reel", "Shared a reel"],
+  story: ["story", "Shared a story"], ig_story: ["story", "Shared a story"], story_mention: ["story", "Mentioned you in a story"],
+  ephemeral: ["other", "View-once photo or video. Open Instagram to see it"], // Meta never sends these files to anyone
+};
+
+/** Files only ever come from Meta's own servers. Our token isn't sent, because the links work without it. */
+const isMeta = (url: URL) => (url.protocol === "https:" && /(^|\.)(fbsbx\.com|fbcdn\.net|cdninstagram\.com)$/.test(url.hostname)) || (base().startsWith("http:") && url.origin === base());
+
+/** Downloads a photo, voice note or shared post. Instagram's links stop working after a while. */
+export async function openInstagram(link: string) {
+  let url = new URL(link);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!isMeta(url)) throw new WhatsAppError("Instagram gave an unexpected download address.");
+    const res = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(45_000) }).catch(() => null);
+    const next = res && res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (next) { url = new URL(next, url); continue; }
+    const mime = res?.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+    // An error page isn't the file.
+    if (!res?.ok || !res.body || mime === "text/html" || mime === "application/json") break;
+    return { body: res.body, mime, size: Number(res.headers.get("content-length") ?? 0) };
+  }
+  throw new WhatsAppError("Instagram no longer has this file.");
+}
+
+/** A link Docket can open is kept as the file. A link to a post's page goes in the words instead. */
+function linkOf(payload: Record<string, unknown>) {
+  try {
+    const url = new URL(str(payload.url, 4000) ?? "");
+    return { media: isMeta(url) ? url.href : null, page: url.protocol === "https:" && /(^|\.)instagram\.com$/.test(url.hostname) ? url.href : null };
+  } catch { return { media: null, page: null }; }
+}
+
+/** True if this is a message Docket itself sent a moment ago. Meta sends those back too, sometimes before we know their id. */
+async function sentByDocket(conversation: string, text: string) {
+  const rows = await (await getDb()).query<{ body: string }>("SELECT body FROM messages WHERE conversation_id = ? AND direction = 'out' AND by_ai IS NOT NULL AND received_at > ?", [conversation, new Date(Date.now() - 10 * 60_000).toISOString()]);
+  const plain = (s: string) => s.replace(/\s+/g, " ").trim();
+  return rows.some((r) => split(r.body).some((part) => plain(part) === plain(text)));
+}
+
+/**
+ * Saves the messages in one webhook call. Returns the new ones from customers, and every chat that changed.
+ * Throws only if the database fails, so Meta tries again later.
+ */
+export async function saveInstagram(payload: unknown): Promise<{ arrived: Arrived[]; chats: string[] }> {
+  const db = await getDb(), arrived: Arrived[] = [], chats = new Set<string>();
+  if (obj(payload).object !== "instagram") return { arrived, chats: [] };
   for (const entry of list(obj(payload).entry)) {
     const account = str(entry.id, 60);
     const [ch] = account ? await db.query<{ id: string; business_id: string }>("SELECT id, business_id FROM channels WHERE phone_number_id = ?", [instagramChannel(account)]) : [];
@@ -112,29 +157,39 @@ export async function saveInstagram(payload: unknown): Promise<Arrived[]> {
     // Meta's docs show messages under "messaging", and other events under "changes". Both are read, in case messages come that way too.
     const events = [...list(entry.messaging), ...list(entry.changes).filter((c) => c.field === "messages").map((c) => obj(c.value))];
     for (const event of events) {
-      const m = obj(event.message), at = Number(event.timestamp), mid = str(m.mid, 500), from = str(obj(event.sender).id, 60);
-      // Our own messages come back as echoes. They are saved when they are sent.
-      if (!mid || !from || from === account || m.is_echo || m.is_self) continue;
+      const m = obj(event.message), at = Number(event.timestamp), mid = str(m.mid, 500), from = str(obj(event.sender).id, 60), to = str(obj(event.recipient).id, 60);
+      const out = !!m.is_echo || from === account, person = out ? to : from; // an echo is a message the shop sent, from Docket or from a phone
+      if (!mid || !person || person === account || m.is_self) continue;
+      const files = list(m.attachments).slice(0, 20), ids = [mid, ...files.slice(1).map((_, i) => `${mid}#${i + 1}`)];
       if (m.is_deleted) {
-        await db.query("UPDATE messages SET body = 'Deleted this message', transcript = NULL WHERE channel_id = ? AND wamid = ? AND direction = 'in'", [ch.id, mid]);
+        await forget(ch.id, [mid, ...Array.from({ length: 19 }, (_, i) => `${mid}#${i + 1}`)]);
         continue;
       }
-      const text = str(m.text), file = list(m.attachments)[0];
-      if (!text && !file && !m.is_unsupported) continue;
-      const [type, label] = text && !file ? ["text", ""] : (SHOWN[str(file?.type) ?? ""] ?? ["other", "Sent something Docket can't show yet"]);
-      const conversation = await conversationFor(ch, null, from, null);
-      const id = await saveMessage(ch, conversation, { mid, type, body: [label, text].filter(Boolean).join(": "), media: null, seconds: at > 1e11 ? at / 1000 : at });
-      if (!id) continue;
-      arrived.push({ business: ch.business_id, conversation, message: id });
+      const text = str(m.text), story = obj(obj(m.reply_to).story);
+      if (!text && !files.length && !m.is_unsupported) continue;
+      const conversation = await conversationFor(ch, null, person, null);
+      if (out && text && (await sentByDocket(conversation, text))) continue;
+      const parts = files.length ? files.map((f, i) => {
+        const { media, page } = linkOf(obj(f.payload)), [type, label] = SHOWN[str(f.type) ?? ""] ?? ["other", "Sent something Docket can't show yet"];
+        return { type, media, body: [label, str(obj(f.payload).title, 500), page, i ? null : text].filter(Boolean).join(": ") };
+      }) : [story.url || story.id ? { type: "story", media: linkOf(story).media, body: `Replied to your story: ${text}` } : text ? { type: "text", media: null, body: text } : { type: "other", media: null, body: "Sent something Docket can't show yet" }];
+      for (const [i, part] of parts.entries()) {
+        const id = await saveMessage(ch, conversation, { mid: ids[i], ...part, seconds: at > 1e11 ? at / 1000 : at, out });
+        if (!id) continue;
+        chats.add(conversation);
+        if (!out) arrived.push({ business: ch.business_id, conversation, message: id });
+        // The owner has answered, so nothing is waiting for them here any more.
+        else await db.query("UPDATE conversations SET draft = NULL, read_at = ? WHERE id = ?", [new Date().toISOString(), conversation]);
+      }
     }
   }
-  return arrived;
+  return { arrived, chats: [...chats] };
 }
 
 /** Asks Instagram for the names of new customers. Never throws: the chat works without one. */
-export async function learnNames(arrived: Arrived[]) {
+export async function learnNames(chats: string[]) {
   const db = await getDb();
-  for (const id of new Set(arrived.map((a) => a.conversation))) {
+  for (const id of chats) {
     try {
       const [c] = await db.query<{ wa_user_id: string }>("SELECT wa_user_id FROM conversations WHERE id = ? AND (name IS NULL OR name = ?)", [id, NOBODY]);
       if (!c) continue;

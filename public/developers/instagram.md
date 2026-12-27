@@ -1,19 +1,23 @@
 # Instagram
 
-Docket reads a shop's Instagram text messages, fills in the orders and replies, using Meta's official Instagram API. It works today. Once Meta approves us, we can connect any business.
+Docket reads a shop's Instagram messages, fills in the orders and replies, using Meta's official Instagram API. It works today. Once Meta approves us, we can connect any business.
 
 ## What works and what doesn't
 
 | Feature | State |
 | --- | --- |
-| Read and answer text messages | **Works** |
+| Read messages, photos, videos and voice notes | **Works** |
+| See shared posts, reels and stories | **Works** while Instagram's link does. A large reel or a story can stop opening after a while |
+| Reply by text | **Works** |
+| See replies you type in the Instagram app | **Works**, for replies sent after you connect |
 | Fill in orders, send prices and confirm them | **Works** |
 | Connect any business's account | After Meta's approval |
-| Open photos and voice notes in Docket | **Not yet.** The chat says one was sent, and you open it in Instagram |
-| Comments, story replies and reels | **Not yet** |
-| See replies you type in the Instagram app | **Not yet.** Pause AI in that chat before you answer there |
+| Understand what a reel or post shows | **Not yet.** Docket sees that one was shared, not what's in it |
+| Comments | **Not yet** |
+| Send photos or voice notes from Docket | **Not yet** |
+| View-once photos and videos | **No.** Instagram doesn't send them to any app. The chat says one came, and you open it in Instagram |
 
-One picture on our website shows Docket reading a reel. It is a preview, marked "Coming soon".
+One picture on our website shows Docket understanding a reel. It is a preview, marked "Coming soon".
 
 ## How to get connected
 
@@ -30,4 +34,4 @@ Instagram messages come to the same inbox as WhatsApp, and use the same orders, 
 
 ## What the AI sees
 
-If you turn AI on, the words of the chat are read by Sarvam AI. Customers' names and account ids from Instagram aren't sent. More is in our [privacy policy](https://www.mydocket.store/privacy).
+If you turn AI on, the words of the chat, photos and voice notes are read by Sarvam AI. Customers' names and account ids from Instagram aren't sent. More is in our [privacy policy](https://www.mydocket.store/privacy).

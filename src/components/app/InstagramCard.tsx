@@ -24,7 +24,7 @@ export function InstagramCard() {
   return (
     <section className={cx(panel, "p-4 md:p-5")}>
       <h2 className="text-[17px] font-medium">Instagram</h2>
-      <p className="mt-0.5 max-w-3xl text-[14px] text-ink-2">{tr("Text messages from Instagram come to the same inbox as WhatsApp. To see photos and hear voice notes, open Instagram.")}</p>
+      <p className="mt-0.5 max-w-3xl text-[14px] text-ink-2">{tr("Messages from Instagram come to the same inbox as WhatsApp, with photos, voice notes and shared posts.")}</p>
       {s.account
         ? <p role="status" className="mt-3 flex items-center gap-1.5 text-[14px] text-ok"><Check size={15} aria-hidden />{tr("Instagram connected")}: @{s.account}</p>
         : <button type="button" onClick={connect} disabled={busy} className={cx(act.base, act.dark, "mt-3")}>{busy ? <Working>{tr("Checking…")}</Working> : tr("Connect Instagram")}</button>}

@@ -14,7 +14,7 @@ export function Channels() {
   const rows: { ch: keyof typeof CHANNELS; name: string; now?: string; not?: string }[] = [
     { ch: "website", name: tr("Your website"), now: tr("Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.") },
     { ch: "whatsapp", name: "WhatsApp", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("Once Meta approves us, we can connect any business.") },
-    { ch: "instagram", name: "Instagram", now: tr("Docket reads text messages, fills in the order and replies. It can't open photos or voice notes there yet."), not: tr("Once Meta approves us, we can connect any business.") },
+    { ch: "instagram", name: "Instagram", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("Once Meta approves us, we can connect any business.") },
     { ch: "email", name: tr("Email"), not: tr("Docket can't read orders sent by email yet.") },
   ];
   return (

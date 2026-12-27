@@ -13,7 +13,7 @@
  "WhatsApp Business": "WhatsApp Business",
  "Works": "ಕೆಲಸ ಮಾಡುತ್ತದೆ",
  "Instagram DMs": "Instagram ಮೆಸೇಜ್",
- "Photos and reels on Instagram": "Instagram ಫೋಟೋ ಮತ್ತು ರೀಲ್",
+ "Understanding what's in a reel": "ರೀಲ್‌ನಲ್ಲಿ ಏನಿದೆ ಎಂದು ತಿಳಿಯುವುದು",
  "Your website": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್",
  "Scrolling through 200 messages to find the budget": "ಬಜೆಟ್ ಹುಡುಕಲು 200 ಮೆಸೇಜ್ ತಿರುವುವುದು",
  "Adding up 28 items in your head and hoping you still make a profit": "28 ವಸ್ತುಗಳನ್ನು ಮನಸ್ಸಿನಲ್ಲೇ ಕೂಡಿಸಿ, ಲಾಭ ಉಳಿಯಲಿ ಎಂದು ಆಶಿಸುವುದು",
@@ -49,7 +49,7 @@
  "Reading the chat": "ಚಾಟ್ ಓದುವುದು",
  "One inbox": "ಒಂದೇ ಇನ್‌ಬಾಕ್ಸ್",
  "All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice.": "ನಿಮ್ಮ ಎಲ್ಲ WhatsApp ಮತ್ತು Instagram ಚಾಟ್ ಒಂದೇ ಕಡೆ. ಮೆಸೇಜ್ ಹೊಸ ಆರ್ಡರೋ, ಪ್ರಶ್ನೆಯೋ, ಒಪ್ಪಿಗೆಯೋ, ಪೇಮೆಂಟ್ ವಿಷಯವೋ, ದೂರೋ ಎಂದು Docket ಗುರುತಿಸುತ್ತದೆ. ವಾಯ್ಸ್ ನೋಟ್‌ಗೆ ವಾಯ್ಸ್ ನೋಟ್‌ನಲ್ಲೇ, ನಿಮ್ಮದೇ ಧ್ವನಿಯಲ್ಲೂ ಉತ್ತರಿಸಬಲ್ಲದು.",
- "Email, PDFs, and photos and voice notes from Instagram.": "ಇಮೇಲ್, PDF, ಮತ್ತು Instagram ಫೋಟೋ ಮತ್ತು ವಾಯ್ಸ್ ನೋಟ್.",
+ "Email and PDFs.": "ಇಮೇಲ್ ಮತ್ತು PDF.",
  "Orders filled in for you": "ಆರ್ಡರ್ ತಾನಾಗಿಯೇ ತುಂಬುತ್ತದೆ",
  "The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price.": "ಆರ್ಡರ್ ಚಾಟ್‌ನಿಂದ ತುಂಬುತ್ತದೆ, ಗ್ರಾಹಕರು ಬದಲಿಸಿದರೆ ಅದೂ ಬದಲಾಗುತ್ತದೆ. ಏನು ಬದಲಾಯಿತು ಎಂದು ನಿಮಗೆ ಕಾಣುತ್ತದೆ. ಒಂದೇ ಚಾಟ್‌ನಲ್ಲಿ ಹಲವು ಆರ್ಡರ್ ಇರಬಹುದು, ಪ್ರತಿಯೊಂದಕ್ಕೂ ತನ್ನದೇ ದಿನಾಂಕ, ವಿಳಾಸ, ಬೆಲೆ.",
  "A warning when a new message doesn't match an old one.": "ಹೊಸ ಮೆಸೇಜ್ ಹಳೆಯದಕ್ಕೆ ಹೊಂದದಿದ್ದರೆ ಎಚ್ಚರಿಕೆ.",
@@ -236,6 +236,5 @@
  "Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನ ಆರ್ಡರ್‌ಗಳು Docket ಗೆ ಬರುತ್ತವೆ. Docket ನಲ್ಲಿ ಸ್ಥಿತಿ ಬದಲಿಸಿದರೆ, ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೂ ಅದೇ ಕಾಣುತ್ತದೆ.",
  "Docket reads chats, photos and voice notes, fills in the order and replies.": "Docket ಚಾಟ್, ಫೋಟೋ ಮತ್ತು ವಾಯ್ಸ್ ನೋಟ್ ಓದಿ, ಆರ್ಡರ್ ತುಂಬಿ, ಉತ್ತರ ಕೊಡುತ್ತದೆ.",
  "Once Meta approves us, we can connect any business.": "Meta ಅನುಮೋದನೆ ಸಿಕ್ಕ ಕೂಡಲೇ ನಾವು ಯಾವುದೇ ವ್ಯಾಪಾರವನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು.",
- "Docket reads text messages, fills in the order and replies. It can't open photos or voice notes there yet.": "Docket ಪಠ್ಯ ಮೆಸೇಜ್ ಓದಿ, ಆರ್ಡರ್ ತುಂಬಿ, ಉತ್ತರ ಕೊಡುತ್ತದೆ. ಅಲ್ಲಿನ ಫೋಟೋ ಮತ್ತು ವಾಯ್ಸ್ ನೋಟ್ ಅನ್ನು ಇನ್ನೂ ತೆರೆಯಲಾಗದು.",
  "Docket can't read orders sent by email yet.": "Docket ಇನ್ನೂ ಇಮೇಲ್‌ನಲ್ಲಿ ಬರುವ ಆರ್ಡರ್‌ಗಳನ್ನು ಓದಲು ಆಗುವುದಿಲ್ಲ."
 }

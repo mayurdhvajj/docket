@@ -21,7 +21,7 @@ if (PG && !["localhost", "127.0.0.1"].includes(new URL(PG).hostname)) throw new 
 
 /* ---------- fake Meta ---------- */
 const calls = [];
-let mode = "ok", insta = "ok", owns = "ok", n = 0;
+let mode = "ok", insta = "ok", owns = "ok", igGone = false, n = 0;
 const templates = [
   { name: "hello_world", language: "en_US", status: "APPROVED", components: [{ type: "HEADER", format: "TEXT", text: "Hi" }, { type: "BODY", text: "Welcome" }] },
   { name: "order_ready", language: "en", status: "APPROVED", components: [{ type: "BODY", text: "Hi {{1}}, order {{2}} is ready." }] },
@@ -36,6 +36,12 @@ const meta = createServer(async (req, res) => {
   const call = { method: req.method, url: req.url, auth: req.headers.authorization, form: form && raw, body: raw && !form ? (/urlencoded/.test(req.headers["content-type"] ?? "") ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(Buffer.concat(chunks).toString("utf8"))) : null };
   calls.push(call);
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
+  if (req.url.startsWith("/ig/")) {
+    const f = { photo: ["image/jpeg", "insta photo"], voice: ["video/mp4", "insta voice"], reel: ["video/mp4", "insta reel"], story: ["image/jpeg", "insta story"], page: ["text/html", "<b>log in</b>"] }[req.url.slice(4)];
+    if (req.url === "/ig/moved") return res.writeHead(302, { location: "/ig/photo" }).end();
+    if (req.url === "/ig/away") return res.writeHead(302, { location: "https://evil.example/x" }).end();
+    return f && !igGone ? res.writeHead(200, { "content-type": f[0], "content-length": f[1].length }).end(f[1]) : out(404, {});
+  }
   if (req.headers.authorization === `Bearer ${INSTA}`) {
     if (req.url === "/v27.0/me/assigned_instagram_accounts?fields=id,username") return out(200, { data: { ok: [{ id: ACCOUNT, username: "test.shop24" }], none: [], two: [{ id: ACCOUNT }, { id: "17841400000000002" }], number: [{ id: 17841400000000001 }] }[owns] });
     if (req.url.includes("/subscribed_apps")) return out(200, { success: true });
@@ -1162,14 +1168,46 @@ const checks = {
     await Promise.all([1, 2, 3].map(() => dm("mid.1", "900001", { text: "28 T-shirts please" })));
     const c = await until("a named chat", () => chat("Insta Meera"));
     assert.equal(c.via, "instagram"); assert.equal(c.phone, null); assert.equal(c.unread, 1); assert.equal((await chat("Asha")).via, "whatsapp");
-    await dm("mid.echo", ACCOUNT, { text: "from the shop", is_echo: true }); await dm("mid.2", "900001", { attachments: [{ type: "image", payload: { url: "https://evil.example/x" } }] }, { key: SECRET });
+    await dm("mid.2", "900001", { attachments: [{ type: "image", payload: { url: "https://evil.example/x" } }] }, { key: SECRET });
     await dm("mid.3", "900001", { attachments: [{ type: "ig_reel", payload: { url: "https://x" } }] }); await dm("mid.else", "900009", { text: "hi" }, { account: "17841499999999999" });
     const t = await thread(c.id); assert.equal(t.via, "instagram");
-    assert.deepEqual(t.messages.map((m) => [m.type, m.body, m.media]), [["text", "28 T-shirts please", false], ["image", "Photo", false], ["other", "Sent something Docket can't show yet", false]]);
+    assert.deepEqual(t.messages.map((m) => [m.type, m.body, m.media]), [["text", "28 T-shirts please", false], ["image", "Photo", false], ["reel", "Shared a reel", false]]);
     await dm("mid.1", "900001", { is_deleted: true }); assert.equal((await thread(c.id)).messages[0].body, "Deleted this message");
     const other = JSON.stringify({ object: "instagram", entry: [{ id: ACCOUNT, time: 1, changes: [{ field: "messages", value: { sender: { id: "900004" }, recipient: { id: ACCOUNT }, timestamp: secs(60), message: { mid: "mid.changes", text: "the other shape" } } }, { field: "comments", value: { id: "1", text: "a comment" } }] }] });
     assert.equal((await instaRaw(other, sign(other))).status, 200); const o = (await chats()).find((x) => x.body === "the other shape"); assert(Math.abs(Date.now() - 60_000 - Date.parse(o.at)) < 10_000);
     await dm("mid.n1", "900002", { text: "no name" }); await until("a nameless chat", async () => (await chats()).find((x) => x.body === "no name" && x.name === "Instagram customer"));
+  },
+  async "Instagram photos, voice notes, posts and reels open, and nothing is fetched from elsewhere"() {
+    const at = `http://127.0.0.1:${META}/ig/`, a = (type, url, more) => ({ type, payload: { ...(url && { url }), ...more } }); await setMode("off");
+    await dm("m.album", "900020", { attachments: [a("image", at + "photo"), a("image", at + "moved"), a("audio", at + "voice")] }); await dm("m.reel", "900020", { attachments: [a("ig_reel", at + "reel", { title: "Pink tote" })] });
+    await dm("m.post", "900020", { attachments: [a("ig_post", "https://www.instagram.com/p/abc/")] }); await dm("m.story", "900020", { text: "how much?", reply_to: { story: { url: at + "story", id: "1" } } });
+    await dm("m.once", "900020", { attachments: [{ type: "ephemeral" }] }); await dm("m.away", "900020", { attachments: [a("image", at + "away")] }); await dm("m.page", "900020", { attachments: [a("share", at + "page")] });
+    const c = await until("a chat", async () => (await chats()).find((x) => x.body === "Shared a post")), all = async () => (await thread(c.id)).messages, ms = await all();
+    assert.deepEqual(ms.map((m) => [m.type, m.body, m.media]), [["image", "Photo", true], ["image", "Photo", true], ["audio", "Voice note", true], ["reel", "Shared a reel: Pink tote", true], ["share", "Shared a post: https://www.instagram.com/p/abc/", false], ["story", "Replied to your story: how much?", true], ["other", "View-once photo or video. Open Instagram to see it", false], ["image", "Photo", true], ["share", "Shared a post", true]]);
+    const open = async (m) => { const r = await fetch(`${URL_}/api/inbox/${c.id}/files/${m.id}`, { headers: { cookie } }); return [r.status, await r.text()]; };
+    await pause(500); assert.deepEqual(await open(ms[0]), [200, "insta photo"]); assert.deepEqual(await open(ms[1]), [200, "insta photo"]); assert.deepEqual(await open(ms[3]), [200, "insta reel"]); assert.deepEqual(await open(ms[5]), [200, "insta story"]);
+    assert.equal((await open(ms[7]))[0], 502); assert.equal((await open(ms[8]))[0], 502); assert(calls.filter((x) => x.url.startsWith("/ig/")).every((x) => !x.auth), "a token was sent for a file");
+    igGone = true; assert.equal((await open(ms[0]))[0], 200); assert.equal((await open(ms[3]))[0], 200); assert.equal((await open(ms[5]))[0], 502, "a story was kept"); igGone = false;
+    await dm("m.album", "900020", { is_deleted: true }); assert.deepEqual((await all()).slice(0, 3).map((m) => [m.body, m.media]), Array(3).fill(["Deleted this message", false])); assert.equal((await open(ms[0]))[0], 404);
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM files WHERE message_id = ?", [ms[0].id]))[0].n * 1, 0);
+  },
+  async "replies typed in the Instagram app show up once, and Docket's own don't show twice"() {
+    const echo = (mid, to, message) => { const now = Date.now(), raw = JSON.stringify({ object: "instagram", entry: [{ id: ACCOUNT, time: now, messaging: [{ sender: { id: ACCOUNT }, recipient: { id: to }, timestamp: now, message: { mid, is_echo: true, ...message } }] }] }); return instaRaw(raw, sign(raw)); };
+    await dm("p.1", "900030", { text: "is it ready" }); const c = await until("a chat", async () => (await chats()).find((x) => x.body === "is it ready")), mine = async () => (await thread(c.id)).messages.filter((m) => m.direction === "out").map((m) => m.body); assert.equal(c.unread, 1);
+    await echo("p.2", "900030", { text: "Yes, today" }); await echo("p.2", "900030", { text: "Yes, today" }); assert.deepEqual(await mine(), ["Yes, today"]); assert.equal((await chats()).find((x) => x.id === c.id).unread, 0);
+    await echo("p.3", "900030", { text: "Yes, today" }); assert.deepEqual(await mine(), ["Yes, today", "Yes, today"], "the same words sent twice from a phone are two messages");
+    const say = (text) => call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text }); await say("From Docket"); await echo(`mid.out${n}`, "900030", { text: "From Docket" }); await echo("early.id", "900030", { text: "From  Docket" });
+    const long = "word ".repeat(300).trim(); await say(long); for (const [i, s] of sends().slice(-2).entries()) await echo("part" + i, "900030", s.body.message); assert.deepEqual((await mine()).slice(2), ["From Docket", long]);
+    await echo("p.4", "900031", { text: "Hello from us" }); assert((await chats()).some((x) => x.body === "Hello from us" && x.direction === "out")); await echo("p.5", "900030", { attachments: [{ type: "image", payload: { url: `http://127.0.0.1:${META}/ig/photo` } }] });
+    const last = (await thread(c.id)).messages.at(-1); assert.deepEqual([last.direction, last.body, last.media, last.by_ai], ["out", "Photo", true, 0]);
+  },
+  async "WhatsApp's rarer messages say what they are, and edits and deletions are followed"() {
+    const send = (id, type, part, more) => hook(text(id, "919822200001", "", { user: "IN.rare", name: "Rare", type: { type, text: undefined, [type]: part, ...more } }));
+    await send("r.1", "order", { catalog_id: "1", text: "gift wrap please", product_items: [{ product_retailer_id: "MUG-1", quantity: 2, item_price: 240, currency: "INR" }] });
+    await send("r.2", "contacts", [{ name: { formatted_name: "Kiran" }, phones: [{ phone: "+91 98000 00000" }] }]); await send("r.3", "unsupported", { type: "poll_creation" }); await send("r.4", "unsupported", {}, { errors: [{ code: 131051 }] });
+    await send("r.5", "interactive", { type: "product", product: { title: "Blue mug" } }); await hook(text("r.6", "919822200001", "20 mugs", { user: "IN.rare", name: "Rare" })); await hook(text("r.7", "919822200001", "my secret", { user: "IN.rare", name: "Rare" }));
+    await send("r.8", "edit", { original_message_id: "r.6", message: { type: "text", text: { body: "30 mugs" } } }); await send("r.9", "revoke", { original_message_id: "r.7" });
+    assert.deepEqual((await thread((await chat("Rare")).id)).messages.map((m) => m.body), ["Order from your WhatsApp catalogue: 2 × MUG-1 at INR 240, gift wrap please", "Shared a contact: Kiran, +91 98000 00000", "Sent a poll. Open WhatsApp to see it", "Sent something only WhatsApp can show, such as a view-once photo. Open WhatsApp to see it", "Asked about Blue mug", "30 mugs", "Deleted this message"]);
   },
   async "replies on Instagram fit its limits, and Docket answers there too"() {
     const c = await chat("Insta Meera"), say = (text, id = randomUUID()) => call(`/api/inbox/${c.id}`, "POST", { messageId: id, text }), out = (from) => sends().slice(from).map((s) => s.body);

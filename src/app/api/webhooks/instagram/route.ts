@@ -12,6 +12,6 @@ export const GET = (req: NextRequest) => handshake(req);
 // The first is only for an Instagram set up in a Meta app of its own.
 export const POST = (req: NextRequest) =>
   receive(req, ["INSTAGRAM_APP_SECRET", "META_APP_SECRET"], async (payload) => {
-    const arrived = await saveInstagram(payload);
-    if (arrived.length) after(() => Promise.all([learnNames(arrived), handleNewMessages(arrived)]));
+    const { arrived, chats } = await saveInstagram(payload);
+    if (chats.length) after(() => Promise.all([learnNames(chats), handleNewMessages(arrived)]));
   });
