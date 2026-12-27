@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { ConversationItem } from "@/lib/inbox";
-import { Avatar } from "./bits";
+import { Avatar } from "./Avatar";
 import { useTr } from "./Frame";
 
 /** An order always belongs to a chat, so the first step is choosing the customer. */

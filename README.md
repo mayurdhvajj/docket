@@ -61,11 +61,11 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 | Talk to Docket and Catch up | **Works**, also in the demo. The demo has 30 voice talks a day for everyone together, 2 per visitor |
 | Voice replies in the owner's own voice | **Works** in a shop. Off in the demo, because anyone can open it |
 | Ten Indian languages and English, for customers, owners and the website | **Works**. See [the notes](#in-11-languages) |
-| Instagram DMs | **Coming soon** |
+| Instagram: read and answer text DMs | **Works**, on Meta's official API. Photos and voice notes show only as labels. Once Meta approves us, we can connect any business |
 | Orders from a shop's website | **Works**, for any website with a server. See [how to connect one](public/developers/quickstart.md) |
 | Email | **Coming soon** |
 
-Instagram and email orders will use the same inbox, orders and rules.
+Instagram uses the same inbox, orders and rules as WhatsApp. Email will too.
 
 ## The first shop: Tadaa
 
@@ -268,9 +268,9 @@ Catch up needs no setup. The voice assistant needs an agent in [Sarvam Voice Age
 3. **Instructions:** the text in [`docs/voice-agent.md`](docs/voice-agent.md).
 4. Commit the agent, then add `SARVAM_VOICE_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` to the server.
 
-### Try Instagram (optional)
+### Connect Instagram (optional)
 
-Docket can read and answer text messages on one Instagram account you own, for testing. It adds two settings:
+Docket can read and answer text messages on one Instagram account you own. It adds two settings:
 
 | Setting | What it is |
 | --- | --- |

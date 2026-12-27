@@ -33,7 +33,6 @@ function Todo({ s }: { s: Step }) {
         {state === "sent" ? <p role="status" className="text-[14.5px] font-medium text-ok">{tr("Sent")}</p> : s.message ? <>
           <textarea aria-label={tr(`Message to ${s.who}`)} rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[14.5px] leading-snug" />
           <div className="mt-2 flex flex-wrap gap-2">{s.open && <button type="button" onClick={send} disabled={state === "busy" || !text.trim()} className={cx(act.base, act.dark)}>{state === "busy" ? <Working>{tr("Sending…")}</Working> : tr("Send")}</button>}{chat}</div>
-          {!s.open && <p className="mt-2 text-[13px] leading-snug text-ink-3">{tr("They last wrote over 24 hours ago, so WhatsApp needs one of your approved templates. Open the chat to send one.")}</p>}
         </> : chat}
         {error && <p role="alert" className="mt-2 text-[13.5px] text-bad">{tr(error)}</p>}
       </div>

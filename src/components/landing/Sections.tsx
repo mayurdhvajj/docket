@@ -82,7 +82,7 @@ export function Features() {
   // `soon` lists what isn't built yet. Move it into `d` once it works.
   const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
     { g: tr("Reading the chat"), items: [
-      { t: tr("One inbox"), d: tr("All your WhatsApp chats and voice notes in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Instagram, email and PDFs.") },
+      { t: tr("One inbox"), d: tr("All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Email, PDFs, and photos and voice notes from Instagram.") },
       { t: tr("Orders filled in for you"), d: tr("The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price."), soon: tr("A warning when a new message doesn't match an old one.") },
       { t: tr("Asks for missing details"), d: tr("Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”.") },
       { t: tr("Answers customer questions"), d: tr("Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you, and can remember what you say for the next customer.") },
@@ -211,7 +211,7 @@ export function Pricing() {
   const tr = siteTr();
   const plans = [
     { n: "Starter", p: "999", for: tr("For people selling on their own"), f: [tr("WhatsApp inbox"), tr("Orders filled in from chats"), tr("Price list"), tr("Basic order tracking")] },
-    { n: "Growth", p: "2,499", for: tr("For busy shops"), f: [tr("Everything in Starter"), tr("AI replies & voice notes"), tr("Prices with a profit check"), tr("Instagram DMs") + "*"], hl: true },
+    { n: "Growth", p: "2,499", for: tr("For busy shops"), f: [tr("Everything in Starter"), tr("AI replies & voice notes"), tr("Prices with a profit check"), tr("Instagram DMs")], hl: true },
     { n: "Pro", p: "4,999", for: tr("For growing teams"), f: [tr("Everything in Growth"), tr("Autopilot mode"), tr("Payment links") + "*", tr("More users and reports") + "*"] },
     { n: "Business", p: "9,999+", for: tr("For large shops"), f: [tr("Everything in Pro"), tr("Steps made for your shop") + "*", tr("Links to your other apps") + "*", tr("Higher usage limits")] },
   ];
@@ -243,7 +243,7 @@ export function Pricing() {
 export function Faq() {
   const tr = siteTr();
   const qs = [
-    [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp as they do today. Instagram and email are coming soon. If you send a link to the price, it opens in any browser with no login.")],
+    [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp or Instagram as they do today. Email is coming soon. If you send a link to the price, it opens in any browser with no login.")],
     [tr("Can I connect my WhatsApp number today?"), tr("WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.")],
     [tr("Can it manage orders from my website?"), tr("Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.")],
     [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],

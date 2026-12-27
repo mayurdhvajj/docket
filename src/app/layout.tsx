@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     ...shareImage("home"),
     title: "Selling in DMs? Try Docket. You just pack.",
-    description: "It takes the order, sends the price, tracks the payment and remembers the date. Works with WhatsApp and your website. Instagram is coming soon.",
+    description: "It takes the order, sends the price, tracks the payment and remembers the date. Works with WhatsApp, Instagram and your website.",
   },
 };
 

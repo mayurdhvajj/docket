@@ -12,7 +12,8 @@ import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, t
 import { canRemember, MODES, type Draft } from "@/lib/desk";
 import { LANGUAGES, missing, type Language } from "@/lib/orders";
 import { when, type Lang } from "@/lib/tr";
-import { act as button, Avatar } from "./bits";
+import { Avatar } from "./Avatar";
+import { act as button } from "./bits";
 import { Dictate, joined } from "./Dictate";
 import { OrderPanel } from "./OrderPanel";
 import { Shell } from "./Shell";
@@ -133,6 +134,8 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
   }, [last]);
   const [adding] = useState(writing), start = Number(useSearchParams().get("o")) || undefined;
 
+  // Meta only allows free replies for a day after the customer writes. After that the chat is left alone, and on WhatsApp a template can still be sent.
+  const [template, setTemplate] = useState(false);
   const [pausing, setPausing] = useState(false);
   async function pause() {
     setPausing(true);
@@ -168,10 +171,10 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
         </ol>
       </div>
       {error && <p role="alert" className="shrink-0 bg-bad-soft px-4 py-2 text-[14px] text-bad md:px-6">{tr(error)}</p>}
-      {thread && !thread.site && (
+      {thread && !thread.site && (free || thread.via === "whatsapp") && (
         <div className="shrink-0 border-t border-line bg-surface px-3 py-3 md:px-6">
           <div className="mx-auto max-w-3xl">
-            {free ? <Reply id={id} closesAt={thread.closesAt!} ai={thread.ai} suggested={suggestion(thread)} onSent={sent} /> : thread.via === "instagram" ? <p className="text-[14.5px] text-ink-2">{tr("It's been over 24 hours since this customer wrote, so Instagram doesn't allow a reply until they write again.")}</p> : <TemplateReply id={id} onSent={sent} />}
+            {free ? <Reply id={id} ai={thread.ai} suggested={suggestion(thread)} onSent={sent} /> : template ? <TemplateReply id={id} onSent={sent} /> : <button onClick={() => setTemplate(true)} className={cx(button.base, button.line)}>{tr("Send template")}</button>}
           </div>
         </div>
       )}
@@ -246,9 +249,9 @@ export function Waiting({ id, draft, free, margin, onDone }: { id: string; draft
       {draft.action === "accept" && <p className="mt-1.5 text-[13.5px] text-ink-2">{tr(`Sending this also confirms the ${draft.also?.length ? "orders" : "order"}.`)}</p>}
       {error && <p role="alert" className="mt-1.5 text-[14px] text-bad">{tr(error)}</p>}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        {open.some(canRemember) && <button onClick={() => act("keep")} disabled={!!busy || !free || !open.some((q, i) => said[i] && canRemember(q))} className={cx(button.base, button.accent)}>{busy === "keep" ? <Working>{tr("Sending…")}</Working> : <><Check size={15} aria-hidden />{tr("Send and remember")}</>}</button>}
-        {open.length > 0 && <button onClick={() => act("send")} disabled={!!busy || !free || !message} className={cx(button.base, button.line)}>{busy === "send" ? <Working>{tr("Sending…")}</Working> : tr("Send once")}</button>}
-        {!open.length && draft.text && <button onClick={() => act("send")} disabled={!!busy || !free || !text.trim()} className={cx(button.base, button.accent)}>{busy === "send" ? <Working>{tr("Sending…")}</Working> : <><Check size={15} aria-hidden />{tr("Approve & send")}</>}</button>}
+        {free && open.some(canRemember) && <button onClick={() => act("keep")} disabled={!!busy || !open.some((q, i) => said[i] && canRemember(q))} className={cx(button.base, button.accent)}>{busy === "keep" ? <Working>{tr("Sending…")}</Working> : <><Check size={15} aria-hidden />{tr("Send and remember")}</>}</button>}
+        {free && open.length > 0 && <button onClick={() => act("send")} disabled={!!busy || !message} className={cx(button.base, button.line)}>{busy === "send" ? <Working>{tr("Sending…")}</Working> : tr("Send once")}</button>}
+        {free && !open.length && draft.text && <button onClick={() => act("send")} disabled={!!busy || !text.trim()} className={cx(button.base, button.accent)}>{busy === "send" ? <Working>{tr("Sending…")}</Working> : <><Check size={15} aria-hidden />{tr("Approve & send")}</>}</button>}
         {!open.length && draft.text && <button onClick={() => { box.current?.focus(); box.current?.setSelectionRange(text.length, text.length); }} disabled={!!busy} className={cx(button.base, button.line)}><Pencil size={14} aria-hidden />{tr("Edit")}</button>}
         <button onClick={() => act("drop")} disabled={!!busy} className={cx(button.base, draft.text || open.length ? "text-ink-3 hover:text-ink" : button.line)}>{busy === "drop" ? <Working>{draft.text || open.length ? tr("Dismissing…") : tr("Saving…")}</Working> : draft.text || open.length ? tr("Dismiss") : tr("Done, I've handled it")}</button>
       </div>
@@ -330,7 +333,7 @@ function Bubble({ m, chat, ai, onChange }: { m: MessageItem; chat: string; ai: b
   );
 }
 
-function Reply({ id, closesAt, ai, suggested, onSent }: { id: string; closesAt: string; ai: boolean; suggested: string | null; onSent: () => Promise<void> }) {
+function Reply({ id, ai, suggested, onSent }: { id: string; ai: boolean; suggested: string | null; onSent: () => Promise<void> }) {
   const tr = useTr();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -395,7 +398,7 @@ function Reply({ id, closesAt, ai, suggested, onSent }: { id: string; closesAt: 
             )}
         </div>
       )}
-      <p role={error ? "alert" : undefined} className={cx("mt-2 text-[13px]", error ? "text-bad" : "text-ink-3")}>{error ? tr(error) : tr(`You can reply freely until ${day(closesAt) === "Today" ? "today" : day(closesAt, tr.lang)}, ${time(closesAt, tr.lang)}.`)}</p>
+      {error && <p role="alert" className="mt-2 text-[13px] text-bad">{tr(error)}</p>}
     </form>
   );
 }
@@ -432,7 +435,6 @@ function TemplateReply({ id, onSent }: { id: string; onSent: () => Promise<void>
 
   return (
     <form onSubmit={send} className="space-y-3">
-      <p className="text-[14.5px] text-ink-2">{tr("It's been over 24 hours since this customer wrote, so WhatsApp only allows an approved template until they reply.")}</p>
       {error && <p role="alert" className="text-[14px] text-bad">{tr(error)}</p>}
       {!templates && !error && <p className="text-[14px] text-ink-3">{tr("Loading templates…")}</p>}
       {templates && !templates.length && <p className="text-[14px] text-ink-3">{tr("You have no approved text templates yet. Create one in Meta's WhatsApp Manager.")}</p>}

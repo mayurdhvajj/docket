@@ -7,7 +7,8 @@ import { cx } from "@/components/landing/styles";
 import { api } from "@/lib/client";
 import type { ConversationItem } from "@/lib/inbox";
 import { STAGE_LABEL, summary, type OrderCard } from "@/lib/orders";
-import { Avatar, Tag } from "./bits";
+import { Avatar } from "./Avatar";
+import { Tag } from "./bits";
 import { useTr } from "./Frame";
 
 export const TRY = ["Who should I reply to first?", "Which payments are still pending?", "What is due this week?", "How much did I confirm this month, and at what margin?"];

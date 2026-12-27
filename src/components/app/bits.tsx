@@ -1,5 +1,4 @@
 import { cx } from "@/components/landing/styles";
-import { initials } from "@/lib/format";
 
 export const panel = "rounded-2xl border border-line bg-surface";
 /** Buttons inside the app: squarer and smaller than the website's. */
@@ -13,10 +12,6 @@ export const act = {
 const tones = { ok: "bg-ok-soft text-ok", warn: "bg-warn-soft text-warn", bad: "bg-bad-soft text-bad", neutral: "bg-bg-2 text-ink-2" };
 export type Tone = keyof typeof tones;
 export const Tag = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => <span className={cx("inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12.5px] font-medium leading-5", tones[tone])}>{children}</span>;
-
-export const Avatar = ({ name, size = 38 }: { name: string; size?: number }) => (
-  <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-full bg-bg-2 text-[13px] font-bold text-ink-2">{initials(name.replace(/[^\p{L}\p{N}\s]/gu, "")) || "?"}</span>
-);
 
 export const Bar = ({ pct, tone = "ink" }: { pct: number; tone?: "ink" | "ok" | "warn" }) => (
   <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-line-2"><span className={cx("block h-full rounded-full", { ink: "bg-ink", ok: "bg-ok", warn: "bg-warn" }[tone])} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} /></span>

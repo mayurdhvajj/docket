@@ -1,25 +1,33 @@
 # Instagram
 
-Docket doesn't work with Instagram yet. It can't read, answer or take orders from Instagram messages.
+Docket reads a shop's Instagram text messages, fills in the orders and replies, using Meta's official Instagram API. It works today. Once Meta approves us, we can connect any business.
 
-## What doesn't work
+## What works and what doesn't
 
 | Feature | State |
 | --- | --- |
-| Connect an Instagram account | **Not yet** |
-| Read and answer direct messages | **Not yet** |
-| Make orders from Instagram chats | **Not yet** |
-| Comments and story replies | **Not yet** |
+| Read and answer text messages | **Works** |
+| Fill in orders, send prices and confirm them | **Works** |
+| Connect any business's account | After Meta's approval |
+| Open photos and voice notes in Docket | **Not yet.** The chat says one was sent, and you open it in Instagram |
+| Comments, story replies and reels | **Not yet** |
+| See replies you type in the Instagram app | **Not yet.** Pause AI in that chat before you answer there |
 
-Some pictures on our website show Instagram. They are a preview with sample data.
+One picture on our website shows Docket reading a reel. It is a preview, marked "Coming soon".
 
-## What you can do today
+## How to get connected
 
-- Keep answering Instagram messages in the Instagram app.
-- Send customers to your website or WhatsApp number to order. Orders from a [connected website](https://www.mydocket.store/developers/website) or [WhatsApp number](https://www.mydocket.store/developers/whatsapp) do reach Docket.
+1. [Join the waitlist](https://www.mydocket.store/waitlist) and tell us you sell on Instagram.
+2. Your account needs to be a professional one (Business or Creator). It's free, in the Instagram app's settings. You don't need a Facebook Page.
+3. Once Meta has approved us, we connect the account and make your login.
 
-## What we plan
+Instagram messages come to the same inbox as WhatsApp, and use the same orders, prices and rules.
 
-Instagram messages will come to the same inbox as WhatsApp, and use the same orders, prices and rules. Like WhatsApp, this needs Meta's approval, so we don't have a date.
+## Instagram's own rules
 
-If you sell mostly on Instagram, [say so when you join the waitlist](https://www.mydocket.store/waitlist). It helps us decide what to build first.
+- **24 hours.** You can reply for 24 hours after a customer's last message. Instagram has no templates like WhatsApp's, so after that the customer has to write first.
+- **Long replies.** Instagram allows about 1,000 letters in English and fewer in Indian scripts. Docket splits longer replies into two or more messages.
+
+## What the AI sees
+
+If you turn AI on, the words of the chat are read by Sarvam AI. Customers' names and account ids from Instagram aren't sent. More is in our [privacy policy](https://www.mydocket.store/privacy).
