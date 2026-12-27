@@ -8,9 +8,9 @@ import { getDb } from "./sql";
 import { explain } from "./whatsapp";
 
 type Obj = Record<string, unknown>;
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
-const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
-const str = (v: unknown, max = 5000): string | null => (typeof v === "string" && v ? v.replaceAll("\0", "").slice(0, max) : null);
+export const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+export const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+export const str = (v: unknown, max = 5000): string | null => (typeof v === "string" && v ? v.replaceAll("\0", "").slice(0, max) : null);
 const digits = (v: unknown) => str(v, 40)?.replace(/\D/g, "") || null;
 
 type Channel = { id: string; business_id: string };
@@ -45,7 +45,7 @@ function describe(m: Obj): { body: string; media: string | null } | null {
   }
 }
 
-async function conversationFor(ch: Channel, phone: string | null, userId: string | null, name: string | null): Promise<string> {
+export async function conversationFor(ch: Channel, phone: string | null, userId: string | null, name: string | null): Promise<string> {
   const db = await getDb();
   type Conv = { id: string; phone: string | null; wa_user_id: string | null; name: string | null };
   const by = async (col: "phone" | "wa_user_id", v: string | null) =>
@@ -68,6 +68,16 @@ async function conversationFor(ch: Channel, phone: string | null, userId: string
   if ((phone && phone !== c.phone) || (userId && userId !== c.wa_user_id) || (name && name !== c.name))
     await db.query("UPDATE conversations SET phone = COALESCE(?, phone), wa_user_id = COALESCE(?, wa_user_id), name = COALESCE(?, name) WHERE id = ?", [phone, userId, name, c.id]);
   return c.id;
+}
+
+/** Saves one message from a customer. Returns its id, or null if we already had it. */
+export async function saveMessage(ch: Channel, conversation: string, m: { mid: string; type: string; body: string; media: string | null; seconds: unknown }): Promise<string | null> {
+  const [added] = await (await getDb()).query<{ id: string }>(
+    `INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, media_id, sent_at, received_at)
+     VALUES (?, ?, ?, ?, ?, 'in', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+    [randomUUID(), ch.business_id, ch.id, conversation, m.mid, m.type, m.body, m.media, when(m.seconds), new Date().toISOString()],
+  );
+  return added?.id ?? null;
 }
 
 const STEPS: Record<string, number> = { sent: 1, delivered: 2, read: 3, played: 4, failed: 9 };
@@ -98,12 +108,8 @@ export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
         if (!wamid || !(phone || userId) || !shown) continue;
         const person = people.find((p) => (userId && p.user_id === userId) || (phone && digits(p.wa_id) === phone));
         const conversation = await conversationFor(ch, phone, userId, str(obj(person?.profile).name, 200));
-        const [added] = await db.query<{ id: string }>(
-          `INSERT INTO messages (id, business_id, channel_id, conversation_id, wamid, direction, type, body, media_id, sent_at, received_at)
-           VALUES (?, ?, ?, ?, ?, 'in', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
-          [randomUUID(), ch.business_id, ch.id, conversation, wamid, str(m.type, 40) ?? "unknown", shown.body, shown.media, when(m.timestamp), new Date().toISOString()],
-        );
-        if (added) arrived.push({ business: ch.business_id, conversation, message: added.id });
+        const id = await saveMessage(ch, conversation, { mid: wamid, type: str(m.type, 40) ?? "unknown", body: shown.body, media: shown.media, seconds: m.timestamp });
+        if (id) arrived.push({ business: ch.business_id, conversation, message: id });
       }
 
       for (const s of list(v.statuses)) {

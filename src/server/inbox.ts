@@ -2,27 +2,30 @@ import "server-only";
 
 // Reading and replying to conversations. Every function takes the business id and stays inside it.
 
-import { MAX_TEXT, WINDOW_MS, type ConversationItem, type MessageItem, type Thread } from "@/lib/inbox";
+import { MAX_TEXT, WINDOW_MS, type ConversationItem, type MessageItem, type Thread, type Via } from "@/lib/inbox";
 import type { Draft } from "@/lib/desk";
 import { getSettings } from "./desk";
+import { isInstagram, sendInstagram } from "./instagram";
 import { openOrders } from "./orders";
 import { historyOf, latestQuote, tasksFor } from "./quotes";
 import { getDb } from "./sql";
 import { fillTemplate, isSite, listTemplates, sendTemplate, sendText, WhatsAppError } from "./whatsapp";
 
+const viaOf = (channel: string): Via => (isInstagram(channel) ? "instagram" : isSite(channel) ? "website" : "whatsapp");
+
 export async function listConversations(business: string): Promise<ConversationItem[]> {
   const db = await getDb();
-  const rows = await db.query<Omit<ConversationItem, "needs"> & { draft: string | null }>(
-    `SELECT c.id, c.name, c.phone, c.draft, COALESCE(m.by_ai, 0) AS by_ai, m.body, m.direction, m.sent_at AS at,
+  const rows = await db.query<Omit<ConversationItem, "needs" | "via"> & { draft: string | null; channel: string }>(
+    `SELECT c.id, c.name, c.phone, c.draft, ch.phone_number_id AS channel, COALESCE(m.by_ai, 0) AS by_ai, m.body, m.direction, m.sent_at AS at,
        (SELECT COUNT(*) FROM messages u WHERE u.conversation_id = c.id AND u.direction = 'in' AND u.received_at > COALESCE(c.read_at, '')) AS unread
-     FROM conversations c
+     FROM conversations c JOIN channels ch ON ch.id = c.channel_id
      JOIN messages m ON m.id = (SELECT x.id FROM messages x WHERE x.conversation_id = c.id ORDER BY x.sent_at DESC, x.received_at DESC LIMIT 1)
      WHERE c.business_id = ? ORDER BY m.sent_at DESC LIMIT 200`,
     [business],
   );
-  return rows.map(({ draft, ...r }) => {
+  return rows.map(({ draft, channel, ...r }) => {
     const d = draft ? (JSON.parse(draft) as Draft) : null;
-    return { ...r, unread: Number(r.unread), needs: d ? (d.reason ?? "Reply ready to send") : null };
+    return { ...r, via: viaOf(channel), unread: Number(r.unread), needs: d ? (d.reason ?? "Reply ready to send") : null };
   });
 }
 
@@ -68,7 +71,7 @@ export async function getThread(business: string, id: string): Promise<Thread | 
     return { order, quote, tasks, advance: order.total ? Math.ceil((order.total * rules.advance) / 100) : 0 };
   }));
   const { order, quote, tasks, advance } = orders[0] ?? { order: null, quote: null, tasks: [], advance: 0 };
-  return { id: c.id, name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off" && !site, mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, orders, history, advance, site: site ? { email: c.email } : null };
+  return { id: c.id, via: viaOf(c.phone_number_id), name: c.name, phone: c.phone, messages, closesAt: closes, order, ai: mode !== "off" && !site, mode, paused: !!c.ai_paused, draft: c.draft ? (JSON.parse(c.draft) as Draft) : null, quote, tasks, orders, history, advance, site: site ? { email: c.email } : null };
 }
 
 /** Marks everything up to the newest message the person has actually seen. */
@@ -78,6 +81,8 @@ export async function markRead(business: string, id: string, upTo: string) {
 
 export type Result = { ok: true } | { ok: false; status: number; error: string };
 const fail = (status: number, error: string): Result => ({ ok: false, status, error });
+/** Instagram has no templates, so a quiet customer has to write first. */
+const QUIET = "It's been over 24 hours since this customer wrote, so Instagram doesn't allow a reply until they write again.";
 const noChat = () => fail(409, "This order was placed on your website, so there's no chat to reply in.");
 
 /**
@@ -99,7 +104,7 @@ async function deliver(c: Conv, business: string, messageId: string, type: strin
   } catch (e) {
     const known = e instanceof WhatsAppError;
     if (!known) console.error("[docket] send failed", e);
-    const error = !known || e.unsure ? "WhatsApp didn't confirm this. Check with the customer before sending it again." : e.message;
+    const error = !known || e.unsure ? `${isInstagram(c.phone_number_id) ? "Instagram" : "WhatsApp"} didn't confirm this. Check with the customer before sending it again.` : e.message;
     await db.query("UPDATE messages SET error = ? WHERE id = ?", [error, messageId]);
     return fail(502, error);
   }
@@ -112,24 +117,25 @@ async function deliver(c: Conv, business: string, messageId: string, type: strin
 export async function reply(business: string, id: string, messageId: string, text: string, byAi = false): Promise<Result> {
   const body = text.trim();
   if (!body) return fail(400, "Write a message first.");
-  if (body.length > MAX_TEXT) return fail(400, `WhatsApp allows up to ${MAX_TEXT} characters.`);
+  if (body.length > MAX_TEXT) return fail(400, `A message can have up to ${MAX_TEXT} characters.`);
   const c = await find(business, id);
   if (!c) return fail(404, "That conversation wasn't found.");
   if (isSite(c.phone_number_id)) return noChat();
-  const closes = await closesAt(id);
-  if (!closes || Date.parse(closes) <= Date.now()) return fail(409, "It's been more than 24 hours since the customer's last message. Send a template instead.");
-  return deliver(c, business, messageId, "text", body, () => sendText(c.phone_number_id, c, body), byAi);
+  const closes = await closesAt(id), insta = isInstagram(c.phone_number_id);
+  if (!closes || Date.parse(closes) <= Date.now()) return fail(409, insta ? QUIET : "It's been more than 24 hours since the customer's last message. Send a template instead.");
+  return deliver(c, business, messageId, "text", body, () => (insta ? sendInstagram(c.phone_number_id, c.wa_user_id, body) : sendText(c.phone_number_id, c, body)), byAi);
 }
 
 export async function templatesFor(business: string, id: string) {
   const c = await find(business, id);
-  return !c ? null : isSite(c.phone_number_id) ? [] : listTemplates(c.waba_id);
+  return !c ? null : isSite(c.phone_number_id) || isInstagram(c.phone_number_id) ? [] : listTemplates(c.waba_id);
 }
 
 export async function replyWithTemplate(business: string, id: string, messageId: string, name: string, language: string, values: string[]): Promise<Result> {
   const c = await find(business, id);
   if (!c) return fail(404, "That conversation wasn't found.");
   if (isSite(c.phone_number_id)) return noChat();
+  if (isInstagram(c.phone_number_id)) return fail(409, QUIET);
   let t;
   try {
     t = (await listTemplates(c.waba_id)).find((x) => x.name === name && x.language === language);

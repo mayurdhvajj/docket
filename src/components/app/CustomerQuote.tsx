@@ -8,11 +8,11 @@ import type { PublicQuote } from "@/server/quotes";
 
 const day = (d: string) => new Date(d.length === 10 ? d + "T00:00:00+05:30" : d).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 const STATE: Record<PublicQuote["status"], string> = {
-  open: "", approved: "Thank you! The shop will confirm your order on WhatsApp.", confirmed: "Your order is confirmed. Thank you!",
+  open: "", approved: "Thank you! The shop will confirm your order in your chat.", confirmed: "Your order is confirmed. Thank you!",
   expired: "This quote has expired. Please ask the shop for a new one.", replaced: "The shop has sent you a newer quote. Please use the latest link in your chat.",
 };
 
-/** What a customer sees from the link in WhatsApp. No login. */
+/** What a customer sees from the link in their chat. No login. */
 export function CustomerQuote({ token, initial }: { token: string; initial: PublicQuote }) {
   const [q, setQ] = useState(initial);
   const [busy, setBusy] = useState(false);

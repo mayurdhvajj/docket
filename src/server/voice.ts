@@ -5,6 +5,7 @@ import "server-only";
 
 import { getSettings } from "./desk";
 import { find } from "./inbox";
+import { isInstagram } from "./instagram";
 import { hasSecret, languageOf, speakable } from "./order-prompt";
 import { allowAi } from "./orders";
 import { speakAs, speakOut, spokenLanguage } from "./sarvam";
@@ -23,6 +24,7 @@ export async function voiceReply(business: string, conversation: string, message
     const [last] = await db.query<{ type: string; transcript: string | null }>("SELECT type, transcript FROM messages WHERE conversation_id = ? AND business_id = ? AND direction = 'in' AND type <> 'reaction' ORDER BY received_at DESC, id DESC LIMIT 1", [conversation, business]);
     if (last?.type !== "audio" || !(await allowAi(business))) return;
     const c = await find(business, conversation);
+    if (c && isInstagram(c.phone_number_id)) return; // text only for now
     // Marked first, so a retried request can't send a second recording.
     const [mine] = await db.query("UPDATE messages SET media_id = 'making-voice' WHERE id = ? AND business_id = ? AND direction = 'out' AND error IS NULL AND media_id IS NULL RETURNING id", [message, business]);
     if (!c || !mine) return;

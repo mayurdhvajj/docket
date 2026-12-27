@@ -14,6 +14,7 @@ import { addAbout, getSettings, listItems } from "./desk";
 import { findFile, openFile } from "./files";
 import { find, reply } from "./inbox";
 import type { Arrived } from "./incoming";
+import { isInstagram } from "./instagram";
 import { adds, asksFor, customerSaid, hasSecret, isFile, sameNumbers, type Piece } from "./order-prompt";
 import { allowAi, isEnquiry, loadChat, madeTogether, openOrders, said, saveParts, saveReading, written, type Line as Message } from "./orders";
 import { confirmQuote, expired, makeQuote, markSent, note, quotesById, sentQuote } from "./quotes";
@@ -324,7 +325,7 @@ async function finish(a: Arrived, plan: Plan, { text, quotes, did, rules }: { te
     if (left.length || !quotes.length) return hold(a, { ...plan, auto: false, reason: left.length < quotes.length ? "Said yes, but one of the quotes has changed. The others are confirmed" : "Said yes, but the quote has changed" }, text, left);
   }
   const id = idFrom(`auto:${a.message}`), r = await reply(business, conversation, id, text, true);
-  if (!r.ok) return hold(a, { ...plan, auto: false, reason: "WhatsApp didn't take Docket's reply. Check the chat before sending again" }, text, quotes);
+  if (!r.ok) return hold(a, { ...plan, auto: false, reason: isInstagram((await find(business, conversation))?.phone_number_id ?? "") ? "Instagram didn't take Docket's reply. Check the chat before sending again" : "WhatsApp didn't take Docket's reply. Check the chat before sending again" }, text, quotes);
   await afterSending(business, plan.action, quotes, "docket", rules);
   if (did) await note(business, conversation, "docket", did);
   if (plan.later) await hold(a, { action: "hold", auto: false, reason: plan.later, discount: 0, sticky: false, rest: true });

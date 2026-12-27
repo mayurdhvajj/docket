@@ -16,6 +16,7 @@ import { OwnVoice } from "./OwnVoice";
 import { panel } from "./bits";
 import { PriceList, type Listed } from "./PriceList";
 import { Shell } from "./Shell";
+import { InstagramCard } from "./InstagramCard";
 import { SiteOrders } from "./SiteOrders";
 import { rich } from "@/lib/rich";
 import { Confirm } from "./Confirm";
@@ -46,6 +47,7 @@ export function Shop({ view, business, initial, start }: { view: "items" | "rule
               <RulesForm rules={s.rules} onSaved={(rules) => setS({ ...s, rules })} />
               <OwnVoice ai={s.mode !== "off"} />
               <About about={s.about} ai={s.mode !== "off"} />
+              <InstagramCard />
               <SiteOrders />
             </>
           )}

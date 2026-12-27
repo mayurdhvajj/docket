@@ -13,7 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 
 const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", VOICE_KEY = "test-voice-key", URL_ = `http://localhost:${PORT}`;
-const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token";
+const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token", INSTA = "test-insta-token", INSTA_SECRET = "test-insta-secret", ACCOUNT = "17841400000000001";
 const CONTACT = "hello.docket@example.com";
 const PHONE_ID = "100000000000001", WABA = "200000000000001";
 const PG = process.env.TEST_DATABASE_URL || "";
@@ -21,7 +21,7 @@ if (PG && !["localhost", "127.0.0.1"].includes(new URL(PG).hostname)) throw new 
 
 /* ---------- fake Meta ---------- */
 const calls = [];
-let mode = "ok", n = 0;
+let mode = "ok", insta = "ok", owns = "ok", n = 0;
 const templates = [
   { name: "hello_world", language: "en_US", status: "APPROVED", components: [{ type: "HEADER", format: "TEXT", text: "Hi" }, { type: "BODY", text: "Welcome" }] },
   { name: "order_ready", language: "en", status: "APPROVED", components: [{ type: "BODY", text: "Hi {{1}}, order {{2}} is ready." }] },
@@ -33,9 +33,15 @@ const meta = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const raw = Buffer.concat(chunks).toString("latin1"), form = /multipart/.test(req.headers["content-type"] ?? "");
-  const call = { method: req.method, url: req.url, auth: req.headers.authorization, form: form && raw, body: raw && !form ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null };
+  const call = { method: req.method, url: req.url, auth: req.headers.authorization, form: form && raw, body: raw && !form ? (/urlencoded/.test(req.headers["content-type"] ?? "") ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(Buffer.concat(chunks).toString("utf8"))) : null };
   calls.push(call);
   const out = (status, b) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(b)); };
+  if (req.headers.authorization === `Bearer ${INSTA}`) {
+    if (req.url === "/v27.0/me/assigned_instagram_accounts?fields=id,username") return out(200, { data: { ok: [{ id: ACCOUNT, username: "test.shop24" }], none: [], two: [{ id: ACCOUNT }, { id: "17841400000000002" }], number: [{ id: 17841400000000001 }] }[owns] });
+    if (req.url.includes("/subscribed_apps")) return out(200, { success: true });
+    if (req.url.endsWith("/messages")) return insta === "expired" || (insta === "second" && /^b/.test(call.body.message.text)) ? out(400, { error: { code: 190, message: "secret detail" } }) : out(200, { recipient_id: "x", message_id: `mid.out${++n}` });
+    return req.url.includes("/900001?") ? out(200, { name: "Insta Meera", username: "meera" }) : out(400, { error: { code: 100 } });
+  }
   if (req.url.includes("/message_templates")) return out(200, { data: templates });
   if (req.url.endsWith("/subscribed_apps")) return out(200, { success: true });
   if (req.url.endsWith("/media")) return mode === "no-media" ? out(400, { error: { code: 131053 } }) : out(200, { id: "uploaded1" });
@@ -130,11 +136,13 @@ const text = (id, from, body, { user, name, ago = 0, type } = {}) => ({
   contacts: [{ profile: { name }, ...(from ? { wa_id: from } : {}), user_id: user }],
   messages: [{ id, ...(from ? { from } : {}), from_user_id: user, timestamp: secs(ago), type: "text", text: { body }, ...type }],
 });
+const instaRaw = (raw, sig) => fetch(`${URL_}/api/webhooks/instagram`, { method: "POST", body: raw, headers: { "content-type": "application/json", ...(sig ? { "x-hub-signature-256": sig } : {}) } });
+const dm = async (mid, from, message, { ago = 0, account = ACCOUNT, key = INSTA_SECRET } = {}) => { const at = Date.now() - ago * 1000, raw = JSON.stringify({ object: "instagram", entry: [{ id: account, time: at, messaging: [{ sender: { id: from }, recipient: { id: account }, timestamp: at, message: { mid, ...message } }] }] }); const r = await instaRaw(raw, sign(raw, key)); assert.equal(r.status, 200); };
 let cookie = "";
 const call = async (p, method = "GET", body, headers = {}) => {
   const r = await fetch(URL_ + p, { method, redirect: "manual", headers: { cookie, ...(method !== "GET" ? { origin: URL_, "content-type": "application/json" } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text();
-  assert(!t.includes(TOKEN) && !t.includes(SECRET) && !t.includes(AI_KEY), "a secret reached the browser");
+  assert(!t.includes(INSTA) && !t.includes(TOKEN) && !t.includes(SECRET) && !t.includes(AI_KEY), "a secret reached the browser");
   let data = null;
   try { data = JSON.parse(t); } catch {}
   return { status: r.status, data, cookie: r.headers.getSetCookie?.()[0]?.split(";")[0], location: r.headers.get("location"), raw: r.headers.getSetCookie?.()[0] ?? "" };
@@ -1139,6 +1147,52 @@ const checks = {
       assert.equal(await given("919877700007", "PV-22 or XPV-1, one@example.com"), "?");
     } finally { [order, match, kind, answer] = was; await call("/api/shop/key", "DELETE"); }
   },
+  async "an Instagram message becomes a chat, once, and only from a signed webhook"() {
+    const forged = JSON.stringify({ object: "instagram", entry: [] });
+    assert.equal((await instaRaw(forged)).status, 403); assert.equal((await instaRaw(forged, sign(forged, "other"))).status, 403);
+    assert.equal(await (await fetch(`${URL_}/api/webhooks/instagram?hub.mode=subscribe&hub.challenge=77&hub.verify_token=${VERIFY}`)).text(), "77");
+    await setMode("off");
+    await dm("mid.early", "900001", { text: "too early" }); assert.equal((await chats()).some((c) => c.via === "instagram"), false);
+    { const mine = cookie; cookie = ""; assert.equal((await call("/api/shop/instagram")).status, 401); assert.equal((await call("/api/shop/instagram", "POST")).status, 401); cookie = mine; }
+    assert.equal((await call("/api/shop/instagram", "POST", {}, { origin: "https://evil.example" })).status, 403);
+    assert.deepEqual((await call("/api/shop/instagram")).data, { can: true, account: null });
+    for (owns of ["none", "two", "number"]) assert.equal((await call("/api/shop/instagram", "POST")).status, 409); owns = "ok"; assert.equal((await call("/api/shop/instagram")).data.account, null);
+    for (let i = 0; i < 2; i++) assert.deepEqual((await call("/api/shop/instagram", "POST")).data, { can: true, account: "test.shop24" });
+    assert(calls.some((c) => c.method === "POST" && c.url === `/v27.0/${ACCOUNT}/subscribed_apps` && c.body.subscribed_fields === "messages"));
+    await Promise.all([1, 2, 3].map(() => dm("mid.1", "900001", { text: "28 T-shirts please" })));
+    const c = await until("a named chat", () => chat("Insta Meera"));
+    assert.equal(c.via, "instagram"); assert.equal(c.phone, null); assert.equal(c.unread, 1); assert.equal((await chat("Asha")).via, "whatsapp");
+    await dm("mid.echo", ACCOUNT, { text: "from the shop", is_echo: true }); await dm("mid.2", "900001", { attachments: [{ type: "image", payload: { url: "https://evil.example/x" } }] }, { key: SECRET });
+    await dm("mid.3", "900001", { attachments: [{ type: "ig_reel", payload: { url: "https://x" } }] }); await dm("mid.else", "900009", { text: "hi" }, { account: "17841499999999999" });
+    const t = await thread(c.id); assert.equal(t.via, "instagram");
+    assert.deepEqual(t.messages.map((m) => [m.type, m.body, m.media]), [["text", "28 T-shirts please", false], ["image", "Photo", false], ["other", "Sent something Docket can't show yet", false]]);
+    await dm("mid.1", "900001", { is_deleted: true }); assert.equal((await thread(c.id)).messages[0].body, "Deleted this message");
+    const other = JSON.stringify({ object: "instagram", entry: [{ id: ACCOUNT, time: 1, changes: [{ field: "messages", value: { sender: { id: "900004" }, recipient: { id: ACCOUNT }, timestamp: secs(60), message: { mid: "mid.changes", text: "the other shape" } } }, { field: "comments", value: { id: "1", text: "a comment" } }] }] });
+    assert.equal((await instaRaw(other, sign(other))).status, 200); const o = (await chats()).find((x) => x.body === "the other shape"); assert(Math.abs(Date.now() - 60_000 - Date.parse(o.at)) < 10_000);
+    await dm("mid.n1", "900002", { text: "no name" }); await until("a nameless chat", async () => (await chats()).find((x) => x.body === "no name" && x.name === "Instagram customer"));
+  },
+  async "replies on Instagram fit its limits, and Docket answers there too"() {
+    const c = await chat("Insta Meera"), say = (text, id = randomUUID()) => call(`/api/inbox/${c.id}`, "POST", { messageId: id, text }), out = (from) => sends().slice(from).map((s) => s.body);
+    let before = sends().length; const id = randomUUID(); await Promise.all([say("hello", id), say("hello", id)]);
+    assert.deepEqual(out(before), [{ recipient: { id: "900001" }, message: { text: "hello" } }]); assert.equal(sends().at(-1).url, `/v27.0/${ACCOUNT}/messages`); assert.equal(sends().at(-1).auth, `Bearer ${INSTA}`);
+    const link = "https://example.com/q/abcdefghijklmnopqrstuvwx", long = Array.from({ length: 30 }, () => "મારે ટી-શર્ટ જોઈએ છે").join("\n") + ` 🙏 ${link}`; before = sends().length;
+    assert.equal((await say(long)).status, 200); const parts = out(before).map((b) => b.message.text);
+    assert(parts.length > 1 && parts.every((p) => Buffer.byteLength(p) <= 1000)); assert(parts.at(-1).endsWith(link)); assert.equal(parts.join(" ").replace(/\s+/g, " "), long.replace(/\s+/g, " "));
+    assert((await say("🙏".repeat(600))).status === 200 && !sends().at(-1).body.message.text.includes("\ufffd"));
+    insta = "expired"; let r = await say("x"); assert.equal(r.status, 502); assert.match(r.data.error, /Instagram access token/); assert(!r.data.error.includes("secret detail"));
+    insta = "second"; r = await say("a".repeat(990) + " " + "b".repeat(50)); assert.match(r.data.error, /Only part/); insta = "ok";
+    await dm("mid.old", "900003", { text: "yesterday" }, { ago: 25 * 3600 }); const old = await until("an old chat", async () => (await chats()).find((x) => x.body === "yesterday")); before = sends().length;
+    r = await call(`/api/inbox/${old.id}`, "POST", { messageId: randomUUID(), text: "hi" }); assert.equal(r.status, 409); assert.match(r.data.error, /until they write again/);
+    assert.deepEqual((await call(`/api/inbox/${old.id}/templates`)).data.templates, []); assert.equal((await call(`/api/inbox/${old.id}`, "POST", { messageId: randomUUID(), template: "hello_world", language: "en_US", values: [] })).status, 409); assert.equal(sends().length, before);
+    const was = [order, kind, match, answer]; order = { address: null, due: null }; kind = { intent: "details", sure: 0.95, care: 0.1 }; match = { items: [], other: [], still_needed: [] }; answer = null;
+    try {
+      await setMode("auto"); before = sends().length; const start = heard.length;
+      await dm("mid.auto", "900001", { text: "28 T-shirts for my team" });
+      const t = await until("Docket's answer", async () => { const x = await thread(c.id); return x.messages.at(-1).by_ai && x; });
+      assert.equal(sends().at(-1).body.recipient.id, "900001"); assert.equal(sends().length, before + 1); assert.equal(t.order.quantity, 28);
+      assert(!heard.slice(start).some((h) => h.raw.includes("Insta Meera") || h.raw.includes("900001")), "a name or id reached the AI");
+    } finally { [order, kind, match, answer] = was; }
+  },
   async "password guessing is slowed down"() {
     let last;
     for (let i = 0; i < 11; i++) last = await call("/api/auth/login", "POST", { email: "owner@example.com", password: "guess" });
@@ -1165,7 +1219,7 @@ let log = "";
 await new Promise((r) => meta.listen(META, "127.0.0.1", r));
 await new Promise((r) => sarvam.listen(SARVAM, "127.0.0.1", r));
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
-  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, SARVAM_VOICE_KEY: VOICE_KEY, SARVAM_ORG_ID: "org1", SARVAM_WORKSPACE_ID: "ws1", SARVAM_AGENT_ID: "agent1", DOCKET_LOCAL_SITES: "1", DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
+  env: { ...process.env, DATABASE_URL: PG, VERCEL: "", DOCKET_DATA_DIR: dir, META_GRAPH_URL: `http://127.0.0.1:${META}`, META_ACCESS_TOKEN: TOKEN, META_APP_SECRET: SECRET, INSTAGRAM_ACCESS_TOKEN: INSTA, INSTAGRAM_APP_SECRET: INSTA_SECRET, META_VERIFY_TOKEN: VERIFY, DOCKET_SETUP_CODE: CODE, SARVAM_URL: `http://127.0.0.1:${SARVAM}`, SARVAM_API_KEY: AI_KEY, SARVAM_VOICE_KEY: VOICE_KEY, SARVAM_ORG_ID: "org1", SARVAM_WORKSPACE_ID: "ws1", SARVAM_AGENT_ID: "agent1", DOCKET_LOCAL_SITES: "1", DOCKET_READ_WAIT_MS: "300", CONTACT_EMAIL: CONTACT },
 });
 for (const s of [app.stdout, app.stderr]) s.on("data", (d) => (log += d));
 let failed = 0;
@@ -1178,7 +1232,7 @@ try {
   for (const [name, run] of Object.entries(checks)) {
     try { await run(); console.log("ok    " + name); } catch (e) { failed++; console.log("FAIL  " + name + "\n      " + (e.stack ?? e).split("\n").slice(0, 12).join("\n      ")); }
   }
-  assert(!log.includes(TOKEN) && !log.includes(SECRET) && !log.includes(AI_KEY) && !log.includes(VOICE_KEY), "a secret reached the logs");
+  assert(!log.includes(INSTA) && !log.includes(INSTA_SECRET) && !log.includes(TOKEN) && !log.includes(SECRET) && !log.includes(AI_KEY) && !log.includes(VOICE_KEY), "a secret reached the logs");
 } finally {
   app.kill(); meta.close(); meta.closeAllConnections(); sarvam.close(); sarvam.closeAllConnections();
   await new Promise((r) => (app.exitCode !== null || app.signalCode ? r() : app.once("exit", r)));

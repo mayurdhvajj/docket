@@ -35,7 +35,7 @@ export async function putOff(business: string): Promise<Item[]> {
   }
   const say = (o: OrderCard, kind: Kind, fact: string, title: string, message: string) => {
     const c = last.get(o.conversation_id);
-    items.push({ chatWords: [], kind, chat: o.conversation_id, who: o.customer, number: o.number, open: !!c?.open, fact: `Order #${o.number} (${summary(o)}). ${fact}`, own: { title, message } });
+    items.push({ chatWords: [], kind, chat: o.conversation_id, who: o.customer, number: o.number, open: !!c?.open, fact: `Order #${o.number} (${summary(o)}). ${fact}`, own: { title, message: c?.shut ? "" : message } });
   };
   for (const o of orders.filter((x) => !isClosed(x.status) || x.status === "delivered")) {
     if (busy.has(o.conversation_id)) continue;

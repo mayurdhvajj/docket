@@ -10,6 +10,7 @@ import { isClosed, isSold, missing, STAGE_LABEL, summary, type OrderCard } from 
 import { indiaDay } from "./day";
 import { hasSecret } from "./order-prompt";
 import { listOrders, overview } from "./orders";
+import { isInstagram } from "./instagram";
 import { getDb } from "./sql";
 
 const HOUR = 3_600_000;
@@ -23,20 +24,20 @@ export function safeWords(body: string, most = 160) {
   return t.length > most ? `${t.slice(0, most)}…` : t;
 }
 
-export type Chat = { id: string; who: string; draft: Draft | null; fromCustomer: boolean; words: string; at: string; /** WhatsApp still allows a free reply. */ open: boolean; orders: OrderCard[] };
+export type Chat = { id: string; who: string; draft: Draft | null; fromCustomer: boolean; words: string; at: string; /** WhatsApp or Instagram still allows a free reply. */ open: boolean; /** On Instagram, where nothing can be sent once that closes. */ shut: boolean; orders: OrderCard[] };
 /** Every chat of the last two weeks, with its latest message. */
 export async function recentChats(business: string, orders: OrderCard[]): Promise<Chat[]> {
   const now = Date.now();
-  const rows = await (await getDb()).query<{ id: string; who: string; draft: string | null; direction: string; body: string; transcript: string | null; at: string; last_in: string | null }>(
-    `SELECT c.id, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS who, c.draft, m.direction, m.body, m.transcript, m.sent_at AS at,
+  const rows = await (await getDb()).query<{ id: string; who: string; draft: string | null; direction: string; body: string; transcript: string | null; at: string; last_in: string | null; channel: string }>(
+    `SELECT c.id, COALESCE(c.name, '+' || c.phone, 'WhatsApp customer') AS who, c.draft, m.direction, m.body, m.transcript, m.sent_at AS at, ch.phone_number_id AS channel,
        (SELECT MAX(i.sent_at) FROM messages i WHERE i.conversation_id = c.id AND i.direction = 'in') AS last_in
-     FROM conversations c JOIN messages m ON m.id = (SELECT x.id FROM messages x WHERE x.conversation_id = c.id ORDER BY x.sent_at DESC, x.received_at DESC LIMIT 1)
+     FROM conversations c JOIN channels ch ON ch.id = c.channel_id JOIN messages m ON m.id = (SELECT x.id FROM messages x WHERE x.conversation_id = c.id ORDER BY x.sent_at DESC, x.received_at DESC LIMIT 1)
      WHERE c.business_id = ? AND m.sent_at > ? ORDER BY m.sent_at DESC LIMIT 100`,
     [business, new Date(now - 14 * 24 * HOUR).toISOString()],
   );
   return rows.map((r) => ({
     id: r.id, who: r.who, draft: r.draft ? (JSON.parse(r.draft) as Draft) : null, fromCustomer: r.direction === "in", words: safeWords(r.transcript || r.body), at: r.at,
-    open: !!r.last_in && Date.parse(r.last_in) + WINDOW_MS > now, orders: orders.filter((o) => o.conversation_id === r.id && !isClosed(o.status)),
+    shut: isInstagram(r.channel) && !(r.last_in && Date.parse(r.last_in) + WINDOW_MS > now), open: !!r.last_in && Date.parse(r.last_in) + WINDOW_MS > now, orders: orders.filter((o) => o.conversation_id === r.id && !isClosed(o.status)),
   }));
 }
 export const needsOwner = (c: Chat) => c.fromCustomer || !!c.draft;

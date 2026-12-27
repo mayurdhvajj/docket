@@ -268,6 +268,17 @@ Catch up needs no setup. The voice assistant needs an agent in [Sarvam Voice Age
 3. **Instructions:** the text in [`docs/voice-agent.md`](docs/voice-agent.md).
 4. Commit the agent, then add `SARVAM_VOICE_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` to the server.
 
+### Try Instagram (optional)
+
+Docket can read and answer text messages on one Instagram account you own, for testing. It adds two settings:
+
+| Setting | What it is |
+| --- | --- |
+| `INSTAGRAM_ACCESS_TOKEN` | The token Meta makes for your Instagram account. Without it, Instagram stays off |
+| `INSTAGRAM_APP_SECRET` | Only if Instagram is in a different Meta app from WhatsApp. Otherwise leave it empty, and `META_APP_SECRET` is used |
+
+The steps in Meta's dashboard are in [docs/instagram.md](docs/instagram.md). Other shops can't connect until Meta approves the app.
+
 ### Put it online
 
 Import the repository in Vercel, add the variables from `.env.example`, set `DATABASE_URL` to a Postgres database (Neon works), and deploy. The tables are created on first use.
@@ -278,7 +289,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 65 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 67 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

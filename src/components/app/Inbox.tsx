@@ -50,7 +50,7 @@ export function Inbox({ business, initial }: { business: string; initial: Conver
   const go = (id: string | null) => window.history.pushState(null, "", id ? `/inbox?c=${id}` : "/inbox");
 
   return (
-    <Shell business={business} notice={offline} focus={!!open} title={tr("Inbox")} sub={tr("Every WhatsApp chat in one place")}>
+    <Shell business={business} notice={offline} focus={!!open} title={tr("Inbox")} sub={tr("Every chat in one place")}>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_1fr] xl:grid-cols-[320px_1fr]">
         <nav aria-label={tr("Conversations")} className={cx("min-h-0 overflow-y-auto border-line bg-surface lg:block lg:border-r", open && "hidden")}>
           {!items.length && (
@@ -71,7 +71,7 @@ export function Inbox({ business, initial }: { business: string; initial: Conver
             {shown.map((c) => (
               <li key={c.id}>
                 <button onClick={() => go(c.id)} aria-current={open === c.id ? "true" : undefined} className={cx("flex w-full gap-3 border-b border-line-2 px-3.5 py-3 text-left transition-colors focus-visible:-outline-offset-2", open === c.id ? "bg-accent-soft/60" : "hover:bg-bg-2/60")}>
-                  <span className="relative shrink-0 self-start"><Avatar name={who(c)} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-surface"><ChannelBadge ch="whatsapp" size={15} /></span></span>
+                  <span className="relative shrink-0 self-start"><Avatar name={who(c)} /><span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-surface"><ChannelBadge ch={c.via} size={15} /></span></span>
                   <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className={cx("truncate text-[14.5px]", c.unread ? "font-bold" : "font-semibold")}>{who(c)}</span>
@@ -147,7 +147,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
     <div className={cx("h-full min-w-0 flex-1 flex-col", showOrder ? "hidden xl:flex" : "flex")}>
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-4">
         <button onClick={onBack} aria-label={tr("Back to conversations")} className="grid h-11 w-11 place-items-center lg:hidden"><ArrowLeft size={20} /></button>
-        <span className="max-sm:hidden"><ChannelBadge ch={thread?.site ? "website" : "whatsapp"} size={22} /></span>
+        <span className="max-sm:hidden"><ChannelBadge ch={thread?.via ?? "whatsapp"} size={22} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15.5px] font-semibold leading-tight">{thread ? who(thread) : tr("Loading…")}</h2>
           {thread && <p className="truncate text-[13.5px] text-ink-3">{thread.name && thread.phone && <span className="max-sm:hidden">+{thread.phone}, </span>}{thread.site ? tr("From your website") : thread.mode === "off" ? tr("AI is off") : thread.paused ? tr("AI is paused here") : tr(MODES[thread.mode].name)}</p>}
@@ -171,7 +171,7 @@ function Chat({ id, onBack, onChange }: { id: string; onBack: () => void; onChan
       {thread && !thread.site && (
         <div className="shrink-0 border-t border-line bg-surface px-3 py-3 md:px-6">
           <div className="mx-auto max-w-3xl">
-            {free ? <Reply id={id} closesAt={thread.closesAt!} ai={thread.ai} suggested={suggestion(thread)} onSent={sent} /> : <TemplateReply id={id} onSent={sent} />}
+            {free ? <Reply id={id} closesAt={thread.closesAt!} ai={thread.ai} suggested={suggestion(thread)} onSent={sent} /> : thread.via === "instagram" ? <p className="text-[14.5px] text-ink-2">{tr("It's been over 24 hours since this customer wrote, so Instagram doesn't allow a reply until they write again.")}</p> : <TemplateReply id={id} onSent={sent} />}
           </div>
         </div>
       )}
