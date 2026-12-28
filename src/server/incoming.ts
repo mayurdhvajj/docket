@@ -88,6 +88,15 @@ export async function saveMessage(ch: Channel, conversation: string, m: { mid: s
   return added?.id ?? null;
 }
 
+/** The owner answered from their phone, so nothing waits for them here, unless the customer has written again since. */
+export async function answeredElsewhere(conversation: string, message: string) {
+  await (await getDb()).query(
+    `UPDATE conversations SET draft = NULL, read_at = ? WHERE id = ? AND NOT EXISTS (
+       SELECT 1 FROM messages WHERE conversation_id = ? AND direction = 'in' AND sent_at > (SELECT sent_at FROM messages WHERE id = ?))`,
+    [new Date().toISOString(), conversation, conversation, message],
+  );
+}
+
 /** The sender took these messages back, so their words and our copies of the files go too. */
 export async function forget(channel: string, mids: string[]) {
   const db = await getDb(), marks = mids.map(() => "?").join();
@@ -99,13 +108,18 @@ const STEPS: Record<string, number> = { sent: 1, delivered: 2, read: 3, played: 
 
 export type Arrived = { business: string; conversation: string; message: string; /** How long to wait for more messages, in ms. */ wait?: number };
 
-/** Saves everything in one webhook call and returns the new messages. Throws only if the database fails, so Meta tries again later. */
-export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
+/**
+ * Saves everything in one webhook call. Returns the new messages from customers, and the ones the shop sent from the WhatsApp Business app.
+ * Throws only if the database fails, so Meta tries again later.
+ */
+export async function saveWebhook(payload: unknown): Promise<{ arrived: Arrived[]; sent: Arrived[] }> {
   const db = await getDb();
-  const arrived: Arrived[] = [];
+  const arrived: Arrived[] = [], sent: Arrived[] = [];
   for (const entry of list(obj(payload).entry)) {
     for (const change of list(entry.changes)) {
-      if (change.field !== "messages") continue;
+      // Echoes are what the owner types in the WhatsApp Business app, for numbers used in both places.
+      const out = change.field === "smb_message_echoes";
+      if (change.field !== "messages" && !out) continue;
       const v = obj(change.value);
       const numberId = str(obj(v.metadata).phone_number_id, 60);
       const [ch] = numberId ? await db.query<Channel>("SELECT id, business_id FROM channels WHERE phone_number_id = ?", [numberId]) : [];
@@ -115,23 +129,25 @@ export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
       }
 
       const people = list(v.contacts);
-      for (const m of list(v.messages)) {
+      for (const m of list(out ? v.message_echoes : v.messages)) {
         const older = str(obj(m.revoke).original_message_id ?? obj(m.edit).original_message_id, 300);
         if (m.type === "revoke" || m.type === "edit") {
           const edited = obj(obj(m.edit).message), now = m.type === "edit" ? describe(edited) : null;
           if (older && m.type === "revoke") await forget(ch.id, [older]);
-          else if (older && now) await db.query("UPDATE messages SET body = ? WHERE channel_id = ? AND wamid = ? AND direction = 'in'", [now.body, ch.id, older]);
+          else if (older && now) await db.query("UPDATE messages SET body = ? WHERE channel_id = ? AND wamid = ? AND direction = ? AND type <> 'other'", [now.body, ch.id, older, out ? "out" : "in"]);
           continue;
         }
         const wamid = str(m.id, 300);
-        const phone = digits(m.from);
-        const userId = str(m.from_user_id, 200);
+        const phone = digits(out ? m.to : m.from);
+        const userId = str(out ? m.to_user_id : m.from_user_id, 200);
         const shown = describe(m);
         if (!wamid || !(phone || userId) || !shown) continue;
         const person = people.find((p) => (userId && p.user_id === userId) || (phone && digits(p.wa_id) === phone));
         const conversation = await conversationFor(ch, phone, userId, str(obj(person?.profile).name, 200));
-        const id = await saveMessage(ch, conversation, { mid: wamid, type: str(m.type, 40) ?? "unknown", body: shown.body, media: shown.media, seconds: m.timestamp });
-        if (id) arrived.push({ business: ch.business_id, conversation, message: id });
+        const id = await saveMessage(ch, conversation, { mid: wamid, type: str(m.type, 40) ?? "unknown", body: shown.body, media: shown.media, seconds: m.timestamp, out });
+        if (!id) continue;
+        (out ? sent : arrived).push({ business: ch.business_id, conversation, message: id });
+        if (out) await answeredElsewhere(conversation, id);
       }
 
       for (const s of list(v.statuses)) {
@@ -150,5 +166,5 @@ export async function saveWebhook(payload: unknown): Promise<Arrived[]> {
       }
     }
   }
-  return arrived;
+  return { arrived, sent };
 }

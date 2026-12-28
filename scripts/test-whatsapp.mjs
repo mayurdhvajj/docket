@@ -12,6 +12,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import pg from "pg";
 
+/** A page without its styles, which are inside it and full of numbers. Data always has quotes in its braces and styles don't, so only styles go. */
+const noStyles = (html) => html.replace(/unicode-range:[^;"}]*/g, "").replace(/[^"{}<>]*\{[^"{}<>]*\}/g, "");
 const FIRST = Number(process.env.TEST_PORT) || 3221, PORT = FIRST, META = FIRST + 1, SARVAM = FIRST + 2, AI_KEY = "test-sarvam-key", VOICE_KEY = "test-voice-key", URL_ = `http://localhost:${PORT}`;
 const SECRET = "test-app-secret", VERIFY = "test-verify-token", CODE = "test-setup-code-123456", TOKEN = "test-access-token", INSTA = "test-insta-token", INSTA_SECRET = "test-insta-secret", ACCOUNT = "17841400000000001";
 const CONTACT = "hello.docket@example.com";
@@ -528,7 +530,7 @@ const checks = {
   },
   async "the customer's link shows no costs and can be approved once"() {
     const c = await chat("Paused"), t = await thread(c.id), [{ token }] = await sql("SELECT token FROM quotes WHERE id = ?", [t.quote.id]);
-    const page = await (await fetch(`${URL_}/q/${token}`)).text(); assert(page.includes("5,140"));
+    const page = noStyles(await (await fetch(`${URL_}/q/${token}`)).text()); assert(page.includes("5,140")); assert.equal(noStyles('.a_110{width:110px}{"cost":110}<p>110</p>'), '{"cost":110}<p>110</p>');
     for (const w of ["3280", "3,280", "110", "cost", "minMargin", "profit", "Paused"]) { const at = page.indexOf(w); assert(at < 0, `the page shows "${w}": ${page.slice(Math.max(0, at - 120), at + 60)}`); }
     const post = (tk, o = URL_) => fetch(`${URL_}/api/q/${tk}`, { method: "POST", headers: { origin: o } });
     assert.equal((await post(token, "https://evil.example")).status, 403); assert.equal((await post("x".repeat(24))).status, 404);
@@ -1208,6 +1210,25 @@ const checks = {
     await send("r.5", "interactive", { type: "product", product: { title: "Blue mug" } }); await hook(text("r.6", "919822200001", "20 mugs", { user: "IN.rare", name: "Rare" })); await hook(text("r.7", "919822200001", "my secret", { user: "IN.rare", name: "Rare" }));
     await send("r.8", "edit", { original_message_id: "r.6", message: { type: "text", text: { body: "30 mugs" } } }); await send("r.9", "revoke", { original_message_id: "r.7" });
     assert.deepEqual((await thread((await chat("Rare")).id)).messages.map((m) => m.body), ["Order from your WhatsApp catalogue: 2 × MUG-1 at INR 240, gift wrap please", "Shared a contact: Kiran, +91 98000 00000", "Sent a poll. Open WhatsApp to see it", "Sent something only WhatsApp can show, such as a view-once photo. Open WhatsApp to see it", "Asked about Blue mug", "30 mugs", "Deleted this message"]);
+  },
+  async "replies typed in the WhatsApp Business app show up once, and Docket leaves that message to the owner"() {
+    const who = { user: "IN.app", name: "App user" }, from = "919822200002", echo = async (id, part, ago = 0, to = { to: from, to_user_id: "IN.app" }) => {
+      const raw = JSON.stringify({ object: "whatsapp_business_account", entry: [{ id: WABA, changes: [{ field: "smb_message_echoes", value: { messaging_product: "whatsapp", metadata: { phone_number_id: PHONE_ID }, contacts: [{ wa_id: from, user_id: "IN.app" }], message_echoes: [{ from: "15550001111", ...to, id, timestamp: secs(ago), ...part }] } }] }] });
+      assert.equal((await hookRaw(raw, sign(raw))).status, 200);
+    }, says = (body) => ({ type: "text", text: { body } });
+    await setMode("off"); await hook(text("a.1", from, "is it ready?", { ...who, ago: 60 })); const c = await chat("App user"), mine = async () => (await thread(c.id)).messages.filter((m) => m.direction === "out"); assert.equal(c.unread, 1);
+    await Promise.all([1, 2, 3].map(() => echo("a.2", says("Yes, come by 5"), 30))); let ms = await mine(); assert.deepEqual(ms.map((m) => [m.body, m.by_ai]), [["Yes, come by 5", 0]]);
+    const now = await chat("App user"); assert.deepEqual([now.id, now.unread], [c.id, 0], "the phone reply went to another chat, or left it unread");
+    await hook(text("a.3", from, "and the bill?", { ...who, ago: 10 })); await echo("a.4", says("late echo"), 20); assert.equal((await chat("App user")).unread, 1, "an old reply hid a newer question");
+    await echo("a.5", { type: "edit", edit: { original_message_id: "a.2", message: { type: "text", text: { body: "Yes, come by 6" } } } }); await echo("a.6", { type: "edit", edit: { original_message_id: "a.1", message: { type: "text", text: { body: "changed" } } } }); await echo("a.7", { type: "revoke", revoke: { original_message_id: "a.4" } });
+    ms = (await thread(c.id)).messages; assert(ms.some((m) => m.body === "is it ready?")); assert.deepEqual((await mine()).map((m) => m.body), ["Yes, come by 6", "Deleted this message"]);
+    // Docket's own message, sent back to us, isn't shown twice.
+    const count = (await mine()).length; await call(`/api/inbox/${c.id}`, "POST", { messageId: randomUUID(), text: "From Docket" }); const [row] = await sql("SELECT wamid FROM messages WHERE conversation_id = ? AND body = 'From Docket'", [c.id]); await echo(row.wamid, says("From Docket")); assert.equal((await mine()).length, count + 1);
+    // No phone number, only the user id: still the same chat.
+    await echo("a.8", says("by id"), 0, { to_user_id: "IN.app" }); assert((await mine()).some((m) => m.body === "by id"));
+    // With Docket answering, a reply from the phone stops Docket's.
+    await setMode("auto"); const before = sends().length; await hook(text("a.9", from, "28 T-shirts please", who)); await echo("a.10", says("I'll handle this one")); await pause(9000);
+    assert.equal(sends().length, before, "Docket answered after the owner did"); assert.equal((await thread(c.id)).draft, null); await setMode("off");
   },
   async "replies on Instagram fit its limits, and Docket answers there too"() {
     const c = await chat("Insta Meera"), say = (text, id = randomUUID()) => call(`/api/inbox/${c.id}`, "POST", { messageId: id, text }), out = (from) => sends().slice(from).map((s) => s.body);

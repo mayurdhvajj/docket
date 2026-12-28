@@ -107,5 +107,14 @@ details:not(.group) > summary::before {
 details:not(.group)[open] > summary::before { rotate: 45deg; }
 
 * { scrollbar-width: thin; scrollbar-color: #cbc8bf transparent; }
+/* The page's own scrollbar: a slim pill with nothing behind it, so the page's colour shows. Firefox can't draw it and keeps the thin one. */
+@supports selector(::-webkit-scrollbar) {
+  html { scrollbar-width: auto; scrollbar-color: auto; --pill: rgb(26 26 24 / 0.5); }
+  html:has(.on-dark) { --pill: rgb(255 253 246 / 0.6); }
+  html::-webkit-scrollbar { width: 14px; }
+  html::-webkit-scrollbar-track { background: transparent; }
+  html::-webkit-scrollbar-thumb { min-height: 56px; border: 4px solid transparent; border-radius: 99px; background: var(--pill) padding-box; }
+  html::-webkit-scrollbar-thumb:hover, html::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: var(--color-accent); }
+}
 
 .no-scrollbar { scrollbar-width: none; }

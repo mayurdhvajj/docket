@@ -12,6 +12,7 @@ Docket reads a shop's WhatsApp chats, fills in the orders and replies, using Met
 | Fill in orders, send prices and confirm them | **Works** |
 | Send a template Meta has already approved | **Works** |
 | Connect any business's number | After Meta's approval |
+| See replies you type in the WhatsApp Business app | **Ready in Docket**, but only for a number Meta has linked to both. We can link numbers that way once Meta approves Docket as a Tech Provider |
 | Create new templates in Docket | **Not yet.** Create them in Meta's WhatsApp Manager |
 | Send photos or files from Docket | **Not yet** |
 | WhatsApp groups and calls | **No** |

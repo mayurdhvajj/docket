@@ -7,7 +7,7 @@ import { ChannelBadge } from "@/components/ChannelBadge";
 import { Select } from "@/components/Pick";
 import { btn, cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
-import { api, usePoll } from "@/lib/client";
+import { api, usePoll, newId } from "@/lib/client";
 import { MAX_TEXT, type ConversationItem, type MessageItem, type TemplateItem, type Thread, type Via } from "@/lib/inbox";
 import { canRemember, MODES, type Draft } from "@/lib/desk";
 import { LANGUAGES, missing, type Language } from "@/lib/orders";
@@ -374,7 +374,7 @@ function Reply({ id, ai, suggested, onSent }: { id: string; ai: boolean; suggest
     setBusy(true);
     setError("");
     try {
-      await api(`/api/inbox/${id}`, "POST", { messageId: crypto.randomUUID(), text });
+      await api(`/api/inbox/${id}`, "POST", { messageId: newId(), text });
       setText("");
       setBefore(null);
     } catch (x) {
@@ -437,7 +437,7 @@ function TemplateReply({ id, onSent }: { id: string; onSent: () => Promise<void>
     setBusy(true);
     setError("");
     try {
-      await api(`/api/inbox/${id}`, "POST", { messageId: crypto.randomUUID(), template: t.name, language: t.language, values: t.fields.map((f) => values[f] ?? "") });
+      await api(`/api/inbox/${id}`, "POST", { messageId: newId(), template: t.name, language: t.language, values: t.fields.map((f) => values[f] ?? "") });
       setValues({});
     } catch (x) {
       setError((x as Error).message);

@@ -6,6 +6,7 @@ import { btn, cx, section, wrap } from "./styles";
 import { Waitlist } from "./Waitlist";
 import { rich } from "@/lib/rich";
 import { siteTr } from "@/server/site";
+import type { Tr } from "@/lib/tr";
 
 /* ---------- before / after ---------- */
 export function Problem() {
@@ -46,21 +47,22 @@ export function Problem() {
 }
 
 /* ---------- how it works ---------- */
+// `eg` follows one order all the way through: the same 28 T-shirts as the demo in the hero.
+export const orderSteps = (tr: Tr) => [
+  { t: tr("Read"), d: tr("Docket reads your customer's messages and listens to their voice notes, in their language."), eg: [tr("28 team T-shirts"), tr("Logo front, names back"), tr("Up to ₹5,000")] },
+  { t: tr("Ask"), d: tr("It fills in the order and asks for anything missing, like the date, size or address."), eg: [tr("Before 25 Dec"), tr("Club address"), "10 M, 12 L, 6 XL"] },
+  { t: tr("Price"), d: tr("It works out the price from your price list and makes sure you still earn enough."), eg: [tr("Cost ₹3,930"), tr("Price ₹4,999"), tr("Profit 21.4%, minimum 20%")] },
+  { t: tr("Deliver"), d: tr("When the customer says yes, you get a to-do list so the order is ready on time."), eg: [tr("You confirm the payment"), tr("Packed per player"), tr("At the club before 25 Dec")] },
+];
+
 export function HowItWorks() {
   const tr = siteTr();
-  // `eg` follows one order all the way through: the same 28 T-shirts as the demo in the hero.
-  const steps = [
-    { t: tr("Read"), d: tr("Docket reads your customer's messages and listens to their voice notes, in their language."), eg: [tr("28 team T-shirts"), tr("Logo front, names back"), tr("Up to ₹5,000")] },
-    { t: tr("Ask"), d: tr("It fills in the order and asks for anything missing, like the date, size or address."), eg: [tr("Before 25 Dec"), tr("Club address"), "10 M, 12 L, 6 XL"] },
-    { t: tr("Price"), d: tr("It works out the price from your price list and makes sure you still earn enough."), eg: [tr("Cost ₹3,930"), tr("Price ₹4,999"), tr("Profit 21.4%, minimum 20%")] },
-    { t: tr("Deliver"), d: tr("When the customer says yes, you get a to-do list so the order is ready on time."), eg: [tr("You confirm the payment"), tr("Packed per player"), tr("At the club before 25 Dec")] },
-  ];
   return (
     <section tabIndex={-1} id="how-it-works" className={section}>
       <div className={wrap}>
         <SectionHead title={tr("How an order moves through Docket.")} />
         <ol className="grid border-l border-ink sm:grid-cols-2 sm:gap-y-10 sm:border-l-0 lg:grid-cols-4 lg:grid-rows-[auto_auto_auto] lg:gap-y-0">
-          {steps.map((s) => (
+          {orderSteps(tr).map((s) => (
             <li key={s.t} className="pb-10 pl-5 last:pb-0 sm:border-t sm:border-ink sm:pb-0 sm:pl-0 sm:pr-8 sm:pt-5 lg:row-span-3 lg:grid lg:grid-rows-subgrid">
               <h3 className="font-display text-[24px] font-medium leading-none tracking-[-0.02em]">{s.t}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{s.d}</p>
@@ -77,39 +79,41 @@ export function HowItWorks() {
 }
 
 /* ---------- features ---------- */
+export type FeatureGroup = { g: string; items: { t: string; d?: string; soon?: string }[] };
+// `soon` lists what isn't built yet. Move it into `d` once it works.
+export const featureGroups = (tr: Tr): FeatureGroup[] => [
+  { g: tr("Reading the chat"), items: [
+    { t: tr("One inbox"), d: tr("All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Email and PDFs.") },
+    { t: tr("Orders filled in for you"), d: tr("The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price."), soon: tr("A warning when a new message doesn't match an old one.") },
+    { t: tr("Asks for missing details"), d: tr("Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”.") },
+    { t: tr("Answers customer questions"), d: tr("Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you, and can remember what you say for the next customer.") },
+  ] },
+  { g: tr("Giving a price"), items: [
+    { t: tr("Price and profit"), d: tr("Delivery and packing costs are added for you. Every price is checked so you earn at least the minimum you set."), soon: tr("Three price options for the customer to choose from.") },
+    { t: tr("Discounts"), d: tr("When a customer asks for a lower price, Docket stays within the discount limit and minimum profit you set."), soon: tr("Suggesting a swap to fit the budget.") },
+    { t: tr("A link to the price"), d: tr("Customers open the price on their phone and say yes, with no login. They never see your costs."), soon: tr("Removing items, uploading photos and choosing packaging on the link.") },
+  ] },
+  { g: tr("After the yes"), items: [
+    { t: tr("Payment checks"), d: tr("When a customer says “payment done”, Docket asks you to check your account first. Only you can mark an order as paid."), soon: tr("Payment links that mark the order as paid for you.") },
+    { t: tr("To-do list"), d: tr("Each order gets a list of tasks with dates, and your home screen shows what's due soon."), soon: tr("Alerts for late suppliers and days with too many orders.") },
+    { t: tr("Reminders"), d: tr("If a customer goes quiet, forgets a detail or hasn't paid the advance, a message is ready for you to send."), soon: tr("Sending them on a schedule.") },
+  ] },
+  { g: tr("Running the shop"), items: [
+    { t: tr("Ask Docket"), d: tr("Ask things like “Which payments are still pending?” or “What is due this week?” The answers come from your own orders."), soon: tr("Asking from WhatsApp.") },
+    { t: tr("Your rules"), d: tr("You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK.") },
+    { t: tr("Website orders"), d: tr("Connect your website to Docket, so the orders placed there show up next to your chat orders. Change an order's status in Docket and your website shows it too.") },
+    { t: tr("Reports"), soon: tr("Which products sell best, which earn you the least, and why customers didn't buy.") },
+  ] },
+];
+
 export function Features() {
   const tr = siteTr();
-  // `soon` lists what isn't built yet. Move it into `d` once it works.
-  const groups: { g: string; items: { t: string; d?: string; soon?: string }[] }[] = [
-    { g: tr("Reading the chat"), items: [
-      { t: tr("One inbox"), d: tr("All your WhatsApp and Instagram chats in one place. Docket can tell a new order from a question, a yes, a payment message or a complaint. It can answer a voice note with a voice note, even in your own voice."), soon: tr("Email and PDFs.") },
-      { t: tr("Orders filled in for you"), d: tr("The order is filled in from the chat and updates when the customer changes something. You can see what changed. One chat can have several orders, each with its own date, address and price."), soon: tr("A warning when a new message doesn't match an old one.") },
-      { t: tr("Asks for missing details"), d: tr("Docket knows which products need a photo, a name or a logo, and asks only for what's missing. Short answers are fine, and so is “surprise me”.") },
-      { t: tr("Answers customer questions"), d: tr("Docket answers questions about prices, delivery, materials and how long an order takes, using your price list and notes. If the answer isn't there, it asks you, and can remember what you say for the next customer.") },
-    ] },
-    { g: tr("Giving a price"), items: [
-      { t: tr("Price and profit"), d: tr("Delivery and packing costs are added for you. Every price is checked so you earn at least the minimum you set."), soon: tr("Three price options for the customer to choose from.") },
-      { t: tr("Discounts"), d: tr("When a customer asks for a lower price, Docket stays within the discount limit and minimum profit you set."), soon: tr("Suggesting a swap to fit the budget.") },
-      { t: tr("A link to the price"), d: tr("Customers open the price on their phone and say yes, with no login. They never see your costs."), soon: tr("Removing items, uploading photos and choosing packaging on the link.") },
-    ] },
-    { g: tr("After the yes"), items: [
-      { t: tr("Payment checks"), d: tr("When a customer says “payment done”, Docket asks you to check your account first. Only you can mark an order as paid."), soon: tr("Payment links that mark the order as paid for you.") },
-      { t: tr("To-do list"), d: tr("Each order gets a list of tasks with dates, and your home screen shows what's due soon."), soon: tr("Alerts for late suppliers and days with too many orders.") },
-      { t: tr("Reminders"), d: tr("If a customer goes quiet, forgets a detail or hasn't paid the advance, a message is ready for you to send."), soon: tr("Sending them on a schedule.") },
-    ] },
-    { g: tr("Running the shop"), items: [
-      { t: tr("Ask Docket"), d: tr("Ask things like “Which payments are still pending?” or “What is due this week?” The answers come from your own orders."), soon: tr("Asking from WhatsApp.") },
-      { t: tr("Your rules"), d: tr("You decide how much Docket does on its own. Set your minimum profit, biggest discount, advance and how many days you need. Big orders can wait for your OK.") },
-      { t: tr("Website orders"), d: tr("Connect your website to Docket, so the orders placed there show up next to your chat orders. Change an order's status in Docket and your website shows it too.") },
-      { t: tr("Reports"), soon: tr("Which products sell best, which earn you the least, and why customers didn't buy.") },
-    ] },
-  ];
   return (
     <section tabIndex={-1} id="features" className={section}>
       <div className={wrap}>
         <SectionHead title={tr("What Docket does for you.")} lede={tr("For any shop that takes custom orders on chat: bakers, printers, gift shops, decorators and more.")} />
         <div className="divide-y divide-line border-y border-line">
-          {groups.map(({ g, items }) => (
+          {featureGroups(tr).map(({ g, items }) => (
             <div key={g} className="grid gap-x-10 gap-y-5 py-8 sm:py-10 lg:grid-cols-[240px_1fr]">
               <h3 className="font-display text-[24px] font-medium leading-tight tracking-[-0.02em]">{g}</h3>
               <dl className="divide-y divide-line-2">
@@ -207,26 +211,27 @@ export function FirstShop() {
 }
 
 /* ---------- pricing ---------- */
+// A star marks what isn't built yet.
+export const plans = (tr: Tr) => [
+  { n: "Starter", p: "999", for: tr("For people selling on their own"), f: [tr("WhatsApp inbox"), tr("Orders filled in from chats"), tr("Price list"), tr("Basic order tracking")] },
+  { n: "Growth", p: "2,499", for: tr("For busy shops"), f: [tr("Everything in Starter"), tr("AI replies & voice notes"), tr("Prices with a profit check"), tr("Instagram DMs")], hl: true },
+  { n: "Pro", p: "4,999", for: tr("For growing teams"), f: [tr("Everything in Growth"), tr("Autopilot mode"), tr("Payment links") + "*", tr("More users and reports") + "*"] },
+  { n: "Business", p: "9,999+", for: tr("For large shops"), f: [tr("Everything in Pro"), tr("Steps made for your shop") + "*", tr("Links to your other apps") + "*", tr("Higher usage limits")] },
+];
+
 export function Pricing() {
   const tr = siteTr();
-  const plans = [
-    { n: "Starter", p: "999", for: tr("For people selling on their own"), f: [tr("WhatsApp inbox"), tr("Orders filled in from chats"), tr("Price list"), tr("Basic order tracking")] },
-    { n: "Growth", p: "2,499", for: tr("For busy shops"), f: [tr("Everything in Starter"), tr("AI replies & voice notes"), tr("Prices with a profit check"), tr("Instagram DMs")], hl: true },
-    { n: "Pro", p: "4,999", for: tr("For growing teams"), f: [tr("Everything in Growth"), tr("Autopilot mode"), tr("Payment links") + "*", tr("More users and reports") + "*"] },
-    { n: "Business", p: "9,999+", for: tr("For large shops"), f: [tr("Everything in Pro"), tr("Steps made for your shop") + "*", tr("Links to your other apps") + "*", tr("Higher usage limits")] },
-  ];
   return (
     <section tabIndex={-1} id="pricing" className={section}>
       <div className={wrap}>
         <SectionHead center title={tr("Simple monthly prices.")} lede={tr("It's free for shops that join our pilot.")} />
         <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {plans.map((p) => (
+          {plans(tr).map((p) => (
             <div key={p.n} className={cx("flex flex-col p-6 lg:p-7", p.hl ? "bg-ink text-white" : "bg-surface")}>
               <h3 className="font-display text-[20px] font-medium">{p.n}</h3>
               <p className={cx("mt-1 text-[13.5px]", p.hl ? "text-white/70" : "text-ink-3")}>{p.for}</p>
               <p className="mt-6 font-display text-[38px] font-medium leading-none tracking-[-0.04em] tabular-nums">₹{p.p}<span className={cx("ml-1 font-sans text-[14px] font-normal tracking-normal", p.hl ? "text-white/70" : "text-ink-3")}>{tr("/month")}</span></p>
               <ul className={cx("mt-6 flex-1 divide-y border-t text-[14px]", p.hl ? "divide-white/15 border-white/15" : "divide-line-2 border-line-2")}>
-                {/* A star marks what isn't built yet. */}
                 {p.f.map((x) => <li key={x} className="py-2.5">{x.replace("*", "")}{x.endsWith("*") && <Soon dark={p.hl} />}</li>)}
               </ul>
               <SiteLink href="/waitlist" className={cx(btn.base, btn.md, "mt-6", p.hl ? "bg-white text-ink hover:bg-bg-2" : btn.ghost)}>{p.n === "Business" ? tr("Talk to us") : tr("Join the pilot")}</SiteLink>
@@ -240,19 +245,20 @@ export function Pricing() {
 }
 
 /* ---------- FAQ ---------- */
+export const questions = (tr: Tr) => [
+  [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp or Instagram as they do today. Email is coming soon. If you send a link to the price, it opens in any browser with no login.")],
+  [tr("Can I connect my WhatsApp number today?"), tr("WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.")],
+  [tr("Can it manage orders from my website?"), tr("Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.")],
+  [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],
+  [tr("What happens when it isn't sure?"), tr("It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong.")],
+  [tr("Can I keep my existing WhatsApp Business number?"), tr("Docket uses Meta's official WhatsApp Business service. Some accounts can keep using the WhatsApp Business app with the same number. We'll check yours with you when you join. You can also start with a separate test number.")],
+  [tr("Which languages does it understand?"), tr("English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. It also understands voice notes, mixed languages and Indian languages typed in English letters. It replies in the language your customer used.")],
+  [tr("How does it know my prices?"), tr("You add your price list once. Take a photo of it, upload a spreadsheet or type it in. Docket finds the right items and adds up the total from your prices. AI never makes up a price.")],
+  [tr("Is my customer data safe?"), tr("Yes. Each shop's data is kept separate, and customers never see your costs or profit. If you turn AI on, Sarvam AI reads the chats, but we don't send it your customers' names or phone numbers from their contact details. We never sell your data.")],
+];
+
 export function Faq() {
   const tr = siteTr();
-  const qs = [
-    [tr("Do my customers need to download anything?"), tr("No. They keep using WhatsApp or Instagram as they do today. Email is coming soon. If you send a link to the price, it opens in any browser with no login.")],
-    [tr("Can I connect my WhatsApp number today?"), tr("WhatsApp already works in Docket. Once Meta approves us, we can connect any business. Join the pilot, and we'll contact you about your number.")],
-    [tr("Can it manage orders from my website?"), tr("Yes. Its orders show up in the same place as your WhatsApp orders. When you change an order's status in Docket, your website shows it too. Your developer adds it to your website's server once, with our guide for developers.")],
-    [tr("Will the AI send messages without me knowing?"), tr("Only if you let it. Docket starts in Copilot mode, where nothing is sent until you tap send. You can let it do more later, and stop it or reply yourself at any time.")],
-    [tr("What happens when it isn't sure?"), tr("It checks again with a second AI. If it still isn't sure, it stops and tells you why. It also stops for complaints, refunds, payment messages and delivery dates that look wrong.")],
-    [tr("Can I keep my existing WhatsApp Business number?"), tr("Docket uses Meta's official WhatsApp Business service. Some accounts can keep using the WhatsApp Business app with the same number. We'll check yours with you when you join. You can also start with a separate test number.")],
-    [tr("Which languages does it understand?"), tr("English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. It also understands voice notes, mixed languages and Indian languages typed in English letters. It replies in the language your customer used.")],
-    [tr("How does it know my prices?"), tr("You add your price list once. Take a photo of it, upload a spreadsheet or type it in. Docket finds the right items and adds up the total from your prices. AI never makes up a price.")],
-    [tr("Is my customer data safe?"), tr("Yes. Each shop's data is kept separate, and customers never see your costs or profit. If you turn AI on, Sarvam AI reads the chats, but we don't send it your customers' names or phone numbers from their contact details. We never sell your data.")],
-  ];
   return (
     <section tabIndex={-1} id="faq" className={section}>
       <div className={cx(wrap, "grid gap-x-12 lg:grid-cols-[1fr_1.7fr]")}>
@@ -260,7 +266,7 @@ export function Faq() {
           <SectionHead title={tr("Common questions")} lede={rich(tr("Something else? <a>Write to us</a> and we'll reply by email."), { a: (t) => <SiteLink href="/contact" className="font-semibold text-ink underline decoration-accent underline-offset-4">{t}</SiteLink> })} />
         </div>
         <div className="divide-y divide-line border-y border-line">
-          {qs.map(([q, a]) => (
+          {questions(tr).map(([q, a]) => (
             <details key={q} className="group py-1">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
                 {q}

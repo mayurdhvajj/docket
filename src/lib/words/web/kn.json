@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB ಒಳಗಿನ PDF ಅಥವಾ ಪಟ್ಟಿಯ ಫೋಟೋ ಕೊಡಿ.",
  "Use a photo or PDF under 4 MB.": "4 MB ಒಳಗಿನ ಫೋಟೋ ಅಥವಾ PDF ಕೊಡಿ.",
  "No items found. Try a straighter, sharper photo of the list.": "ಯಾವುದೇ ವಸ್ತು ಸಿಗಲಿಲ್ಲ. ಪಟ್ಟಿಯ ನೇರ ಹಾಗೂ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ.",
- "Something went wrong. Please try again.": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+ "Something went wrong. Please try again.": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+ "Look of this page": "ಈ ಪುಟದ ನೋಟ",
+ "Classic": "ಕ್ಲಾಸಿಕ್",
+ "Lively": "ಜೀವಂತ",
+ "Can you do it for less?": "ಸ್ವಲ್ಪ ಕಡಿಮೆ ಆಗುತ್ತಾ?",
+ "{n} is the lowest I can go.": "{1} ಗಿಂತ ಕಡಿಮೆ ಆಗಲ್ಲ.",
+ "I can do {n}.": "{1} ಗೆ ಕೊಡಬಹುದು.",
+ "20 printed mugs will be {n}.": "20 ಪ್ರಿಂಟೆಡ್ ಮಗ್‌ಗಳಿಗೆ {1} ಆಗುತ್ತೆ.",
+ "Start again": "ಮತ್ತೆ ಶುರು ಮಾಡಿ",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "ಇದು ಒಂದು ಮಾದರಿ ಆರ್ಡರ್. ಚೀಟಿಯಲ್ಲಿ ಅಂಗಡಿಯ ಖರ್ಚು ಮತ್ತು ಲಾಭ ಇದೆ, ಅದು ಗ್ರಾಹಕರಿಗೆ ಯಾವತ್ತೂ ಕಾಣಿಸಲ್ಲ.",
+ "Coming soon:": "ಶೀಘ್ರದಲ್ಲಿ:",
+ "Next slip": "ಮುಂದಿನ ಚೀಟಿ",
+ "Press it again. The price may go lower.": "ಮತ್ತೆ ಒತ್ತಿ. ಬೆಲೆ ಇನ್ನೂ ಕಡಿಮೆ ಆಗಬಹುದು."
 }

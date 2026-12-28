@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MBથી નાની PDF અથવા યાદીનો ફોટો મૂકો.",
  "Use a photo or PDF under 4 MB.": "4 MBથી નાનો ફોટો કે PDF મૂકો.",
  "No items found. Try a straighter, sharper photo of the list.": "કોઈ વસ્તુ ન મળી. યાદીનો સીધો અને ચોખ્ખો ફોટો લો.",
- "Something went wrong. Please try again.": "કંઈક ગડબડ થઈ. ફરી પ્રયત્ન કરો."
+ "Something went wrong. Please try again.": "કંઈક ગડબડ થઈ. ફરી પ્રયત્ન કરો.",
+ "Look of this page": "આ પેજનો દેખાવ",
+ "Classic": "ક્લાસિક",
+ "Lively": "જીવંત",
+ "Can you do it for less?": "થોડું ઓછું થશે?",
+ "{n} is the lowest I can go.": "{1} થી ઓછું નહીં થાય.",
+ "I can do {n}.": "{1} માં થઈ જશે.",
+ "20 printed mugs will be {n}.": "20 પ્રિન્ટેડ મગના {1} થશે.",
+ "Start again": "ફરી શરૂ કરો",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "આ એક નમૂનાનો ઓર્ડર છે. ચિઠ્ઠી પર દુકાનની પડતર અને નફો છે, જે ગ્રાહકને ક્યારેય દેખાતા નથી.",
+ "Coming soon:": "જલદી આવે છે:",
+ "Next slip": "આગલી ચિઠ્ઠી",
+ "Press it again. The price may go lower.": "ફરીથી દબાવો. ભાવ હજી ઘટી શકે છે."
 }

@@ -40,3 +40,11 @@ export function usePoll(run: () => Promise<void>, every = POLL_MS) {
 }
 
 export const dueDay = (d: string, lang: Lang = "en") => when(new Date(d + "T00:00:00"), lang, { day: "numeric", month: "short" });
+
+/** A random id. Browsers only have crypto.randomUUID on https and localhost, so a phone opening the site by an address like 192.168.1.5 needs it made by hand. */
+export function newId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  return Array.from(b, (x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
+}

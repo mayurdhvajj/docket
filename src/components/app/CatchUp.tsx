@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cx } from "@/components/landing/styles";
 import { Working } from "@/components/Working";
-import { api } from "@/lib/client";
+import { api, newId } from "@/lib/client";
 import { plural } from "@/lib/format";
 import { act, panel } from "./bits";
 import { useTr } from "./Frame";
@@ -16,7 +16,7 @@ type Found = { steps: Step[]; left: number; by: "agent" | "docket" };
 function Todo({ s }: { s: Step }) {
   const tr = useTr();
   const [text, setText] = useState(s.message);
-  const [id] = useState(() => crypto.randomUUID()); // the same id on every try, so a second press can't send it twice
+  const [id] = useState(() => newId()); // the same id on every try, so a second press can't send it twice
   const [state, setState] = useState<"" | "busy" | "sent">("");
   const [error, setError] = useState("");
   async function send() {

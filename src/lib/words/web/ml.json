@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB-യിൽ താഴെയുള്ള PDF അല്ലെങ്കിൽ പട്ടികയുടെ ഫോട്ടോ നൽകൂ.",
  "Use a photo or PDF under 4 MB.": "4 MB-യിൽ താഴെയുള്ള ഫോട്ടോയോ PDF-ഓ നൽകൂ.",
  "No items found. Try a straighter, sharper photo of the list.": "സാധനങ്ങളൊന്നും കണ്ടില്ല. പട്ടികയുടെ നേരെയുള്ള, തെളിഞ്ഞ ഫോട്ടോ എടുക്കൂ.",
- "Something went wrong. Please try again.": "എന്തോ തെറ്റ് പറ്റി, ദയവായി വീണ്ടും ശ്രമിക്കുക."
+ "Something went wrong. Please try again.": "എന്തോ തെറ്റ് പറ്റി, ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+ "Look of this page": "ഈ പേജിന്റെ രൂപം",
+ "Classic": "ക്ലാസിക്",
+ "Lively": "സജീവം",
+ "Can you do it for less?": "കുറച്ചു കുറയ്ക്കാമോ?",
+ "{n} is the lowest I can go.": "{1} ൽ കുറച്ച് പറ്റില്ല.",
+ "I can do {n}.": "{1} ന് തരാം.",
+ "20 printed mugs will be {n}.": "20 പ്രിന്റഡ് മഗ്ഗിന് {1} ആകും.",
+ "Start again": "വീണ്ടും തുടങ്ങൂ",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "ഇതൊരു മാതൃകാ ഓർഡറാണ്. കടയുടെ ചെലവും ലാഭവും ചീട്ടിലുണ്ട്, അത് കസ്റ്റമർ ഒരിക്കലും കാണില്ല.",
+ "Coming soon:": "ഉടൻ വരുന്നു:",
+ "Next slip": "അടുത്ത ചീട്ട്",
+ "Press it again. The price may go lower.": "വീണ്ടും അമർത്തൂ. വില ഇനിയും കുറഞ്ഞേക്കാം."
 }

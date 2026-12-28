@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB-க்கு குறைவான PDF அல்லது பட்டியலின் போட்டோ கொடுங்கள்.",
  "Use a photo or PDF under 4 MB.": "4 MB-க்கு குறைவான போட்டோ அல்லது PDF கொடுங்கள்.",
  "No items found. Try a straighter, sharper photo of the list.": "பொருட்கள் எதுவும் கிடைக்கவில்லை. பட்டியலை நேராக, தெளிவாக போட்டோ எடுங்கள்.",
- "Something went wrong. Please try again.": "ஏதோ தவறு நடந்துவிட்டது. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
+ "Something went wrong. Please try again.": "ஏதோ தவறு நடந்துவிட்டது. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+ "Look of this page": "இந்தப் பக்கத்தின் தோற்றம்",
+ "Classic": "கிளாசிக்",
+ "Lively": "உயிரோட்டம்",
+ "Can you do it for less?": "கொஞ்சம் குறைக்க முடியுமா?",
+ "{n} is the lowest I can go.": "{1} க்கு கீழே குறைக்க முடியாது.",
+ "I can do {n}.": "{1} க்கு தரலாம்.",
+ "20 printed mugs will be {n}.": "20 பிரிண்ட் செய்த மக் {1} ஆகும்.",
+ "Start again": "மீண்டும் தொடங்குங்கள்",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "இது ஒரு மாதிரி ஆர்டர். சீட்டில் கடையின் செலவும் லாபமும் இருக்கும், வாடிக்கையாளர்களுக்கு அது ஒருபோதும் தெரியாது.",
+ "Coming soon:": "விரைவில்:",
+ "Next slip": "அடுத்த சீட்டு",
+ "Press it again. The price may go lower.": "மீண்டும் அழுத்துங்கள். விலை இன்னும் குறையலாம்."
 }

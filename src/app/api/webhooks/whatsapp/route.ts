@@ -11,7 +11,7 @@ export const GET = (req: NextRequest) => handshake(req);
 
 export const POST = (req: NextRequest) =>
   receive(req, ["META_APP_SECRET"], async (payload) => {
-    const arrived = await saveWebhook(payload);
+    const { arrived, sent } = await saveWebhook(payload);
     // Meta gets its answer straight away. AI reads the chat afterwards, and the inbox works the same if it can't.
-    if (arrived.length) after(() => handleNewMessages(arrived));
+    if (arrived.length || sent.length) after(() => handleNewMessages(arrived, sent));
   });

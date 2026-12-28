@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { OnePage } from "@/components/landing/OnePage";
+import { Lively } from "@/components/landing/Lively";
 
 export const metadata: Metadata = { title: "How it works · Docket", description: "How Docket handles an order, from the first message to delivery." };
 
 export default function Page() {
-  return <OnePage at="how-it-works" />;
+  return <Lively at="how-it-works" />;
 }

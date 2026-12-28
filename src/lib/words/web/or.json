@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB ରୁ କମ୍ PDF କିମ୍ବା ତାଲିକାର ଫଟୋ ଦିଅନ୍ତୁ।",
  "Use a photo or PDF under 4 MB.": "4 MB ରୁ କମ୍ ଫଟୋ କିମ୍ବା PDF ଦିଅନ୍ତୁ।",
  "No items found. Try a straighter, sharper photo of the list.": "କିଛି ଜିନିଷ ମିଳିଲା ନାହିଁ। ତାଲିକାର ସିଧା ଓ ସ୍ପଷ୍ଟ ଫଟୋ ନିଅନ୍ତୁ।",
- "Something went wrong. Please try again.": "କିଛି ଭୁଲ୍ ହୋଇଗଲା। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+ "Something went wrong. Please try again.": "କିଛି ଭୁଲ୍ ହୋଇଗଲା। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+ "Look of this page": "ଏହି ପେଜର ରୂପ",
+ "Classic": "କ୍ଲାସିକ୍",
+ "Lively": "ଜୀବନ୍ତ",
+ "Can you do it for less?": "ଟିକେ କମ୍ ହେବ କି?",
+ "{n} is the lowest I can go.": "{1} ରୁ କମ୍ ହୋଇପାରିବ ନାହିଁ।",
+ "I can do {n}.": "{1} ରେ ହୋଇଯିବ।",
+ "20 printed mugs will be {n}.": "20 ପ୍ରିଣ୍ଟେଡ୍ ମଗ୍ ପାଇଁ {1} ହେବ।",
+ "Start again": "ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "ଏହା ଏକ ନମୁନା ଅର୍ଡର। ସ୍ଲିପ୍‌ରେ ଦୋକାନର ଖର୍ଚ୍ଚ ଓ ଲାଭ ଅଛି, ଯାହା ଗ୍ରାହକଙ୍କୁ କେବେ ଦେଖାଯାଏ ନାହିଁ।",
+ "Coming soon:": "ଶୀଘ୍ର ଆସୁଛି:",
+ "Next slip": "ପରବର୍ତ୍ତୀ ସ୍ଲିପ୍",
+ "Press it again. The price may go lower.": "ପୁଣି ଦବାନ୍ତୁ। ଦାମ ଆଉ କମିପାରେ।"
 }

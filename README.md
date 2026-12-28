@@ -256,7 +256,7 @@ You need Node.js 24, a [Sarvam API key](https://indus.sarvam.ai/key-management) 
 2. Copy `.env.example` to `.env` and fill it in. Leave `DATABASE_URL` empty to use a local file.
 3. `npm run build`, then `npm start`
 4. Open `http://localhost:3000/setup` and enter your setup code, your phone number ID and your WhatsApp Business Account ID.
-5. In Meta's WhatsApp webhook settings, enter `https://YOUR-ADDRESS/api/webhooks/whatsapp` and your verify token, then subscribe to **messages**. Meta needs a public https address, so use a deployed copy or a tunnel.
+5. In Meta's WhatsApp webhook settings, enter `https://YOUR-ADDRESS/api/webhooks/whatsapp` and your verify token, then subscribe to **messages** and **smb_message_echoes** (replies typed in the WhatsApp Business app). Meta needs a public https address, so use a deployed copy or a tunnel.
 6. Open **Shop**, add your items, prices and rules, and choose a mode. Start with Copilot.
 
 ### Switch on Talk to Docket
@@ -289,7 +289,7 @@ Import the repository in Vercel, add the variables from `.env.example`, set `DAT
 npm run build && npm test
 ```
 
-Runs 70 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
+Runs 71 end-to-end checks against fake Meta and Sarvam servers, without touching real accounts.
 
 ```bash
 node scripts/check-rules.mjs

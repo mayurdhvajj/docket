@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB లోపు PDF లేదా జాబితా ఫోటో ఇవ్వండి.",
  "Use a photo or PDF under 4 MB.": "4 MB లోపు ఫోటో లేదా PDF ఇవ్వండి.",
  "No items found. Try a straighter, sharper photo of the list.": "వస్తువులు ఏవీ దొరకలేదు. జాబితాను నేరుగా, స్పష్టంగా ఫోటో తీయండి.",
- "Something went wrong. Please try again.": "ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి."
+ "Something went wrong. Please try again.": "ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+ "Look of this page": "ఈ పేజీ రూపం",
+ "Classic": "క్లాసిక్",
+ "Lively": "సజీవం",
+ "Can you do it for less?": "కొంచెం తగ్గిస్తారా?",
+ "{n} is the lowest I can go.": "{1} కంటే తగ్గించడం కుదరదు.",
+ "I can do {n}.": "{1} కి ఇవ్వగలను.",
+ "20 printed mugs will be {n}.": "20 ప్రింటెడ్ మగ్గులు {1} అవుతాయి.",
+ "Start again": "మళ్ళీ మొదలుపెట్టండి",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "ఇది ఒక నమూనా ఆర్డర్. చీటీ మీద షాపు ఖర్చు, లాభం ఉంటాయి, అవి కస్టమర్లకు ఎప్పుడూ కనిపించవు.",
+ "Coming soon:": "త్వరలో:",
+ "Next slip": "తర్వాతి చీటీ",
+ "Press it again. The price may go lower.": "మళ్లీ నొక్కండి. ధర ఇంకా తగ్గవచ్చు."
 }

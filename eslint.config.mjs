@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Living Page kit's engine, kept as it came.
+    "src/lib/living/**",
   ]),
 ]);
 

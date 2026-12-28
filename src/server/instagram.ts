@@ -4,7 +4,7 @@ import "server-only";
 // For now it connects one account, whose token is on the server. The token is never logged, stored in the database or sent to the browser.
 
 import { randomUUID } from "node:crypto";
-import { conversationFor, forget, list, obj, saveMessage, str, type Arrived } from "./incoming";
+import { answeredElsewhere, conversationFor, forget, list, obj, saveMessage, str, type Arrived } from "./incoming";
 import { getDb } from "./sql";
 import { WhatsAppError } from "./whatsapp";
 
@@ -147,9 +147,9 @@ async function sentByDocket(conversation: string, text: string) {
  * Saves the messages in one webhook call. Returns the new ones from customers, and every chat that changed.
  * Throws only if the database fails, so Meta tries again later.
  */
-export async function saveInstagram(payload: unknown): Promise<{ arrived: Arrived[]; chats: string[] }> {
-  const db = await getDb(), arrived: Arrived[] = [], chats = new Set<string>();
-  if (obj(payload).object !== "instagram") return { arrived, chats: [] };
+export async function saveInstagram(payload: unknown): Promise<{ arrived: Arrived[]; sent: Arrived[]; chats: string[] }> {
+  const db = await getDb(), arrived: Arrived[] = [], sent: Arrived[] = [], chats = new Set<string>();
+  if (obj(payload).object !== "instagram") return { arrived, sent, chats: [] };
   for (const entry of list(obj(payload).entry)) {
     const account = str(entry.id, 60);
     const [ch] = account ? await db.query<{ id: string; business_id: string }>("SELECT id, business_id FROM channels WHERE phone_number_id = ?", [instagramChannel(account)]) : [];
@@ -177,13 +177,12 @@ export async function saveInstagram(payload: unknown): Promise<{ arrived: Arrive
         const id = await saveMessage(ch, conversation, { mid: ids[i], ...part, seconds: at > 1e11 ? at / 1000 : at, out });
         if (!id) continue;
         chats.add(conversation);
-        if (!out) arrived.push({ business: ch.business_id, conversation, message: id });
-        // The owner has answered, so nothing is waiting for them here any more.
-        else await db.query("UPDATE conversations SET draft = NULL, read_at = ? WHERE id = ?", [new Date().toISOString(), conversation]);
+        (out ? sent : arrived).push({ business: ch.business_id, conversation, message: id });
+        if (out) await answeredElsewhere(conversation, id);
       }
     }
   }
-  return { arrived, chats: [...chats] };
+  return { arrived, sent, chats: [...chats] };
 }
 
 /** Asks Instagram for the names of new customers. Never throws: the chat works without one. */

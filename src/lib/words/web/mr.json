@@ -292,5 +292,17 @@
  "Use a PDF under 4 MB, or a photo of the list.": "4 MB पेक्षा लहान PDF किंवा यादीचा फोटो वापरा.",
  "Use a photo or PDF under 4 MB.": "4 MB पेक्षा लहान फोटो किंवा PDF वापरा.",
  "No items found. Try a straighter, sharper photo of the list.": "वस्तू सापडल्या नाहीत. यादीचा सरळ आणि स्पष्ट फोटो काढा.",
- "Something went wrong. Please try again.": "काहीतरी गडबड झाली. कृपया पुन्हा प्रयत्न करा."
+ "Something went wrong. Please try again.": "काहीतरी गडबड झाली. कृपया पुन्हा प्रयत्न करा.",
+ "Look of this page": "या पेजचं रूप",
+ "Classic": "क्लासिक",
+ "Lively": "जिवंत",
+ "Can you do it for less?": "थोडं कमी होईल का?",
+ "{n} is the lowest I can go.": "{1} पेक्षा कमी होणार नाही.",
+ "I can do {n}.": "{1} मध्ये होईल.",
+ "20 printed mugs will be {n}.": "20 प्रिंटेड मगचे {1} होतील.",
+ "Start again": "पुन्हा सुरू करा",
+ "An example order. The shop's cost and profit are on the slip, and customers never see them.": "ही एक नमुना ऑर्डर आहे. चिठ्ठीवर दुकानाचा खर्च आणि नफा आहे, तो ग्राहकाला कधीच दिसत नाही.",
+ "Coming soon:": "लवकरच:",
+ "Next slip": "पुढची चिठ्ठी",
+ "Press it again. The price may go lower.": "पुन्हा दाबा. किंमत आणखी कमी होऊ शकते."
 }

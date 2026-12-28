@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import * as home from "@/app/page";
+import * as classic from "@/app/classic/page";
 import * as contact from "@/app/contact/page";
 import * as demo from "@/app/demo/page";
 import * as faq from "@/app/faq/page";
@@ -18,7 +19,7 @@ import { shareImage } from "@/lib/share";
 import { setSiteLang, siteWords } from "@/server/site";
 
 // The website in the ten other languages: /hi, /gu/pricing and so on. Each is the English page, with its words changed.
-const PAGES: Record<SitePage, { default: ComponentType; metadata?: Metadata }> = { "": home, product, "how-it-works": how, features, demo, pricing, faq, try: tryIt, contact, waitlist, login };
+const PAGES: Record<SitePage, { default: ComponentType; metadata?: Metadata }> = { "": home, classic, product, "how-it-works": how, features, demo, pricing, faq, try: tryIt, contact, waitlist, login };
 type Props = { params: Promise<{ lang: string; page?: string[] }> };
 
 async function find(params: Props["params"]) {
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, name } = await find(params), tr = await siteWords(lang), m = PAGES[name].metadata;
   const title = m?.title ? `${tr(String(m.title).replace(" · Docket", ""))} · Docket` : `${tr("Selling in DMs?")} ${tr("Try Docket.")}`;
   const description = tr(m?.description ?? "It takes the order, sends the price, tracks the payment and remembers the date. <b>You just pack.</b>").replace(/<\/?b>/g, "");
-  return { ...m, title, description, openGraph: { ...shareImage(name === "demo" ? "demo" : "home"), title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, `/${name}`) } };
+  return { ...m, title, description, openGraph: { ...shareImage(name === "demo" ? "demo" : "home"), title, description, locale: `${lang}_IN` }, alternates: { canonical: sitePath(lang, name === "classic" ? "/" : `/${name}`) } };
 }
 
 export default async function Page({ params }: Props) {

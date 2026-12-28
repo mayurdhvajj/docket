@@ -24,7 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // Browser extensions add their own attributes to <html>; this ignores those, on this tag only.
     // data-scroll-behavior: sections scroll smoothly, but a new page opens straight at the top.
     <html suppressHydrationWarning lang="en" data-scroll-behavior="smooth" className={`${geist.variable} ${bricolage.variable} antialiased`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {/* Only in "next dev": Chrome on iPhone tags every form and box for its autofill before React starts, and Next then reports an issue on the screen. Take the tags off again. */}
+        {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: 'new MutationObserver((all)=>{for(const m of all)m.target.removeAttribute("__gcruniqueid")}).observe(document,{subtree:true,attributes:true,attributeFilter:["__gcruniqueid"]})' }} />}
+        {/* The first page of a visit shows a short loading animation, if it has one (FirstLoad.tsx). It has to be known before anything is drawn. */}
+        <script dangerouslySetInnerHTML={{ __html: 'try{if(!sessionStorage.docketSeen){sessionStorage.docketSeen=1;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){const c=document.documentElement.classList;c.add("first-visit");setTimeout(()=>c.remove("first-visit"),3000)}}}catch{}' }} />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,3 +1,5 @@
+import "./look.css";
+import { LookSwitch } from "./LookSwitch";
 import { SiteLink } from "./SiteLink";
 import { ChannelBadge } from "@/components/ChannelBadge";
 import { Soon } from "./ui";
@@ -69,8 +71,9 @@ function Demo() {
 export function Hero() {
   const tr = siteTr();
   return (
-    <section className="pb-10 pt-14 sm:pt-20">
+    <section className="pb-10 pt-6 sm:pt-8">
       <div className={wrap}>
+        <div className="mb-8 flex justify-center sm:mb-12"><LookSwitch now="classic" /></div>
         <div className="mx-auto max-w-5xl text-center">
           <h1 className={cx("font-display font-semibold", tr.lang === "en" ? "text-[clamp(44px,9vw,108px)] leading-[1] tracking-[-0.045em]" : "text-[clamp(36px,7vw,84px)] leading-[1.2] tracking-[-0.02em]")}>
             <span className="block text-balance">{tr("Selling in DMs?")}</span>{" "}

@@ -1,0 +1,52 @@
+/* Changing the homepage's look: the layer that slides in, and the blank order slip on it. */
+.look-layer { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #1a1a18; --color-ink: #1a1a18; }
+header.look-going { background: none; border-color: transparent; }
+.slip-bone { position: absolute; right: max(3vw, calc(50vw - 690px)); top: 13svh; width: min(38vw, 440px); aspect-ratio: 0.66; padding: 3.2rem 2rem 2rem; background: #fffdf6; rotate: 3deg; box-shadow: 0 24px 40px rgb(90 60 0 / 0.16); animation: bone 1.6s ease-in-out infinite; }
+.slip-bone b { position: absolute; left: 34%; top: -1.3rem; width: 32%; height: 2.6rem; background: #ff6a33; rotate: -3deg; }
+.slip-bone span { display: grid; gap: 0.6rem; padding-block: 0.95rem; border-bottom: 1px solid #1a1a1822; }
+.slip-bone span i { height: 0.7rem; border-radius: 9px; background: #1a1a181f; }
+.slip-bone span i + i { height: 1.4rem; }
+@media (max-width: 900px) { .slip-bone { --w: min(80vw, max((100svh - var(--under, 25rem) - 4rem) * 0.66, 11rem)); top: calc(var(--under, 25rem) + 2.6rem); right: calc(50vw - var(--w) / 2); width: var(--w); padding: 1.6rem 1.2rem; } .slip-bone span { padding-block: 0.55rem; gap: 0.4rem; } }
+/* On the page itself it makes way for the real slip. */
+.lively .slip-bone { transition: opacity 0.35s, visibility 0.35s; }
+.lively.is-ready .slip-bone, .lively.is-still .slip-bone { opacity: 0; visibility: hidden; animation: none; }
+.look-layer .slip-bone { opacity: 1 !important; visibility: visible !important; }
+@media (prefers-reduced-motion: reduce) { .slip-bone { animation: none; } }
+
+/* Changing the look when both are here: one page slides out as the other slides in, and the switch glides across. */
+::view-transition-group(.look-next), ::view-transition-group(.look-back), ::view-transition-group(.look-stay), ::view-transition-group(.look-glide) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.65, 0, 0.15, 1); }
+::view-transition-old(.look-next), ::view-transition-new(.look-next), ::view-transition-old(.look-back), ::view-transition-new(.look-back) { /* in full: the build drops a shorthand that has no name */ animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.65, 0, 0.15, 1); animation-fill-mode: both; mix-blend-mode: normal; }
+::view-transition-old(.look-next) { animation-name: look-out-left; }
+::view-transition-new(.look-next) { animation-name: look-in-right; }
+::view-transition-old(.look-back) { animation-name: look-out-right; }
+::view-transition-new(.look-back) { animation-name: look-in-left; }
+::view-transition-old(.look-glide), ::view-transition-new(.look-glide), ::view-transition-old(.look-stay), ::view-transition-new(.look-stay) { animation-duration: 0.6s; }
+@keyframes look-out-left { to { transform: translateX(-100%); } }
+@keyframes look-in-right { from { transform: translateX(100%); } }
+@keyframes look-out-right { to { transform: translateX(100%); } }
+@keyframes look-in-left { from { transform: translateX(-100%); } }
+/* The skeleton has already slid in: the page only fades in over it. */
+:root[data-look-waited]::view-transition-group(*) { animation-duration: 0.01s; }
+:root[data-look-waited]::view-transition-old(*) { animation: none; opacity: 0; }
+:root[data-look-waited]::view-transition-new(*) { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* The first load: a slip comes out of the printer, then the sheet is torn away upwards. */
+.l-first { display: none; }
+.first-visit .l-first { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: #ffd94f; animation: l-first-up 0.6s cubic-bezier(0.7, 0, 0.3, 1) 2s both; }
+.first-visit.first-done .l-first { animation: l-first-away 0.6s cubic-bezier(0.7, 0, 0.3, 1) both; }
+.l-first::after { content: ""; position: absolute; inset: 100% 0 auto; height: 10px; background: radial-gradient(circle 8px at 50% 100%, #0000 96%, #ffd94f) 50% 0 / 28px 100% repeat-x; }
+@keyframes l-first-up { to { transform: translateY(calc(-100% - 10px)); visibility: hidden; } }
+@keyframes l-first-away { to { transform: translateY(calc(-100% - 10px)); visibility: hidden; } }
+.l-printer { width: 240px; height: 320px; overflow: hidden; }
+.l-printer > b { position: relative; z-index: 1; display: block; height: 16px; border-radius: 9px; background: #1a1a18; }
+.l-printer > div { margin: -6px 16px 0; overflow: hidden; }
+.l-printer > div > div { height: 220px; padding: 20px 20px; background: #fffdf6; color: #1a1a18; animation: l-print 0.95s steps(8) both; }
+.l-printer p { display: flex; align-items: center; justify-content: center; gap: 9px; height: 68px; color: #1a1a18; font: 600 34px/1 var(--font-display); letter-spacing: -0.04em; }
+.l-printer i { display: block; height: 11px; margin-top: 19px; border-radius: 9px; background: #26307c; transform-origin: 0 50%; animation: l-write 0.3s ease-out both; }
+@keyframes l-print { from { transform: translateY(-100%); } }
+@keyframes l-write { from { transform: scaleX(0); } }
+
+/* Working out the whole classic page takes long enough to make the slide stutter. During it, only the part on screen is done. */
+[data-look-moving] .look-classic main > :nth-child(n + 3) { content-visibility: hidden; contain-intrinsic-size: auto 900px; }
+[data-look-moving] .look-classic > footer { content-visibility: hidden; }

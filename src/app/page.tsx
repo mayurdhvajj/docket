@@ -1,5 +1,5 @@
-import { OnePage } from "@/components/landing/OnePage";
+import { Lively } from "@/components/landing/Lively";
 
 export default function Home() {
-  return <OnePage />;
+  return <Lively />;
 }

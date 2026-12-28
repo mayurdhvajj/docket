@@ -138,14 +138,14 @@ export async function approve(business: string, conversation: string, at: string
 
 /* ---------- new messages ---------- */
 
-/** Runs after new WhatsApp messages are saved: keeps their files, then lets Docket handle each chat. */
-export async function handleNewMessages(arrived: Arrived[]) {
+/** Runs after new WhatsApp messages are saved: keeps their files, then lets Docket handle each chat. `sent` is what the owner sent from their phone, which needs no answer. */
+export async function handleNewMessages(arrived: Arrived[], sent: Arrived[] = []) {
   const latest = new Map(arrived.map((a) => [a.conversation, a]));
-  await Promise.all(arrived.map(async (a) => {
+  await Promise.all([...arrived, ...sent].map(async (a) => {
     const m = await findFile(a.business, a.conversation, a.message);
     if (m && ["image", "audio", "sticker", "document"].includes(m.type)) await openFile(m);
     else if (m && ["share", "reel"].includes(m.type)) await keepShared(m);
-  }).map((p) => p.catch((e) => console.error("[docket] couldn't keep a customer's file", e instanceof Error ? e.message : e))));
+  }).map((p) => p.catch((e) => console.error("[docket] couldn't keep a file from a chat", e instanceof Error ? e.message : e))));
   await Promise.all([...latest.values()].map((a) => handle(a).catch(async (e) => {
     console.error("[docket] couldn't handle a chat", e instanceof Error ? e.message : e);
     // Someone is waiting for an answer that Docket can't give, so say so.
