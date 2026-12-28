@@ -1,6 +1,6 @@
 // Illustrative demo data for the Docket dashboard preview. Not real customers.
 
-export type Channel = "whatsapp" | "instagram" | "email";
+export type Channel = "whatsapp" | "instagram";
 export type View = "overview" | "inbox" | "orders" | "quote";
 
 export const kpis = [
@@ -34,7 +34,7 @@ export const dispatch = [
 export const conversations = [
   { id: 1, name: "Arjun K.", channel: "whatsapp" as Channel, last: "Can we switch to dry-fit fabric?", time: "10:51", unread: 2, status: "AI drafting", lang: "EN" },
   { id: 2, name: "Rahul M.", channel: "instagram" as Channel, last: "Price for 20 printed mugs?", time: "10:32", unread: 0, status: "Replied", lang: "EN" },
-  { id: 3, name: "Karan (Acme Corp)", channel: "email" as Channel, last: "Need 100 welcome kits for our year-end offsite", time: "09:58", unread: 1, status: "Quote ready", lang: "EN" },
+  { id: 3, name: "Karan (Acme Corp)", channel: "whatsapp" as Channel, last: "Need 100 welcome kits for our year-end offsite", time: "09:58", unread: 1, status: "Quote ready", lang: "EN" },
   { id: 4, name: "Neha K.", channel: "whatsapp" as Channel, last: "Payment done ✅", time: "09:40", unread: 0, status: "Verifying", lang: "ES" },
   { id: 5, name: "Meera P.", channel: "whatsapp" as Channel, last: "🎙 Voice note, 0:22", time: "Yesterday", unread: 0, status: "Needs photos", lang: "EN" },
   { id: 6, name: "Jay T.", channel: "instagram" as Channel, last: "Can you make something like this reel?", time: "Yesterday", unread: 0, status: "Collecting", lang: "FR" },
@@ -62,7 +62,7 @@ export const pipeline: { col: string; cards: Card[] }[] = [
   {
     col: "New enquiry",
     cards: [
-      { id: "E-212", who: "Karan, Acme", title: "100 welcome kits", value: 150000, due: "Oct 28", ch: "email", tag: { label: "High value", tone: "neutral" } },
+      { id: "E-212", who: "Karan, Acme", title: "100 welcome kits", value: 150000, due: "Oct 28", ch: "whatsapp", tag: { label: "High value", tone: "neutral" } },
       { id: "E-214", who: "Jay T.", title: "Tote like the reel", value: 3000, due: "Dec 30", ch: "instagram" },
     ],
   },
@@ -91,7 +91,7 @@ export const pipeline: { col: string; cards: Card[] }[] = [
     col: "Preparing",
     cards: [
       { id: "#1038", who: "Riya", title: "Event banners × 12", value: 5999, due: "Dec 15", ch: "whatsapp", tag: { label: "At risk", tone: "bad" }, pct: 80 },
-      { id: "#1036", who: "Dev, Bluestone", title: "Corporate × 20", value: 18000, due: "Dec 16", ch: "email", pct: 95 },
+      { id: "#1036", who: "Dev, Bluestone", title: "Corporate × 20", value: 18000, due: "Dec 16", ch: "whatsapp", pct: 95 },
     ],
   },
 ];

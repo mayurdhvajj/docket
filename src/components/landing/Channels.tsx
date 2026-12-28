@@ -15,13 +15,12 @@ export function Channels() {
     { ch: "website", name: tr("Your website"), now: tr("Orders placed on your website come to Docket. Change a status in Docket and your website shows it too.") },
     { ch: "whatsapp", name: "WhatsApp", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("Once Meta approves us, we can connect any business.") },
     { ch: "instagram", name: "Instagram", now: tr("Docket reads chats, photos and voice notes, fills in the order and replies."), not: tr("Once Meta approves us, we can connect any business.") },
-    { ch: "email", name: tr("Email"), not: tr("Docket can't read orders sent by email yet.") },
   ];
   return (
     <section id="channels" className={cx(section, "bg-bg-2")}>
       <div className={wrap}>
         <SectionHead title={tr("Where your orders come from.")} lede={tr("What works today, and what doesn't yet.")} />
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-3">
           {rows.map(({ ch, name, now, not }) => (
             <li key={ch} className="flex flex-col rounded-2xl border border-line bg-surface p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

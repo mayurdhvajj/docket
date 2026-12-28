@@ -63,9 +63,8 @@ The demo runs the same code and the same AI as a real shop. Only WhatsApp and cu
 | Ten Indian languages and English, for customers, owners and the website | **Works**. See [the notes](#in-11-languages) |
 | Instagram: read and answer DMs, photos, voice notes, shared posts and reels | **Works**, on Meta's official API. Replies are text only. Once Meta approves us, we can connect any business |
 | Orders from a shop's website | **Works**, for any website with a server. See [how to connect one](public/developers/quickstart.md) |
-| Email | **Coming soon** |
 
-Instagram uses the same inbox, orders and rules as WhatsApp. Email will too.
+Instagram uses the same inbox, orders and rules as WhatsApp.
 
 ## The first shop: Tadaa
 

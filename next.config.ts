@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`)],
   async redirects() {
     return [
+      // This page of the docs is gone.
+      { source: "/developers/email", destination: "/developers", permanent: false },
       // Self sign-up is paused until onboarding is ready: send people to the waitlist.
       { source: "/signup", destination: "/waitlist", permanent: false },
       { source: "/", has: classic, missing: inside, destination: "/classic", permanent: false },

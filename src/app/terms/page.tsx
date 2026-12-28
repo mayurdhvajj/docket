@@ -12,7 +12,7 @@ export default function Page() {
         <p>These terms are an agreement between you (the business using Docket) and {SITE.legalName}, {SITE.entity} (&ldquo;Docket&rdquo;, &ldquo;we&rdquo;). By creating an account or using Docket you agree to them. If you use Docket for a business, you confirm you are allowed to accept these terms for it.</p>
 
         <h2>1. The service</h2>
-        <p>Docket helps businesses handle custom orders from WhatsApp, Instagram and email: an inbox, enquiry tracking, quotes and margin checks, AI-drafted replies, follow-ups, order and production tracking, payments you record, and analytics. During the pilot, features may change, and some parts may be marked as test or demo features.</p>
+        <p>Docket helps businesses handle custom orders from WhatsApp, Instagram and their website: an inbox, enquiry tracking, quotes and margin checks, AI-drafted replies, follow-ups, order and production tracking, payments you record, and analytics. During the pilot, features may change, and some parts may be marked as test or demo features.</p>
 
         <h2>2. Your account</h2>
         <ul>

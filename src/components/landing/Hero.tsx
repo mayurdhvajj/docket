@@ -2,7 +2,6 @@ import "./look.css";
 import { LookSwitch } from "./LookSwitch";
 import { SiteLink } from "./SiteLink";
 import { ChannelBadge } from "@/components/ChannelBadge";
-import { Soon } from "./ui";
 import { btn, cx, wrap } from "./styles";
 import { rich } from "@/lib/rich";
 import { siteTr } from "@/server/site";
@@ -91,7 +90,6 @@ export function Hero() {
         <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[15px] text-ink-2">
           <li className="flex items-center gap-2"><ChannelBadge ch="whatsapp" size={20} />{tr("WhatsApp Business")}</li>
           <li className="flex items-center gap-2"><ChannelBadge ch="instagram" size={20} />{tr("Instagram DMs")}</li>
-          <li className="flex items-center gap-2"><ChannelBadge ch="email" size={20} /><span>{tr("Email")}<Soon /></span></li>
           <li className="flex items-center gap-2"><ChannelBadge ch="website" size={20} />{tr("Your website")}</li>
         </ul>
       </div>

@@ -471,7 +471,7 @@ function QuoteView() {
 
 const titles: Record<View, [string, string]> = {
   overview: ["Good morning 👋", "Monday, 14 December, 18 new enquiries overnight"],
-  inbox: ["Inbox", "WhatsApp, Instagram & email in one place"],
+  inbox: ["Inbox", "WhatsApp and Instagram in one place"],
   orders: ["Orders", "Every enquiry from first message to dispatch"],
   quote: ["Quotation builder", "Priced from your real costs, checked against your rules"],
 };

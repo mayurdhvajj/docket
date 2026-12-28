@@ -16,7 +16,7 @@ export default function Page() {
         <h2>1. Who we are, and our two roles</h2>
         <ul>
           <li><strong>For our own customers</strong> (businesses that sign up for Docket), we decide how their account data is used. We are the data fiduciary for it.</li>
-          <li><strong>For the end customers of those businesses</strong> (people who message a business on WhatsApp, Instagram or email, or order on its website), we process messages and orders only on that business&apos;s instructions, to provide Docket to them. The business is responsible for that data; we act as its data processor. If you messaged or ordered from a business, you can also contact that business directly about your data.</li>
+          <li><strong>For the end customers of those businesses</strong> (people who message a business on WhatsApp or Instagram, or order on its website), we process messages and orders only on that business&apos;s instructions, to provide Docket to them. The business is responsible for that data; we act as its data processor. If you messaged or ordered from a business, you can also contact that business directly about your data.</li>
         </ul>
 
         <h2>2. What we collect</h2>
